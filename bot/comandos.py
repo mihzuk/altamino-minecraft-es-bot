@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date
 
-from bot import cumpleanos, economia, externo, juegos, ranking, roleplay, textos
+from bot import cumpleanos, economia, externo, juegos, mantenimiento, ranking, roleplay, textos
 from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
 from bot.encuestas import DURACION as DURACION_ENCUESTA
@@ -54,6 +54,8 @@ class Contexto:
     #el cliente general de AltAmino (para leer enlaces) y una función para escribir en otro chat
     cliente: object | None = None
     enviar_a: object | None = None
+    #para apagar el bot (lo usa !mantenimiento)
+    apagar: object | None = None
 
 
 @dataclass(frozen=True)
@@ -936,6 +938,24 @@ def _novedades(ctx: Contexto) -> str:
     if ctx.db.ajuste(clave) == ctx.chat_id:
         return textos.NOVEDADES_AQUI
     return textos.NOVEDADES_FORMATO
+
+
+@comando("mantenimiento", solo_staff=True)
+async def _mantenimiento(ctx: Contexto):
+    if ctx.apagar is None or ctx.sub_client is None or ctx.enviar_a is None or not ctx.bot_id:
+        return textos.MANTENIMIENTO_ERROR
+    motivo = " ".join(ctx.args).strip()[:100] or textos.MOTIVO_POR_DEFECTO
+    try:
+        chats = await mantenimiento.irse(ctx.db, ctx.sub_client, ctx.com_id, ctx.bot_id, motivo,
+                                         ctx.enviar_a)
+    except Exception:
+        return textos.MANTENIMIENTO_ERROR
+    #se apaga un poco después, para que los avisos lleguen a salir
+    asyncio.get_running_loop().call_later(mantenimiento.ESPERA_APAGADO, ctx.apagar)
+    #si el comando se escribió en un chat donde no avisó (uno privado), se responde ahí
+    if ctx.chat_id not in chats:
+        return textos.MANTENIMIENTO_OK.format(chats=len(chats))
+    return None
 
 
 #los comandos de la economía están en su propio archivo; al importarlo se registran

@@ -1372,6 +1372,103 @@ class TestUneteYSalir(unittest.TestCase):
         self.assertEqual(self.falso.enviados[0], ("c", textos.DESPEDIDA_SALIR))
 
 
+class AltAminoMantenimientoFalso:
+    """Lo mínimo para el mantenimiento: lista de chats, biografía y mensajes."""
+
+    def __init__(self):
+        self.req = self
+        self.biografia = "¡Miau! Soy Bigotes"
+        #chats del bot: (id, tipo); el privado (tipo 0) no recibe avisos
+        self.chats = [("chat-general", 2), ("chat-grupo", 1), ("chat-privado", 0)]
+        self.enviados = []
+        self.userId = "uid-bot"
+
+    async def make_async_request(self, metodo, ruta, datos=None):
+        if "type=joined-me" in ruta:
+            respuesta = {"threadList": [{"threadId": c, "type": t} for c, t in self.chats]}
+        elif "/s/user-profile/" in ruta and metodo == "GET":
+            respuesta = {"userProfile": {"content": self.biografia}}
+        elif "/s/user-profile/" in ruta and metodo == "POST":
+            self.biografia = datos["content"]
+            respuesta = {}
+        else:
+            raise AssertionError(ruta)
+
+        class Json:
+            async def json(self):
+                return respuesta
+
+        return Json()
+
+    async def send_message(self, chat_id, texto):
+        self.enviados.append((chat_id, texto))
+
+    async def enviar_a(self, chat_id, texto):
+        self.enviados.append((chat_id, texto))
+
+    def get_community_client(self, com_id):
+        return self
+
+
+class TestMantenimiento(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        self.falso = AltAminoMantenimientoFalso()
+        self.apagado = []
+        pausa = mock.patch("bot.mantenimiento.PAUSA_ENTRE_AVISOS", 0)
+        pausa.start()
+        self.addCleanup(pausa.stop)
+
+    def irse(self, texto, staff=True, chat="chat-general"):
+        async def correr():
+            ctx = contexto(db=self.db, es_staff=staff, chat_id=chat, bot_id="uid-bot",
+                           sub_client=self.falso, enviar_a=self.falso.enviar_a,
+                           apagar=lambda: self.apagado.append(True))
+            with mock.patch("bot.mantenimiento.ESPERA_APAGADO", 0):
+                respuesta = comandos.responder(texto, ctx)
+                if asyncio.iscoroutine(respuesta):
+                    respuesta = await respuesta
+                await asyncio.sleep(0.01)
+            return respuesta
+
+        return asyncio.run(correr())
+
+    def test_solo_staff(self):
+        self.assertEqual(self.irse("!mantenimiento", staff=False), textos.SOLO_STAFF)
+        self.assertEqual(self.apagado, [])
+
+    def test_avisa_cambia_la_biografia_y_se_apaga(self):
+        self.assertIsNone(self.irse("!mantenimiento nuevas funciones"))
+        avisados = [chat for chat, _ in self.falso.enviados]
+        self.assertEqual(avisados, ["chat-general", "chat-grupo"])
+        self.assertIn("nuevas funciones", self.falso.enviados[0][1])
+        self.assertTrue(self.falso.biografia.startswith("[En mantenimiento: nuevas funciones"))
+        self.assertTrue(self.falso.biografia.endswith("¡Miau! Soy Bigotes"))
+        self.assertEqual(self.apagado, [True])
+
+    def test_desde_un_chat_privado_responde_ahi(self):
+        self.assertEqual(self.irse("!mantenimiento", chat="chat-privado"),
+                         textos.MANTENIMIENTO_OK.format(chats=2))
+
+    def test_al_volver_deja_todo_como_estaba(self):
+        from bot import mantenimiento
+        self.irse("!mantenimiento")
+        self.falso.enviados.clear()
+        asyncio.run(mantenimiento.volver(self.falso, self.db))
+        self.assertEqual(self.falso.biografia, "¡Miau! Soy Bigotes")
+        self.assertEqual([c for c, _ in self.falso.enviados], ["chat-general", "chat-grupo"])
+        self.assertIn("He vuelto", self.falso.enviados[0][1])
+        #la segunda vez ya no hay nada que hacer: un reinicio normal no avisa
+        self.falso.enviados.clear()
+        asyncio.run(mantenimiento.volver(self.falso, self.db))
+        self.assertEqual(self.falso.enviados, [])
+
+    def test_si_falla_no_se_apaga(self):
+        self.falso.chats = None  #la lista de chats falla
+        self.assertEqual(self.irse("!mantenimiento"), textos.MANTENIMIENTO_ERROR)
+        self.assertEqual(self.apagado, [])
+
+
 class TestMatrimonio(unittest.TestCase):
     def setUp(self):
         from bot.matrimonio import GestorPropuestas

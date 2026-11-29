@@ -71,8 +71,10 @@ def es_staff(autor, config: Config) -> bool:
         return False
 
 
-def registrar(client, config: Config, db: BaseDeDatos) -> None:
-    """Registra los manejadores de eventos en el cliente."""
+def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
+    """Registra los manejadores de eventos en el cliente.
+
+    apagar es una función que apaga el bot (la usa !mantenimiento)."""
     limite_comandos = Limitador(config.espera_comandos)
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
     limite_despedidas = Limitador(ESPERA_BIENVENIDA)
@@ -396,6 +398,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             tarjetas=config.tarjetas,
             propuestas=propuestas,
             cliente=client,
+            apagar=apagar,
         )
         #para los comandos que escriben en otro chat (como !unete, que saluda al entrar)
         ctx.enviar_a = lambda chat_id, texto: enviar(event.sub_client, chat_id, texto)

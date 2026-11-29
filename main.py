@@ -6,7 +6,7 @@ import logging
 import altamino
 from altamino.utils import exceptions
 
-from bot import eventos
+from bot import eventos, mantenimiento
 from bot.config import Config
 from bot.db import BaseDeDatos
 
@@ -20,13 +20,13 @@ ERRORES_LOGIN = {
 }
 
 
-def crear_cliente(config: Config, db: BaseDeDatos) -> altamino.AsyncClient:
+def crear_cliente(config: Config, db: BaseDeDatos, apagar=None) -> altamino.AsyncClient:
     client = altamino.AsyncClient(
         deviceId=config.device_id,
         community_language="es",
         accept_language="es-es",
     )
-    eventos.registrar(client, config, db)
+    eventos.registrar(client, config, db, apagar)
     return client
 
 
@@ -47,14 +47,27 @@ async def main() -> None:
         raise SystemExit("Falta BOT_EMAIL o BOT_PASSWORD en el archivo .env")
 
     db = BaseDeDatos(config.ruta_db)
-    client = crear_cliente(config, db)
+    #!mantenimiento lo activa para apagar el bot
+    apagado = asyncio.Event()
+    client = crear_cliente(config, db, apagado.set)
     try:
         await iniciar_sesion(client, config)
         print(f"Bot conectado. Device ID: {client.deviceId}")
         if not config.device_id:
             print("Guarda ese Device ID en .env como BOT_DEVICE_ID para usar siempre el mismo.")
-        #si se cae la conexión, altamino vuelve a conectar solo, no hace falta un bucle aquí
-        await client.socket_wait()
+        #si se apagó con !mantenimiento, avisa de que ha vuelto
+        await mantenimiento.volver(client, db, config.formato)
+        #si se cae la conexión, altamino vuelve a conectar solo, no hace falta un bucle aquí.
+        #Se espera hasta que se cierre la conexión o hasta que !mantenimiento pida apagar
+        conexion = asyncio.create_task(client.socket_wait())
+        pedido = asyncio.create_task(apagado.wait())
+        await asyncio.wait((conexion, pedido), return_when=asyncio.FIRST_COMPLETED)
+        #al cancelarla, altamino cierra la conexión; se espera a que termine de cerrarla
+        for tarea in (conexion, pedido):
+            tarea.cancel()
+        await asyncio.gather(conexion, pedido, return_exceptions=True)
+        if apagado.is_set():
+            print("Bot apagado por mantenimiento.")
     finally:
         db.cerrar()
 

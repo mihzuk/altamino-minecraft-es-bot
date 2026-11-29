@@ -107,6 +107,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}sortear", "termina el sorteo ya"),
     (f"{P}salir", "me voy de este chat"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
+    (f"{P}mantenimiento", "motivo: aviso y me apago"),
 ])
 
 #más detalles de cada comando, para !ayuda <comando>
@@ -132,6 +133,8 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
+                     "en mi biografía y me apago. Al encenderme otra vez, aviso de que he vuelto.",
     "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",
     "minar": f"Consigues materiales y luego hay que esperar 10 minutos. Igual con {P}pescar y "
              f"{P}talar. Véndelos con {P}vender.",
@@ -908,4 +911,24 @@ def misiones(filas: list[tuple[str, str]]) -> str:
         lista(filas),
         "",
         "Se cumplen solas al hacerlas. Mañana, otras",
+    )
+
+
+#mantenimiento
+MOTIVO_POR_DEFECTO = "unos ajustes"
+MANTENIMIENTO_ERROR = "No he podido prepararlo todo para el mantenimiento. Sigo encendido."
+MANTENIMIENTO_OK = "Avisado en {chats} chats. Me apago en unos segundos."
+#va delante de la biografía mientras dura
+BIOGRAFIA_MANTENIMIENTO = "[En mantenimiento: {motivo}. Vuelvo pronto]\n\n"
+VUELTA_MANTENIMIENTO = bloque(
+    "[CB]✦ ¡He vuelto! ✦",
+    centrado("Ya terminó el mantenimiento. Escribe " + P + "ayuda para ver lo que sé hacer"),
+)
+
+
+def mantenimiento(motivo: str) -> str:
+    return bloque(
+        "[CB]✦ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦",
+        centrado(f"Me voy a echar una siesta de mantenimiento: {motivo}"),
+        centrado("Volveré pronto. Mientras tanto, no respondo a los comandos"),
     )
