@@ -37,6 +37,7 @@ AYUDA_CUERPO = bloque(
         (f"{P}top", "los mejores de la comunidad (también: dia, semana, trivia, mensajes)"),
         (f"{P}encuesta", f"pregunta / opción / opción... Se vota con {P}votar, "
                          f"{P}resultados para ver cómo va y {P}cerrar para acabarla"),
+        (f"{P}participar", f"apúntate al sorteo del chat ({P}sorteo para ver cómo va)"),
     ]),
 )
 AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
@@ -49,6 +50,7 @@ AYUDA_STAFF = bloque(
     lista([
         (f"{P}estado", "cómo estoy funcionando"),
         (f"{P}borrados", "los últimos mensajes borrados de este chat"),
+        (f"{P}sorteo", f"30m premio abre un sorteo; {P}sortear lo termina ya"),
     ]),
 )
 
@@ -291,4 +293,65 @@ def resultados(pregunta: str, opciones: list[str], recuento: list[int], final: b
         "",
         centrado(pie),
         *([cierre()] if final else []),
+    )
+
+
+#sorteos
+SORTEO_FORMATO = bloque(
+    seccion("Cómo abrir un sorteo"),
+    f"Escribe {P}sorteo, cuánto dura y el premio",
+    f"Por ejemplo: {P}sorteo 30m Un rango especial",
+    f"Para varios ganadores, pon cuántos antes del premio: {P}sorteo 2h 3 Tres rangos",
+    "El tiempo puede ser 30m, 2h, 1d o 1h30m (como mucho 7 días)",
+)
+SORTEO_NINGUNO = "No hay ningún sorteo abierto en este chat."
+SORTEO_EN_MARCHA = f"Ya hay un sorteo abierto en este chat. Míralo con {P}sorteo."
+PARTICIPAR_OK = "¡Apuntado! Ya van {total} en el sorteo. Suerte, que mis bigotes no hacen trampas."
+PARTICIPAR_YA = "Ya estabas apuntado. Van {total} en el sorteo."
+
+
+def _ganadores(cantidad: int) -> str:
+    return "1 ganador" if cantidad == 1 else f"{cantidad} ganadores"
+
+
+def sorteo_anuncio(premio: str, ganadores: int, dura: str) -> str:
+    return bloque(
+        encabezado("¡Sorteo!", f"{_ganadores(ganadores)} · termina en {dura}"),
+        "",
+        "[CB]" + premio,
+        "",
+        centrado(f"Escribe {P}participar para apuntarte"),
+        cierre(),
+    )
+
+
+def sorteo_estado(premio: str, participantes: int, ganadores: int, quedan: str) -> str:
+    return bloque(
+        seccion("Sorteo en marcha"),
+        lista([
+            ("Premio", premio),
+            ("Participantes", str(participantes)),
+            ("Ganadores", str(ganadores)),
+            ("Termina en", quedan),
+        ], etiquetas_versalitas=True),
+        "",
+        f"Apúntate con {P}participar",
+    )
+
+
+def sorteo_resultado(premio: str, ganadores: list[str], participantes: int) -> str:
+    if not ganadores:
+        return bloque(
+            encabezado("Sorteo terminado", premio),
+            "",
+            centrado("Nadie se apuntó, así que el premio se queda en mi cama. ¡Miau!"),
+        )
+    titulo = "¡Tenemos ganador!" if len(ganadores) == 1 else "¡Tenemos ganadores!"
+    return bloque(
+        encabezado(titulo, premio),
+        "",
+        *(f"[CB]@{nombre}" for nombre in ganadores),
+        "",
+        centrado(f"Entre {participantes} participantes. ¡Enhorabuena!"),
+        cierre(),
     )

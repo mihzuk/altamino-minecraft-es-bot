@@ -22,7 +22,38 @@ MIGRACIONES = [
     "ALTER TABLE usuarios ADD COLUMN nivel INTEGER;",
     #3: aciertos en la trivia de Minecraft
     "ALTER TABLE usuarios ADD COLUMN aciertos_trivia INTEGER NOT NULL DEFAULT 0;",
+    #4: sorteos y sus participantes (se guardan para que un reinicio no los pierda)
+    """
+    CREATE TABLE sorteos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        premio TEXT NOT NULL,
+        autor_id TEXT NOT NULL,
+        ganadores INTEGER NOT NULL,
+        termina INTEGER NOT NULL,
+        abierto INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE TABLE participantes (
+        sorteo_id INTEGER NOT NULL REFERENCES sorteos(id),
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        PRIMARY KEY (sorteo_id, user_id)
+    );
+    """,
 ]
+
+
+@dataclass(frozen=True)
+class Sorteo:
+    id: int
+    com_id: str
+    chat_id: str
+    premio: str
+    autor_id: str
+    ganadores: int
+    termina: int
+    abierto: int
 
 
 @dataclass(frozen=True)
@@ -121,6 +152,59 @@ class BaseDeDatos:
             (str(com_id), cantidad),
         ).fetchall()
         return [Usuario(**dict(f)) for f in filas]
+
+    #sorteos
+
+    def crear_sorteo(self, com_id, chat_id: str, premio: str, autor_id: str, ganadores: int,
+                     termina: int) -> Sorteo:
+        with self._con:
+            cursor = self._con.execute(
+                "INSERT INTO sorteos (com_id, chat_id, premio, autor_id, ganadores, termina) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (str(com_id), chat_id, premio, autor_id, ganadores, termina),
+            )
+        return self._sorteo(cursor.lastrowid)
+
+    def _sorteo(self, sorteo_id: int) -> Sorteo | None:
+        fila = self._con.execute("SELECT * FROM sorteos WHERE id = ?", (sorteo_id,)).fetchone()
+        return Sorteo(**dict(fila)) if fila else None
+
+    def sorteo_abierto(self, com_id, chat_id: str) -> Sorteo | None:
+        fila = self._con.execute(
+            "SELECT * FROM sorteos WHERE com_id = ? AND chat_id = ? AND abierto = 1",
+            (str(com_id), chat_id),
+        ).fetchone()
+        return Sorteo(**dict(fila)) if fila else None
+
+    def participar(self, sorteo_id: int, user_id: str, nickname: str | None) -> bool:
+        """Apunta a alguien. False si ya estaba apuntado."""
+        with self._con:
+            cursor = self._con.execute(
+                "INSERT OR IGNORE INTO participantes (sorteo_id, user_id, nickname) VALUES (?, ?, ?)",
+                (sorteo_id, user_id, nickname),
+            )
+        return cursor.rowcount == 1
+
+    def participantes(self, sorteo_id: int) -> list[tuple[str, str | None]]:
+        filas = self._con.execute(
+            "SELECT user_id, nickname FROM participantes WHERE sorteo_id = ? ORDER BY rowid",
+            (sorteo_id,),
+        ).fetchall()
+        return [(f["user_id"], f["nickname"]) for f in filas]
+
+    def sorteos_vencidos(self, ahora: int) -> list[Sorteo]:
+        filas = self._con.execute(
+            "SELECT * FROM sorteos WHERE abierto = 1 AND termina <= ?", (ahora,)
+        ).fetchall()
+        return [Sorteo(**dict(f)) for f in filas]
+
+    def cerrar_sorteo(self, sorteo_id: int) -> bool:
+        """Lo marca como cerrado. False si ya lo estaba (así no se sortea dos veces)."""
+        with self._con:
+            cursor = self._con.execute(
+                "UPDATE sorteos SET abierto = 0 WHERE id = ? AND abierto = 1", (sorteo_id,)
+            )
+        return cursor.rowcount == 1
 
     def contar_usuarios(self, com_id) -> int:
         fila = self._con.execute(

@@ -9,6 +9,7 @@ from altamino.objects.args import wsEvent
 
 from bot import comandos, estilo, textos
 from bot import encuestas as encuestas_mod
+from bot import sorteos as sorteos_mod
 from bot import trivia as trivia_mod
 from bot.antispam import Limitador
 from bot.borrados import RegistroBorrados
@@ -27,6 +28,8 @@ ESPERA_CONSULTA_NIVEL = 600
 TIEMPO_TRIVIA = trivia_mod.TIEMPO
 #segundos que dura una encuesta abierta (las pruebas lo acortan)
 DURACION_ENCUESTA = encuestas_mod.DURACION
+#cada cuántos segundos se mira si algún sorteo ha terminado (las pruebas lo acortan)
+INTERVALO_SORTEOS = 30
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -58,6 +61,35 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
     registro_borrados = RegistroBorrados()
     trivia = trivia_mod.GestorTrivia()
     encuestas = encuestas_mod.GestorEncuestas()
+
+    async def revisar_sorteos() -> None:
+        """Sortea los que ya han terminado y anuncia a los ganadores en su chat."""
+        for sorteo in db.sorteos_vencidos(int(time.time())):
+            resultado = sorteos_mod.resolver(db, sorteo)
+            if resultado is None:
+                continue
+            respuesta = comandos.resultado_sorteo(sorteo, resultado)
+            try:
+                sub_client = client.get_community_client(int(sorteo.com_id))
+                await enviar(sub_client, sorteo.chat_id, respuesta.texto,
+                             mentionUserIds=respuesta.menciones or None)
+            except Exception as error:
+                log.error("No pude anunciar el sorteo %s: %s", sorteo.id, error)
+
+    async def vigilar_sorteos() -> None:
+        #los sorteos están en la base de datos, así que esto sigue funcionando tras un reinicio
+        while True:
+            await asyncio.sleep(INTERVALO_SORTEOS)
+            try:
+                await revisar_sorteos()
+            except Exception as error:
+                log.error("Fallo revisando sorteos: %s", error)
+
+    try:
+        asyncio.get_running_loop().create_task(vigilar_sorteos())
+    except RuntimeError:
+        #sin bucle de asyncio en marcha (no pasa al arrancar el bot normalmente)
+        log.warning("No pude empezar a vigilar los sorteos")
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
@@ -180,7 +212,12 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         if not respuesta:
             return
         estado["comandos_respondidos"] += 1
-        await enviar(event.sub_client, msg.chatId, respuesta, replyId=msg.messageId)
+        #algunas respuestas mencionan a alguien (por ejemplo, a los ganadores de un sorteo)
+        if isinstance(respuesta, comandos.Respuesta):
+            await enviar(event.sub_client, msg.chatId, respuesta.texto, replyId=msg.messageId,
+                         mentionUserIds=respuesta.menciones or None)
+        else:
+            await enviar(event.sub_client, msg.chatId, respuesta, replyId=msg.messageId)
         #si el comando ha empezado una trivia, programo el final por tiempo
         partida = trivia.activa(msg.chatId)
         if partida is not None and partida.tarea is None:

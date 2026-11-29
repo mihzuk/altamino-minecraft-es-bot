@@ -9,6 +9,8 @@ from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
 from bot.encuestas import DURACION as DURACION_ENCUESTA
 from bot.encuestas import GestorEncuestas, separar_encuesta
+from bot.sorteos import leer_sorteo, resolver
+from bot.tiempo import escribir_duracion
 from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
 
@@ -98,15 +100,15 @@ def _fecha(segundos: int) -> str:
     return time.strftime("%d/%m/%Y", time.localtime(segundos))
 
 
-def _duracion(segundos: float) -> str:
-    minutos = int(segundos // 60)
-    horas, minutos = divmod(minutos, 60)
-    dias, horas = divmod(horas, 24)
-    if dias:
-        return f"{dias} d {horas} h"
-    if horas:
-        return f"{horas} h {minutos} min"
-    return f"{minutos} min"
+_duracion = escribir_duracion
+
+
+@dataclass(frozen=True)
+class Respuesta:
+    """Una respuesta que, además del texto, menciona a alguien (le llega la notificación)."""
+
+    texto: str
+    menciones: list[str] = field(default_factory=list)
 
 
 @comando("ayuda")
@@ -294,3 +296,58 @@ def _cerrar(ctx: Contexto) -> str:
         return textos.CERRAR_SIN_PERMISO
     ctx.encuestas.cerrar(ctx.chat_id, encuesta)
     return textos.resultados(encuesta.pregunta, encuesta.opciones, encuesta.recuento(), final=True)
+
+
+@comando("sorteo", mira_staff=True)
+def _sorteo(ctx: Contexto) -> str:
+    abierto = ctx.db.sorteo_abierto(ctx.com_id, ctx.chat_id)
+    #sin nada más: cómo va el sorteo de este chat
+    if not ctx.args:
+        if abierto is None:
+            return textos.SORTEO_FORMATO if ctx.es_staff else textos.SORTEO_NINGUNO
+        return textos.sorteo_estado(
+            abierto.premio, len(ctx.db.participantes(abierto.id)), abierto.ganadores,
+            escribir_duracion(abierto.termina - time.time()))
+    #abrir uno nuevo es cosa del staff
+    if not ctx.es_staff:
+        return textos.SOLO_STAFF
+    if abierto is not None:
+        return textos.SORTEO_EN_MARCHA
+    pedido = leer_sorteo(ctx.args)
+    if pedido is None:
+        return textos.SORTEO_FORMATO
+    ctx.db.crear_sorteo(ctx.com_id, ctx.chat_id, pedido.premio, ctx.autor_id, pedido.ganadores,
+                        int(time.time() + pedido.segundos))
+    return textos.sorteo_anuncio(pedido.premio, pedido.ganadores, escribir_duracion(pedido.segundos))
+
+
+@comando("participar")
+def _participar(ctx: Contexto) -> str:
+    abierto = ctx.db.sorteo_abierto(ctx.com_id, ctx.chat_id)
+    if abierto is None:
+        return textos.SORTEO_NINGUNO
+    nuevo = ctx.db.participar(abierto.id, ctx.autor_id, ctx.autor_nick)
+    total = len(ctx.db.participantes(abierto.id))
+    plantilla = textos.PARTICIPAR_OK if nuevo else textos.PARTICIPAR_YA
+    return plantilla.format(total=total)
+
+
+def resultado_sorteo(sorteo, resultado) -> Respuesta:
+    """El anuncio de los ganadores, mencionándolos."""
+    ganadores, total = resultado
+    nombres = [textos.nombre(nick) for _, nick in ganadores]
+    return Respuesta(
+        textos.sorteo_resultado(sorteo.premio, nombres, total),
+        menciones=[user_id for user_id, _ in ganadores],
+    )
+
+
+@comando("sortear", solo_staff=True)
+def _sortear(ctx: Contexto):
+    abierto = ctx.db.sorteo_abierto(ctx.com_id, ctx.chat_id)
+    if abierto is None:
+        return textos.SORTEO_NINGUNO
+    resultado = resolver(ctx.db, abierto)
+    if resultado is None:
+        return textos.SORTEO_NINGUNO
+    return resultado_sorteo(abierto, resultado)

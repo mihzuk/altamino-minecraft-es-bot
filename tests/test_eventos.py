@@ -50,7 +50,8 @@ class SubClientFalso:
         return UserProfile(datos)
 
     async def send_message(self, chatId, message, replyId=None, mentionUserIds=None):
-        self.enviados.append({"chatId": chatId, "mensaje": message, "replyId": replyId})
+        self.enviados.append({"chatId": chatId, "mensaje": message, "replyId": replyId,
+                              "menciones": mentionUserIds})
 
 
 def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
@@ -272,6 +273,27 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!encuesta P / a / b"))
         await client.call(evento("!cerrar", autor="uid-lider", message_id="m-2"))
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
+
+    async def test_sorteo_termina_solo_y_menciona_al_ganador(self):
+        with mock.patch("bot.eventos.INTERVALO_SORTEOS", 0.01):
+            client, sub = self.preparar()
+            #un sorteo que ya ha vencido, como si el bot se hubiera reiniciado entre medias
+            sorteo = self.db.crear_sorteo("123", "chat-1", "Un rango", "uid-lider", 1, 0)
+            self.db.participar(sorteo.id, "uid-alex", "Alex")
+            await asyncio.sleep(0.05)
+        ultimo = sub.enviados[-1]
+        self.assertIn("@Alex", ultimo["mensaje"])
+        self.assertEqual(ultimo["menciones"], ["uid-alex"])
+        self.assertEqual(ultimo["chatId"], "chat-1")
+        #y solo se anuncia una vez
+        self.assertEqual(sum("@Alex" in e["mensaje"] for e in sub.enviados), 1)
+
+    async def test_sortear_desde_el_chat_menciona(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!sorteo 30m Un rango", autor="uid-lider", rol=100))
+        await client.call(evento("!participar", autor="uid-alex", nick="Alex", message_id="m-2"))
+        await client.call(evento("!sortear", autor="uid-lider", rol=100, message_id="m-3"))
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

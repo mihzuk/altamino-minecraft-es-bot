@@ -40,6 +40,8 @@ bot/
 ├── trivia.py      Preguntas y partidas de la trivia de Minecraft
 ├── encuestas.py   Encuestas y votos, solo en memoria
 ├── ranking.py     Rankings de !top (los de AltAmino y los propios)
+├── sorteos.py     Sorteos (se guardan en la base de datos)
+├── tiempo.py      Leer y escribir duraciones como 30m o 1h30m
 ├── borrados.py    Mensajes borrados recientes, solo en memoria
 └── db.py          Base de datos SQLite (se guarda en datos/, que no se sube)
 tests/             Pruebas sin conexión
