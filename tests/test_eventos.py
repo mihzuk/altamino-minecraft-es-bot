@@ -6,6 +6,7 @@ Necesitan altamino instalado (pip install -r requirements.txt).
 import asyncio
 import base64
 import unittest
+from datetime import UTC
 from unittest import mock
 
 from altamino.utils import exceptions
@@ -372,10 +373,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ", sub.imagenes[0]["content"])
 
     async def test_bienvenida_en_el_muro_a_quien_entra(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         def miembro(uid, nick):
-            ahora = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            ahora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             return {"uid": uid, "nickname": nick, "createdTime": ahora}
 
         with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01), \

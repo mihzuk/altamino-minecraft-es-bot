@@ -11,6 +11,7 @@ import re
 import tempfile
 import time
 import unittest
+from datetime import UTC
 from types import SimpleNamespace
 from unittest import mock
 
@@ -884,8 +885,8 @@ class TestFotos(unittest.TestCase):
 
 
 def miembro(uid, hace_horas=1.0, nick=None):
-    from datetime import datetime, timezone
-    momento = datetime.fromtimestamp(1_800_000_000 - hace_horas * 3600, tz=timezone.utc)
+    from datetime import datetime
+    momento = datetime.fromtimestamp(1_800_000_000 - hace_horas * 3600, tz=UTC)
     return {"uid": uid, "nickname": nick or uid, "createdTime": momento.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 

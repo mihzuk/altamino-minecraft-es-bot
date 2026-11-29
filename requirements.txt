@@ -1,4 +1,4 @@
 # altamino.py no está publicado en PyPI; se instala desde GitHub fijado a un commit probado.
 altamino @ git+https://github.com/altamino/altamino.py@a35f507c8ba6b4406ddd6a2262ac77ebad494c44
-#para dibujar las tarjetas de !perfil y !top. La 12 es la última que funciona con Python 3.10
-Pillow==12.3.0
+#para dibujar las tarjetas de !perfil y !top
+Pillow==13.0.0

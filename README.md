@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://altamino.top/c/MinecraftES"><img src="https://img.shields.io/badge/%C3%BAnete%20a%20la%20comunidad-Minecraft%20ES-5fa53b?style=flat-square" alt="Únete a la comunidad Minecraft ES"></a>
   <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml"><img src="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Pruebas"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="https://github.com/altamino/altamino.py"><img src="https://img.shields.io/badge/hecho%20con-altamino.py-8b5cf6?style=flat-square" alt="Hecho con altamino.py"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-5fa53b?style=flat-square" alt="Licencia MIT"></a>
 </p>
@@ -45,7 +45,7 @@ python main.py
 
 Antes de arrancar, pon el correo y la contraseña de la cuenta del bot en `.env`. Las demás opciones están explicadas en [`.env.example`](.env.example).
 
-Necesitas Python 3.10 o superior y una cuenta de AltAmino para el bot, unida a los chats donde debe responder.
+Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a los chats donde debe responder.
 
 ## Comandos
 

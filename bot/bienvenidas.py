@@ -5,7 +5,7 @@ mira la lista de miembros recientes (viene ordenada del más nuevo al más antig
 compara con los que ya se habían visto, guardados en la base de datos.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bot.db import BaseDeDatos
 
@@ -28,7 +28,7 @@ def _entro_hace(perfil: dict, ahora: float) -> float | None:
     except ValueError:
         return None
     if fecha.tzinfo is None:
-        fecha = fecha.replace(tzinfo=timezone.utc)
+        fecha = fecha.replace(tzinfo=UTC)
     return ahora - fecha.timestamp()
 
 
