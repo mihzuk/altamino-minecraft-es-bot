@@ -5,6 +5,7 @@ Ejecutar desde la raíz del proyecto:
 """
 
 import asyncio
+import io
 import os
 import re
 import tempfile
@@ -13,7 +14,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from bot import comandos, estilo, textos
+from bot import comandos, estilo, ranking, tarjetas, textos
 from bot.antispam import Limitador
 from bot.borrados import DURACION, MAX_LARGO, RegistroBorrados
 from bot.config import cargar_env
@@ -79,8 +80,10 @@ class TestComandos(unittest.TestCase):
         #si añado un comando y me olvido de ponerlo en la ayuda, esta prueba falla.
         #Cada comando tiene que salir en el menú o en los detalles de !ayuda <comando>
         detalles = "\n".join(textos.DETALLES_AYUDA.values())
+        publica = "\n".join([textos.AYUDA, *textos.AYUDA_SECCIONES.values(), detalles])
+        staff = "\n".join([textos.AYUDA_CON_STAFF, textos.AYUDA_STAFF])
         for nombre, cmd in comandos.COMANDOS.items():
-            ayuda = textos.AYUDA_STAFF if cmd.solo_staff else textos.AYUDA + detalles
+            ayuda = staff if cmd.solo_staff else publica
             self.assertIn(textos.PREFIJO + nombre, ayuda, nombre)
 
     def test_ayuda_de_un_comando(self):
@@ -96,13 +99,31 @@ class TestComandos(unittest.TestCase):
         self.assertEqual(responder("!ayuda sortear"), textos.AYUDA)
         self.assertIn("termina el sorteo ya", responder("!ayuda sortear", es_staff=True))
 
-    def test_menu_por_secciones(self):
-        self.assertIn("[C]୨ ᴊ ᴜ ᴇ ɢ ᴏ ꜱ ୧", textos.AYUDA)
-        self.assertIn("[C]𓏲 !reglas ── las reglas de la comunidad", textos.AYUDA)
-        #la sección del staff va antes del cierre
-        staff = responder("!ayuda", es_staff=True)
-        self.assertLess(staff.index("ꜱ ᴛ ᴀ ꜰ ꜰ"), staff.index(estilo.CIERRE_MENU))
-        self.assertNotIn("ꜱ ᴛ ᴀ ꜰ ꜰ", textos.AYUDA)
+    def test_el_indice_lleva_a_cada_seccion(self):
+        indice = responder("!ayuda")
+        for clave in ("comunidad", "juegos", "eventos"):
+            self.assertIn(f"!ayuda-{clave}", indice)
+        #el staff ve además su sección
+        self.assertNotIn("!ayuda-staff", indice)
+        self.assertIn("!ayuda-staff", responder("!ayuda", es_staff=True))
+
+    def test_cada_seccion_con_su_comando(self):
+        juegos = responder("!ayuda-juegos")
+        self.assertIn("[C]୨ ᴊ ᴜ ᴇ ɢ ᴏ ꜱ ୧", juegos)
+        self.assertIn("[C]𓏲 !trivia ── una pregunta de Minecraft", juegos)
+        self.assertNotIn("!reglas", juegos)
+        #también con espacio
+        self.assertEqual(responder("!ayuda juegos"), juegos)
+        self.assertIn("!top-rep", responder("!ayuda-comunidad"))
+
+    def test_la_seccion_del_staff_solo_para_el_staff(self):
+        self.assertEqual(responder("!ayuda-staff"), textos.SOLO_STAFF)
+        self.assertIn("!borrados", responder("!ayuda-staff", es_staff=True))
+        self.assertEqual(responder("!ayuda staff"), textos.AYUDA)
+
+    def test_ayuda_de_comandos_que_no_salen_en_el_menu(self):
+        self.assertIn("!top-dia", responder("!ayuda top"))
+        self.assertIn("Bigotes delante", responder("!ayuda top-mensajes"))
 
     def test_titulo_de_seccion_con_varias_palabras(self):
         self.assertEqual(estilo.titulo_seccion("Para todos"), "[C]୨ ᴘ ᴀ ʀ ᴀ   ᴛ ᴏ ᴅ ᴏ ꜱ ୧")
@@ -119,7 +140,7 @@ class TestEstilo(unittest.TestCase):
 
     def test_los_comandos_de_la_ayuda_se_pueden_escribir(self):
         #los comandos tienen que ir en letra normal, no en versalitas
-        self.assertIn("!perfil", textos.AYUDA)
+        self.assertIn("!perfil", textos.AYUDA_SECCIONES["comunidad"])
 
     def test_los_mensajes_largos_usan_formato(self):
         for texto in (textos.AYUDA, textos.REGLAS, textos.BIENVENIDA):
@@ -137,8 +158,8 @@ class TestStaff(unittest.TestCase):
         self.assertIn("7", respuesta)
 
     def test_la_ayuda_del_staff_incluye_sus_comandos(self):
-        self.assertNotIn("!estado", responder("!ayuda"))
-        self.assertIn("!estado", responder("!ayuda", es_staff=True))
+        self.assertNotIn("!ayuda-staff", responder("!ayuda"))
+        self.assertIn("!ayuda-staff", responder("!ayuda", es_staff=True))
 
 
 class TestPerfil(unittest.TestCase):
@@ -146,7 +167,7 @@ class TestPerfil(unittest.TestCase):
         db = nueva_db(reloj=lambda: 1_700_000_000)
         db.registrar_mensaje("123", "uid-steve", "Steve")
         db.registrar_mensaje("123", "uid-steve", "Steve")
-        respuesta = responder("!perfil", db=db)
+        respuesta = top("!perfil", db=db)
         self.assertIn("Steve", respuesta)
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ — 2", respuesta)
         self.assertIn(time.strftime("%d/%m/%Y", time.localtime(1_700_000_000)), respuesta)
@@ -154,18 +175,18 @@ class TestPerfil(unittest.TestCase):
     def test_perfil_de_otro_por_mencion(self):
         db = nueva_db()
         db.registrar_mensaje("123", "uid-alex", "Alex")
-        respuesta = responder("!perfil @Alex", db=db, menciones=["uid-alex"])
+        respuesta = top("!perfil @Alex", db=db, menciones=["uid-alex"])
         self.assertIn("Alex", respuesta)
 
     def test_perfil_del_propio_bot(self):
-        respuesta = responder("!perfil @Bigotes", menciones=["uid-bot"], bot_id="uid-bot")
+        respuesta = top("!perfil @Bigotes", menciones=["uid-bot"], bot_id="uid-bot")
         self.assertEqual(respuesta, textos.PERFIL_YO)
 
     def test_perfil_con_datos_nativos(self):
         db = nueva_db()
         db.registrar_mensaje("123", "uid-steve", "Steve")
         nativo = SimpleNamespace(level=7, reputation=1234567, nickname="Steve")
-        respuesta = responder("!perfil", db=db, perfil_nativo=nativo)
+        respuesta = top("!perfil", db=db, perfil_nativo=nativo)
         self.assertIn("ɴɪᴠᴇʟ — 7", respuesta)
         self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 1.234.567", respuesta)
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ — 1", respuesta)
@@ -173,12 +194,12 @@ class TestPerfil(unittest.TestCase):
     def test_perfil_solo_con_datos_nativos(self):
         #alguien que Bigotes no ha visto escribir, pero AltAmino sí conoce
         nativo = SimpleNamespace(level=2, reputation=10, nickname="Nuevo")
-        respuesta = responder("!perfil", perfil_nativo=nativo)
+        respuesta = top("!perfil", perfil_nativo=nativo)
         self.assertIn("Nuevo", respuesta)
         self.assertNotIn("ᴍᴇɴꜱᴀᴊᴇꜱ", respuesta)
 
     def test_perfil_desconocido(self):
-        self.assertEqual(responder("!perfil"), textos.PERFIL_DESCONOCIDO)
+        self.assertEqual(top("!perfil"), textos.PERFIL_DESCONOCIDO)
 
 
 class TestBaseDeDatos(unittest.TestCase):
@@ -375,7 +396,7 @@ class TestTrivia(unittest.TestCase):
         db.registrar_mensaje("123", "uid-steve", "Steve")
         self.assertEqual(db.sumar_acierto_trivia("123", "uid-steve", "Steve"), 1)
         self.assertEqual(db.sumar_acierto_trivia("123", "uid-steve", "Steve"), 2)
-        self.assertIn("ᴀᴄɪᴇʀᴛᴏꜱ ᴇɴ ʟᴀ ᴛʀɪᴠɪᴀ — 2", responder("!perfil", db=db))
+        self.assertIn("ᴀᴄɪᴇʀᴛᴏꜱ ᴇɴ ʟᴀ ᴛʀɪᴠɪᴀ — 2", top("!perfil", db=db))
 
 
 class RespuestaFalsa:
@@ -410,6 +431,9 @@ def top(texto, **datos):
 
 
 class TestTop(unittest.TestCase):
+    def setUp(self):
+        ranking.olvidar()
+
     def test_ranking_nativo_de_reputacion(self):
         sub = SubClientRanking([
             {"nickname": "Annn", "reputation": 11.98, "level": 3},
@@ -422,9 +446,14 @@ class TestTop(unittest.TestCase):
         self.assertIn("2. " + textos.NOMBRE_POR_DEFECTO + " — 6 de reputación", respuesta)
 
     def test_ranking_nativo_del_dia_y_de_la_semana(self):
-        for palabra, tipo in (("dia", 1), ("día", 1), ("hoy", 1), ("semana", 2), ("SEMANA", 2)):
+        casos = (("!top dia", 1), ("!top día", 1), ("!top hoy", 1), ("!top semana", 2),
+                 ("!top SEMANA", 2), ("!top-actividad", 2), ("!top-dia", 1), ("!top-rep", 3),
+                 ("!top-check", 4), ("!top-quiz", 5))
+        for palabra, tipo in casos:
+            #sin la memoria de un minuto, para que cada caso pregunte de verdad
+            ranking.olvidar()
             sub = SubClientRanking([{"nickname": "Alex", "reputation": 1, "level": 1}])
-            top(f"!top {palabra}", sub_client=sub)
+            top(palabra, sub_client=sub)
             self.assertIn(f"rankingType={tipo}", sub.rutas[0], palabra)
 
     def test_en_el_dia_y_la_semana_solo_sale_el_nivel(self):
@@ -442,6 +471,20 @@ class TestTop(unittest.TestCase):
         self.assertIn("[B]◦ 1. ᰨ 🖤 Chubi — 6 de reputación", respuesta)
         self.assertIn("x" * 30 + "…", respuesta)
         self.assertNotIn("x" * 31, respuesta)
+
+    def test_ranking_de_check_in(self):
+        sub = SubClientRanking([{"nickname": "caro", "reputation": 5, "level": 2,
+                                 "consecutiveCheckInDays": 12}])
+        self.assertIn("caro — 12 días seguidos · nivel 2", top("!top-check", sub_client=sub))
+
+    def test_ranking_de_quizzes_vacio(self):
+        self.assertEqual(top("!top-quiz", sub_client=SubClientRanking([])), textos.TOP_VACIO)
+
+    def test_el_ranking_se_recuerda_un_minuto(self):
+        sub = SubClientRanking([{"nickname": "Alex", "reputation": 1, "level": 1}])
+        top("!top-rep", sub_client=sub)
+        top("!top", sub_client=sub)
+        self.assertEqual(len(sub.rutas), 1)
 
     def test_si_altamino_falla(self):
         self.assertEqual(top("!top", sub_client=SubClientRanking(falla=True)), textos.TOP_ERROR)
@@ -722,6 +765,122 @@ class TestRecordatorios(unittest.TestCase):
         self.assertEqual(aviso.menciones, ["uid-1"])
         self.assertIn("@Alex", aviso.texto)
         self.assertIn("[CB]regar el trigo", aviso.texto)
+
+
+def foto_de_prueba(formato="PNG", fotogramas=1) -> bytes:
+    from PIL import Image
+    salida = io.BytesIO()
+    imagenes = [Image.new("RGB", (64, 64), (200, 100, 50 + i * 40)) for i in range(fotogramas)]
+    imagenes[0].save(salida, format=formato, save_all=fotogramas > 1, append_images=imagenes[1:])
+    return salida.getvalue()
+
+
+def abrir(jpeg: bytes):
+    from PIL import Image
+    imagen = Image.open(io.BytesIO(jpeg))
+    imagen.load()
+    return imagen
+
+
+async def sin_fotos(enlaces):
+    return [None] * len(enlaces)
+
+
+class TestTarjetas(unittest.TestCase):
+    def test_tarjeta_de_perfil(self):
+        datos = tarjetas.DatosPerfil("Alex", foto_de_prueba(), 12, [("reputación", "4.380"),
+                                     ("mensajes", "57"), ("trivia", "3")], "Le conozco desde el 29/11/2026")
+        imagen = abrir(tarjetas.tarjeta_perfil(datos, logo=foto_de_prueba()))
+        self.assertEqual((imagen.format, imagen.size), ("JPEG", (800, 496)))
+
+    def test_fotos_que_faltan_rotas_o_animadas(self):
+        for foto in (None, b"esto no es una imagen", foto_de_prueba("GIF", fotogramas=3)):
+            datos = tarjetas.DatosPerfil("Alex", foto, None, [], None)
+            self.assertEqual(abrir(tarjetas.tarjeta_perfil(datos, logo=foto)).size, (800, 496))
+
+    def test_tarjeta_del_ranking_crece_con_las_filas(self):
+        filas = [tarjetas.FilaTop(f"Jugador{i}", str(10 - i), "rep") for i in range(3)]
+        tres = abrir(tarjetas.tarjeta_top("Top", "Reputación", filas))
+        diez = abrir(tarjetas.tarjeta_top("Top", "Reputación", filas * 3 + filas[:1]))
+        self.assertEqual(tres.width, 800)
+        self.assertGreater(diez.height, tres.height)
+
+    def test_tarjeta_con_fondo_de_perfil(self):
+        con = tarjetas.DatosPerfil("Alex", None, 3, [("reputación", "1")], "x", fondo=foto_de_prueba())
+        sin = tarjetas.DatosPerfil("Alex", None, 3, [("reputación", "1")], "x")
+        imagen_con, imagen_sin = abrir(tarjetas.tarjeta_perfil(con)), abrir(tarjetas.tarjeta_perfil(sin))
+        self.assertEqual(imagen_con.size, (800, 496))
+        #arriba a la izquierda: con fondo no es el cielo azul
+        self.assertNotEqual(imagen_con.getpixel((5, 5)), imagen_sin.getpixel((5, 5)))
+        #un fondo roto no rompe la tarjeta: sale el cielo
+        roto = tarjetas.DatosPerfil("Alex", None, 3, [], "x", fondo=b"basura")
+        self.assertEqual(abrir(tarjetas.tarjeta_perfil(roto)).getpixel((5, 5)), imagen_sin.getpixel((5, 5)))
+
+    def test_de_donde_sale_el_fondo(self):
+        con_fondo = SimpleNamespace(extensions={"style": {"backgroundMediaList": [[100, "https://f/fondo.png"]]}},
+                                    media_list=[[100, "https://f/galeria.png"]])
+        solo_galeria = SimpleNamespace(extensions={"style": {"backgroundMediaList": None}},
+                                       media_list=[[None], [100, "https://f/galeria.png", None]])
+        nada = SimpleNamespace(extensions=None, media_list=None)
+        self.assertEqual(comandos.fondo_de_perfil(con_fondo), "https://f/fondo.png")
+        self.assertEqual(comandos.fondo_de_perfil(solo_galeria), "https://f/galeria.png")
+        self.assertIsNone(comandos.fondo_de_perfil(nada))
+        self.assertIsNone(comandos.fondo_de_perfil(None))
+
+    def test_nombres_que_se_pueden_dibujar(self):
+        casos = {"𝑀𝒶𝓇𝒾𝒾𝓂𝒾𝒶𝓊𝓋✨": "Mariimiauv", "León ‼️": "León !!", "  Steve  ": "Steve",
+                 "🖤🖤": "aventurero", None: "aventurero", "Ñandú": "Ñandú"}
+        for nombre, esperado in casos.items():
+            self.assertEqual(tarjetas.nombre_dibujable(nombre), esperado, nombre)
+
+    def test_perfil_responde_con_tarjeta(self):
+        db = nueva_db()
+        db.registrar_mensaje("123", "uid-steve", "Steve")
+        nativo = SimpleNamespace(level=7, reputation=12.4, nickname="Steve", icon="https://x/f.png")
+        with mock.patch("bot.comandos.descargar_varias", sin_fotos):
+            respuesta = top("!perfil", db=db, perfil_nativo=nativo, tarjetas=True)
+            #!perfil texto: la versión escrita aunque las tarjetas estén activadas
+            texto = top("!perfil texto", db=db, perfil_nativo=nativo, tarjetas=True)
+        self.assertIsInstance(respuesta, comandos.Respuesta)
+        self.assertEqual(abrir(respuesta.imagen).format, "JPEG")
+        self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ — 1", respuesta.respaldo)
+        self.assertIsInstance(texto, str)
+
+    def test_top_responde_con_tarjeta(self):
+        db = nueva_db()
+        db.registrar_mensaje("123", "uid-steve", "Steve")
+        with mock.patch("bot.comandos.descargar_varias", sin_fotos):
+            respuesta = top("!top mensajes", db=db, tarjetas=True)
+        self.assertIsInstance(respuesta, comandos.Respuesta)
+        self.assertEqual(abrir(respuesta.imagen).width, 800)
+        self.assertIn("Steve — 1 mensajes", respuesta.respaldo)
+
+
+class TestFotos(unittest.TestCase):
+    def test_no_se_descarga_dos_veces_a_la_vez(self):
+        from bot import fotos
+        llamadas = []
+
+        async def descarga_lenta(url):
+            llamadas.append(url)
+            await asyncio.sleep(0.01)
+            return b"foto"
+
+        async def probar():
+            fotos._memoria.clear()
+            with mock.patch("bot.fotos._descargar", descarga_lenta):
+                #se empieza por adelantado y, mientras, la pide un comando
+                fotos.precargar("https://ejemplo/a.png")
+                resultado = await fotos.descargar_foto("https://ejemplo/a.png")
+            return resultado
+
+        self.assertEqual(asyncio.run(probar()), b"foto")
+        self.assertEqual(llamadas, ["https://ejemplo/a.png"])
+
+    def test_enlaces_que_no_valen(self):
+        from bot import fotos
+        self.assertIsNone(asyncio.run(fotos.descargar_foto(None)))
+        self.assertIsNone(asyncio.run(fotos.descargar_foto("ftp://raro")))
 
 
 class TestAntispam(unittest.TestCase):

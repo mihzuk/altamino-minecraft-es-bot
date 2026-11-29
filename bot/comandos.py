@@ -1,5 +1,6 @@
 """Lógica de los comandos. No depende de la conexión, así que se puede probar sola."""
 
+import asyncio
 import random
 import time
 from dataclasses import dataclass, field
@@ -9,7 +10,9 @@ from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
 from bot.encuestas import DURACION as DURACION_ENCUESTA
 from bot.encuestas import GestorEncuestas, separar_encuesta
+from bot.fotos import descargar_varias
 from bot.sorteos import leer_sorteo, resolver
+from bot.tarjetas import DatosPerfil, FilaTop, tarjeta_perfil, tarjeta_top
 from bot.tiempo import escribir_duracion, leer_duracion
 from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
@@ -40,6 +43,10 @@ class Contexto:
     encuestas: GestorEncuestas | None = None
     #para los comandos que necesitan preguntar algo a AltAmino (como !top)
     sub_client: object | None = None
+    #si es True, !perfil y !top responden con una tarjeta como imagen
+    tarjetas: bool = False
+    #enlace de la foto de perfil de Bigotes en AltAmino, para firmar las tarjetas
+    foto_bot: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,27 +112,57 @@ _duracion = escribir_duracion
 
 @dataclass(frozen=True)
 class Respuesta:
-    """Una respuesta que, además del texto, menciona a alguien (le llega la notificación)."""
+    """Una respuesta con algo más que texto: menciones (les llega la notificación) o una imagen."""
 
     texto: str
     menciones: list[str] = field(default_factory=list)
+    #una tarjeta en JPEG que va en el mismo mensaje que el texto
+    imagen: bytes | None = None
+    #el texto completo por si la imagen no se puede enviar
+    respaldo: str | None = None
 
 
 @comando("ayuda")
 def _ayuda(ctx: Contexto) -> str:
-    #!ayuda trivia: solo la de ese comando (con o sin el !)
     if ctx.args:
-        buscado = textos.PREFIJO + ctx.args[0].lower().lstrip(textos.PREFIJO)
-        secciones = list(textos.SECCIONES_AYUDA)
+        nombre = ctx.args[0].lower().lstrip(textos.PREFIJO)
+        #!ayuda juegos: igual que !ayuda-juegos
+        if nombre in textos.AYUDA_SECCIONES:
+            return textos.AYUDA_SECCIONES[nombre]
+        if nombre == "staff" and ctx.es_staff:
+            return textos.AYUDA_STAFF
+        #!ayuda trivia: solo la de ese comando (con o sin el !)
+        buscado = textos.PREFIJO + nombre
+        secciones = [filas for _, _, filas in textos.SECCIONES_AYUDA.values()]
         if ctx.es_staff:
-            secciones.append(textos.SECCION_STAFF)
-        for _, filas in secciones:
+            secciones.append(textos.SECCION_STAFF[2])
+        for filas in secciones:
             for fila in filas:
                 if fila[0] == buscado:
-                    return textos.ayuda_comando(fila, textos.DETALLES_AYUDA.get(buscado[1:]))
-    if ctx.es_staff:
-        return "\n".join((textos.AYUDA_CUERPO, textos.AYUDA_STAFF, textos.AYUDA_CIERRE))
-    return textos.AYUDA
+                    return textos.ayuda_comando(fila, textos.DETALLES_AYUDA.get(nombre))
+        #comandos que no salen en el menú pero tienen explicación (!ayuda top-dia)
+        if nombre in textos.DETALLES_AYUDA and (nombre not in COMANDOS or not COMANDOS[nombre].solo_staff
+                                               or ctx.es_staff):
+            return textos.ayuda_comando((buscado, ""), textos.DETALLES_AYUDA[nombre])
+    return textos.AYUDA_CON_STAFF if ctx.es_staff else textos.AYUDA
+
+
+def _registrar_ayuda(clave: str) -> None:
+    """!ayuda-comunidad, !ayuda-juegos, !ayuda-eventos: cada sección con su comando."""
+
+    def accion(ctx: Contexto) -> str:
+        return textos.AYUDA_SECCIONES[clave]
+
+    comando(f"ayuda-{clave}")(accion)
+
+
+for _clave in textos.SECCIONES_AYUDA:
+    _registrar_ayuda(_clave)
+
+
+@comando("ayuda-staff", solo_staff=True)
+def _ayuda_staff(ctx: Contexto) -> str:
+    return textos.AYUDA_STAFF
 
 
 @comando("reglas")
@@ -159,7 +196,7 @@ def _miles(numero: int) -> str:
 
 
 @comando("perfil", perfil_nativo=True)
-def _perfil(ctx: Contexto) -> str:
+async def _perfil(ctx: Contexto):
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     #easter egg: si le piden su propio perfil
     if ctx.bot_id and user_id == ctx.bot_id:
@@ -168,7 +205,52 @@ def _perfil(ctx: Contexto) -> str:
     nativo = ctx.perfil_nativo
     if usuario is None and nativo is None:
         return textos.PERFIL_DESCONOCIDO
+    texto = _perfil_texto(usuario, nativo)
+    #!perfil texto: la versión escrita aunque las tarjetas estén activadas
+    if not ctx.tarjetas or "texto" in (a.lower() for a in ctx.args):
+        return texto
 
+    nombre = textos.nombre((usuario and usuario.nickname) or getattr(nativo, "nickname", None))
+    datos = []
+    reputacion = getattr(nativo, "reputation", None)
+    if reputacion is not None:
+        datos.append(("reputación", _miles(round(float(reputacion)))))
+    if usuario is not None:
+        datos.append(("mensajes", _miles(usuario.mensajes)))
+        datos.append(("trivia", _miles(usuario.aciertos_trivia)))
+    subtitulo = (textos.TARJETA_DESDE.format(desde=_fecha(usuario.primera_vez)) if usuario
+                 else textos.TARJETA_SIN_MENSAJES)
+    try:
+        foto, logo, fondo = await descargar_varias(
+            [getattr(nativo, "icon", None), ctx.foto_bot, fondo_de_perfil(nativo)])
+        imagen = await asyncio.to_thread(tarjeta_perfil, DatosPerfil(
+            nombre, foto, getattr(nativo, "level", None), datos, subtitulo, fondo), logo)
+    except Exception:
+        return texto
+    return Respuesta(textos.PIE_PERFIL.format(nombre=nombre), imagen=imagen, respaldo=texto)
+
+
+def _primera_imagen(lista) -> str | None:
+    """De una lista de medios de AltAmino ([[100, enlace, ...], ...]), el enlace de la primera
+    imagen (el tipo 100 es imagen)."""
+    for medio in lista or []:
+        if isinstance(medio, (list, tuple)) and len(medio) > 1 and medio[0] == 100 and medio[1]:
+            return medio[1]
+    return None
+
+
+def fondo_de_perfil(nativo) -> str | None:
+    """El enlace del fondo del perfil; si no tiene, la primera foto de su galería (la portada)."""
+    if nativo is None:
+        return None
+    extensiones = getattr(nativo, "extensions", None) or {}
+    estilo = extensiones.get("style") or {}
+    return (_primera_imagen(estilo.get("backgroundMediaList"))
+            or _primera_imagen(getattr(nativo, "media_list", None)))
+
+
+def _perfil_texto(usuario, nativo) -> str:
+    """La ficha escrita, como antes de las tarjetas."""
     filas = []
     #nivel y reputación de AltAmino, si se pudieron consultar
     if nativo is not None and getattr(nativo, "level", None) is not None:
@@ -236,33 +318,85 @@ def _valor(numero: float) -> str:
 
 
 @comando("top")
-async def _top(ctx: Contexto) -> str:
+async def _top_general(ctx: Contexto):
+    """!top o !top semana: el tipo va detrás, separado por un espacio."""
     tipo = ranking.TIPOS.get(ctx.args[0].lower() if ctx.args else "")
     if tipo is None:
         return textos.TOP_AYUDA
+    return await _top(ctx, tipo)
 
+
+def _registrar_top(nombre: str) -> None:
+    """!top-rep, !top-actividad...: cada ranking con su propio comando."""
+    tipo = ranking.TIPOS[nombre]
+
+    async def accion(ctx: Contexto):
+        return await _top(ctx, tipo)
+
+    comando(f"top-{nombre}")(accion)
+
+
+for _nombre in ranking.COMANDOS_TOP:
+    _registrar_top(_nombre)
+
+
+async def _top(ctx: Contexto, tipo: str):
+
+    #cada puesto: (nombre, texto para la versión escrita, número y unidad para la tarjeta,
+    #enlace de la foto o, si no se sabe, el ID del usuario para buscarla)
+    puestos = []
     if tipo in ranking.NATIVOS:
         try:
-            puestos = await ranking.ranking_nativo(ctx.sub_client, ctx.com_id, ranking.NATIVOS[tipo])
+            nativos = await ranking.ranking_nativo(ctx.sub_client, ctx.com_id, ranking.NATIVOS[tipo])
         except Exception:
             return textos.TOP_ERROR
-        #en el ranking del día y la semana AltAmino ordena por actividad, pero solo manda la
-        #reputación total, así que ahí enseño solo el nivel para no confundir
-        plantilla = textos.TOP_FILA_NATIVA if tipo == "reputacion" else textos.TOP_FILA_ACTIVIDAD
-        filas = [
-            (p.nombre, plantilla.format(valor=_valor(p.valor), nivel=p.nivel or "?"))
-            for p in puestos
-        ]
+        for p in nativos:
+            if tipo == "reputacion":
+                texto = textos.TOP_FILA_NATIVA.format(valor=_valor(p.valor), nivel=p.nivel or "?")
+                numero, unidad = _valor(p.valor), "rep"
+            elif tipo == "check":
+                texto = textos.TOP_FILA_CHECKIN.format(dias=p.checkin, nivel=p.nivel or "?")
+                numero, unidad = str(p.checkin), "días"
+            else:
+                #en el ranking del día y la semana AltAmino ordena por actividad, pero solo manda
+                #la reputación total, así que ahí enseño solo el nivel para no confundir
+                texto = textos.TOP_FILA_ACTIVIDAD.format(nivel=p.nivel or "?")
+                numero, unidad = f"nivel {p.nivel or '?'}", ""
+            puestos.append((p.nombre, texto, numero, unidad, p.foto, None))
     else:
         columna = "aciertos_trivia" if tipo == "trivia" else "mensajes"
-        usuarios = ctx.db.mejores(ctx.com_id, columna, ranking.PUESTOS)
         plantilla = textos.TOP_FILA_TRIVIA if tipo == "trivia" else textos.TOP_FILA_MENSAJES
-        filas = [(u.nickname, plantilla.format(valor=_valor(getattr(u, columna)))) for u in usuarios]
+        unidad = "aciertos" if tipo == "trivia" else "mensajes"
+        for u in ctx.db.mejores(ctx.com_id, columna, ranking.PUESTOS):
+            valor = _valor(getattr(u, columna))
+            puestos.append((u.nickname, plantilla.format(valor=valor), valor, unidad, None, u.user_id))
 
-    if not filas:
+    if not puestos:
         return textos.TOP_VACIO
-    filas = [(textos.nombre(nombre), valor) for nombre, valor in filas]
-    return textos.top(textos.TOP_SUBTITULOS[tipo], filas)
+    texto = textos.top(textos.TOP_SUBTITULOS[tipo], [(textos.nombre(p[0]), p[1]) for p in puestos])
+    if not ctx.tarjetas or "texto" in (a.lower() for a in ctx.args):
+        return texto
+
+    try:
+        enlaces = [p[4] for p in puestos]
+        #en los rankings propios la base de datos no guarda la foto: se pide a AltAmino
+        faltan = [i for i, p in enumerate(puestos) if p[4] is None and p[5]]
+        if faltan and ctx.sub_client is not None:
+            perfiles = await asyncio.gather(
+                *(ctx.sub_client.get_user_info(puestos[i][5]) for i in faltan), return_exceptions=True)
+            for i, perfil in zip(faltan, perfiles, strict=True):
+                if not isinstance(perfil, BaseException):
+                    enlaces[i] = getattr(perfil, "icon", None)
+        *fotos, logo = await descargar_varias([*enlaces, ctx.foto_bot])
+        filas = [FilaTop(textos.nombre(p[0]), p[2], p[3], foto)
+                 for p, foto in zip(puestos, fotos, strict=True)]
+        subtitulo = textos.TOP_SUBTITULOS[tipo]
+        imagen = await asyncio.to_thread(tarjeta_top, textos.TITULO_TOP,
+                                         subtitulo[:1].upper() + subtitulo[1:], filas, logo)
+    except Exception:
+        return texto
+    return Respuesta(textos.PIE_TOP.format(subtitulo=textos.TOP_SUBTITULOS[tipo]), imagen=imagen,
+                     respaldo=texto)
 
 
 @comando("encuesta")

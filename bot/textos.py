@@ -26,28 +26,33 @@ NOMBRE_BOT = "Bigotes"
 PREFIJO = "!"
 P = PREFIJO
 
-#el menú de ayuda, por secciones. Cada fila: (comando, descripción corta)
-SECCIONES_AYUDA = [
-    ("Comunidad", [
+#la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
+#clave -> (título, de qué va, filas (comando, descripción corta))
+SECCIONES_AYUDA = {
+    "comunidad": ("Comunidad", "reglas, perfiles y rankings", [
         (f"{P}reglas", "las reglas de la comunidad"),
         (f"{P}perfil", "tu ficha o la de otro"),
-        (f"{P}top", "los mejores de la comunidad"),
+        (f"{P}top-rep", "los de más reputación"),
+        (f"{P}top-actividad", "los más activos de la semana"),
+        (f"{P}top-check", "los de más días de check-in"),
+        (f"{P}top-quiz", "los mejores en los quizzes"),
     ]),
-    ("Juegos", [
+    "juegos": ("Juegos", "trivia, dado y más", [
         (f"{P}trivia", "una pregunta de Minecraft"),
+        (f"{P}top-trivia", "los que más aciertan"),
         (f"{P}dado", "tiro un dado con la patita"),
         (f"{P}consejo", "un consejo de minero"),
         (f"{P}creeper", "...ssssss"),
     ]),
-    ("Eventos", [
+    "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
         (f"{P}encuesta", "pregunta / opción / opción"),
         (f"{P}votar", "vota en la encuesta del chat"),
         (f"{P}participar", "apúntate al sorteo del chat"),
         (f"{P}recordar", "30m regar el trigo"),
     ]),
-]
-#solo la ven los líderes y curadores, antes del cierre
-SECCION_STAFF = ("Staff", [
+}
+#solo para líderes y curadores
+SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}estado", "cómo estoy funcionando"),
     (f"{P}borrados", "mensajes borrados del chat"),
     (f"{P}sorteo", "30m premio: abre un sorteo"),
@@ -56,9 +61,14 @@ SECCION_STAFF = ("Staff", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
-    "perfil": f"Con {P}perfil ves tu ficha. Con {P}perfil @alguien, la suya.",
-    "top": f"{P}top es la reputación total. También: {P}top dia, {P}top semana, "
-           f"{P}top trivia y {P}top mensajes.",
+    "perfil": f"Con {P}perfil ves tu ficha. Con {P}perfil @alguien, la suya. "
+              f"{P}perfil texto la da escrita.",
+    "top": f"Rankings: {P}top-rep, {P}top-actividad (semana), {P}top-dia, {P}top-semana, "
+           f"{P}top-check, {P}top-quiz, {P}top-trivia y {P}top-mensajes. {P}top solo es "
+           "la reputación.",
+    "top-actividad": "Los más activos de la semana en AltAmino. Para hoy: " + f"{P}top-dia.",
+    "top-mensajes": "Los que más mensajes han escrito con Bigotes delante.",
+    "top-quiz": "Sale cuando haya quizzes en la comunidad.",
     "trivia": "Responde con la letra (a, b, c, d) o con la respuesta. Solo vale tu primer "
               "intento y hay 30 segundos.",
     "encuesta": f"{P}encuesta ¿Mejor bioma? / Jungla / Desierto. De 2 a 6 opciones.",
@@ -71,24 +81,40 @@ DETALLES_AYUDA = {
     "borrados": f"{P}borrados muestra 5; {P}borrados 10, hasta 15. Solo la última hora.",
 }
 
-#la ayuda va en dos partes para que la sección del staff se pueda meter antes del cierre
-AYUDA_CUERPO = bloque(
-    encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
-    *(bloque(LINEA_VACIA, seccion_menu(titulo, filas)) for titulo, filas in SECCIONES_AYUDA),
-)
-AYUDA_CIERRE = bloque(
-    LINEA_VACIA,
-    centrado(f"Más detalles: {P}ayuda y el comando"),
-    CIERRE_MENU,
-)
-AYUDA = bloque(AYUDA_CUERPO, AYUDA_CIERRE)
-AYUDA_STAFF = bloque(LINEA_VACIA, seccion_menu(*SECCION_STAFF))
+_PIE_AYUDA = bloque(LINEA_VACIA, centrado(f"Más detalles: {P}ayuda y el comando"), CIERRE_MENU)
+
+
+def _indice(staff: bool) -> str:
+    """!ayuda: el índice, con el comando de cada sección."""
+    filas = [(f"{P}ayuda-{clave}", de_que) for clave, (_, de_que, _) in SECCIONES_AYUDA.items()]
+    if staff:
+        filas.append((f"{P}ayuda-staff", SECCION_STAFF[1]))
+    return bloque(
+        encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
+        LINEA_VACIA,
+        seccion_menu("Menú", filas),
+        _PIE_AYUDA,
+    )
+
+
+AYUDA = _indice(staff=False)
+AYUDA_CON_STAFF = _indice(staff=True)
+
+
+def ayuda_seccion(titulo: str, filas: list[tuple[str, str]]) -> str:
+    """!ayuda-juegos y compañía: solo los comandos de esa sección."""
+    return bloque(seccion_menu(titulo, filas), _PIE_AYUDA)
+
+
+AYUDA_SECCIONES = {clave: ayuda_seccion(titulo, filas)
+                   for clave, (titulo, _, filas) in SECCIONES_AYUDA.items()}
+AYUDA_STAFF = ayuda_seccion(SECCION_STAFF[0], SECCION_STAFF[2])
 
 
 def ayuda_comando(fila: tuple[str, str], detalle: str | None) -> str:
     """La ayuda de un solo comando: !ayuda trivia."""
     return bloque(
-        fila_menu(*fila),
+        fila_menu(*fila) if fila[1] else centrado("𓏲 " + fila[0]),
         *([LINEA_VACIA, centrado(detalle)] if detalle else []),
     )
 
@@ -101,6 +127,11 @@ ETIQUETA_REPUTACION = "Reputación"
 ETIQUETA_MENSAJES = "Mensajes"
 ETIQUETA_DESDE = "Le conozco desde"
 ETIQUETA_TRIVIA = "Aciertos en la trivia"
+
+#tarjeta de perfil: la línea bajo el nombre y el texto corto que acompaña a la imagen
+TARJETA_DESDE = "Le conozco desde el {desde}"
+TARJETA_SIN_MENSAJES = "Aún no le he visto escribir por aquí"
+PIE_PERFIL = "[C]✦ ꜰɪᴄʜᴀ ᴅᴇ {nombre} ✦\n[CI]según mis bigotes"
 
 
 def perfil(nombre: str, filas: list[tuple[str, str]]) -> str:
@@ -239,29 +270,38 @@ TOP_SUBTITULOS = {
     "reputacion": "reputación total en AltAmino",
     "dia": "los más activos de hoy en AltAmino",
     "semana": "los más activos de la semana en AltAmino",
+    "check": "días seguidos de check-in en AltAmino",
+    "quiz": "los mejores en los quizzes de AltAmino",
     "trivia": "aciertos en la trivia de Minecraft",
     "mensajes": "mensajes que les he visto escribir",
 }
 #{valor} y {nivel} se rellenan con los datos de cada puesto
 TOP_FILA_NATIVA = "{valor} de reputación · nivel {nivel}"
 TOP_FILA_ACTIVIDAD = "nivel {nivel}"
+TOP_FILA_CHECKIN = "{dias} días seguidos · nivel {nivel}"
+
+#tarjeta del ranking
+TITULO_TOP = "Top de la comunidad"
+PIE_TOP = "[C]✦ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ✦\n[CI]{subtitulo}"
 TOP_FILA_TRIVIA = "{valor} aciertos"
 TOP_FILA_MENSAJES = "{valor} mensajes"
 
 TOP_AYUDA = bloque(
     seccion("Rankings disponibles"),
     lista([
-        (f"{P}top", "reputación total en AltAmino"),
-        (f"{P}top dia", "los más activos de hoy"),
-        (f"{P}top semana", "los más activos de la semana"),
-        (f"{P}top trivia", "aciertos en la trivia"),
-        (f"{P}top mensajes", "mensajes que he visto"),
+        (f"{P}top-rep", "reputación total en AltAmino"),
+        (f"{P}top-actividad", "los más activos de la semana"),
+        (f"{P}top-dia", "los más activos de hoy"),
+        (f"{P}top-check", "días seguidos de check-in"),
+        (f"{P}top-quiz", "los mejores en los quizzes"),
+        (f"{P}top-trivia", "aciertos en la trivia de Bigotes"),
+        (f"{P}top-mensajes", "mensajes que he visto"),
     ]),
 )
 TOP_VACIO = "Todavía no hay nadie en este ranking. ¡Sé el primero!"
 TOP_ERROR = (
     "No he podido consultar el ranking de AltAmino ahora mismo. "
-    f"Prueba con {P}top trivia o {P}top mensajes."
+    f"Prueba con {P}top-trivia o {P}top-mensajes."
 )
 
 

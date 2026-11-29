@@ -45,6 +45,8 @@ class Config:
     ruta_db: str = "datos/bot.db"
     #usar los códigos de formato de Amino ([C], [B]...) en los mensajes
     formato: bool = True
+    #responder a !perfil y !top con una tarjeta como imagen (si no, con texto)
+    tarjetas: bool = True
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -59,4 +61,5 @@ class Config:
             staff_ids=frozenset(s.strip() for s in staff.split(",") if s.strip()),
             ruta_db=os.environ.get("BOT_DB", "").strip() or "datos/bot.db",
             formato=os.environ.get("BOT_FORMATO", "si").strip().lower() not in ("no", "0", "false"),
+            tarjetas=os.environ.get("BOT_TARJETAS", "si").strip().lower() not in ("no", "0", "false"),
         )

@@ -1,13 +1,14 @@
 """Manejadores de eventos del websocket de AltAmino."""
 
 import asyncio
+import base64
 import inspect
 import logging
 import time
 
 from altamino.objects.args import wsEvent
 
-from bot import comandos, estilo, textos
+from bot import comandos, estilo, fotos, textos
 from bot import encuestas as encuestas_mod
 from bot import sorteos as sorteos_mod
 from bot import trivia as trivia_mod
@@ -114,6 +115,25 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             texto = estilo.quitar_formato(texto)
         await sub_client.send_message(chat_id, texto, **opciones)
 
+    async def enviar_imagen(sub_client, chat_id: str, texto: str, imagen: bytes,
+                            reply_id: str | None = None) -> None:
+        """Imagen y texto en un mismo mensaje. La librería no lo permite, así que va directo
+        al servidor (igual que hace el bot de ejemplo, que ya lo usa en AltAmino)."""
+        if not config.formato:
+            texto = estilo.quitar_formato(texto)
+        datos = {
+            "type": 0,
+            "content": texto,
+            "mediaType": 100,
+            "mediaUploadValue": base64.b64encode(imagen).decode(),
+            "mediaUploadValueContentType": "image/jpeg",
+            "attachedObject": None,
+        }
+        if reply_id:
+            datos["replyMessageId"] = reply_id
+        ruta = f"/x{sub_client.comId}/s/chat/thread/{chat_id}/message"
+        await sub_client.req.make_async_request("POST", ruta, datos)
+
     async def consultar_perfil(sub_client, user_id: str):
         """El perfil de AltAmino de un miembro, o None si no se pudo consultar."""
         try:
@@ -121,6 +141,28 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         except Exception as error:
             log.warning("No pude ver el perfil de %s: %s", user_id, error)
             return None
+
+    #la foto de perfil de Bigotes en cada comunidad: (enlace, cuándo se miró)
+    fotos_bot: dict[str, tuple[str | None, float]] = {}
+
+    async def precargar_foto_bot(sub_client, com_id) -> None:
+        """Deja lista la foto de Bigotes (solo pregunta a AltAmino si no la tiene de hace menos
+        de una hora)."""
+        try:
+            fotos.precargar(await foto_del_bot(sub_client, com_id))
+        except Exception as error:
+            log.warning("No pude preparar la foto de Bigotes: %s", error)
+
+    async def foto_del_bot(sub_client, com_id) -> str | None:
+        """El enlace de la foto que tiene Bigotes en su perfil. Se mira como mucho una vez por hora,
+        así si le cambias la foto en la app, las tarjetas la cogen sola."""
+        guardada = fotos_bot.get(str(com_id))
+        if guardada and time.time() - guardada[1] < 3600:
+            return guardada[0]
+        perfil = await consultar_perfil(sub_client, client.userId)
+        enlace = getattr(perfil, "icon", None)
+        fotos_bot[str(com_id)] = (enlace, time.time())
+        return enlace
 
     async def revisar_nivel(event, autor) -> None:
         """Si el autor ha subido de nivel en AltAmino desde la última vez, lo anuncio."""
@@ -163,6 +205,11 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         #lo recuerdo un rato por si lo borran (solo en memoria)
         registro_borrados.guardar(msg.chatId, msg.messageId,
                                   textos.nombre(autor.nickname), msg.content)
+        #para que las tarjetas salgan antes: la foto de quien escribe y la de Bigotes se van
+        #descargando en segundo plano, y cuando alguien pida !perfil o !top ya están listas
+        if config.tarjetas:
+            fotos.precargar(getattr(autor, "icon", None))
+            asyncio.create_task(precargar_foto_bot(event.sub_client, event.comId))
 
         #¿es la respuesta a una trivia en marcha?
         partida = trivia.activa(msg.chatId)
@@ -216,7 +263,11 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             trivia=trivia,
             encuestas=encuestas,
             sub_client=event.sub_client,
+            tarjetas=config.tarjetas,
         )
+        #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil y !top)
+        if config.tarjetas and separado[0] in ("perfil", "top"):
+            ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
             objetivo = comandos.objetivo_perfil(ctx.menciones, autor.userId)
@@ -230,7 +281,16 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             return
         estado["comandos_respondidos"] += 1
         #algunas respuestas mencionan a alguien (por ejemplo, a los ganadores de un sorteo)
-        if isinstance(respuesta, comandos.Respuesta):
+        if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
+            #tarjeta: si no se puede enviar la imagen, va el texto completo
+            try:
+                await enviar_imagen(event.sub_client, msg.chatId, respuesta.texto, respuesta.imagen,
+                                    reply_id=msg.messageId)
+            except Exception as error:
+                log.warning("No pude enviar la tarjeta, mando el texto: %s", error)
+                await enviar(event.sub_client, msg.chatId, respuesta.respaldo or respuesta.texto,
+                             replyId=msg.messageId)
+        elif isinstance(respuesta, comandos.Respuesta):
             await enviar(event.sub_client, msg.chatId, respuesta.texto, replyId=msg.messageId,
                          mentionUserIds=respuesta.menciones or None)
         else:

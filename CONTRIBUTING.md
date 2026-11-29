@@ -42,6 +42,9 @@ bot/
 ├── ranking.py     Rankings de !top (los de AltAmino y los propios)
 ├── sorteos.py     Sorteos (se guardan en la base de datos)
 ├── tiempo.py      Leer y escribir duraciones como 30m o 1h30m
+├── tarjetas.py    Tarjetas como imagen de !perfil y !top, con aire de Minecraft (Pillow)
+├── fotos.py       Descarga de las fotos de perfil para las tarjetas
+├── recursos/      Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
 ├── borrados.py    Mensajes borrados recientes, solo en memoria
 └── db.py          Base de datos SQLite (se guarda en datos/, que no se sube)
 tests/             Pruebas sin conexión

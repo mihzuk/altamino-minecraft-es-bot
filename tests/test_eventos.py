@@ -4,17 +4,24 @@ Necesitan altamino instalado (pip install -r requirements.txt).
 """
 
 import asyncio
+import base64
 import unittest
 from unittest import mock
 
 from altamino.utils import exceptions
 
-from bot import textos
+from bot import ranking, textos
 from bot.config import Config
 from bot.db import BaseDeDatos
 from main import crear_cliente, iniciar_sesion
 
 UID_BOT = "uid-del-bot"
+
+
+async def sin_fotos(enlaces):
+    """En las pruebas no se descarga nada de internet: todas las fotos faltan."""
+    return [None] * len(enlaces)
+
 #primera línea del informe de !estado
 INFORME = textos.ESTADO.split("\n")[0]
 
@@ -32,8 +39,16 @@ class SubClientFalso:
         self.historial = []
         self.req = self
         self.consultas = []
+        self.comId = 123
+        #mensajes con imagen que manda el bot directamente al servidor
+        self.imagenes = []
+        self.falla_imagen = False
 
-    async def make_async_request(self, metodo, ruta):
+    async def make_async_request(self, metodo, ruta, datos_enviados=None):
+        if metodo == "POST" and ruta.endswith("/message"):
+            if self.falla_imagen:
+                raise ConnectionError("502")
+            self.imagenes.append({"ruta": ruta, **datos_enviados})
         datos = {"messageList": self.historial} if "/message" in ruta else {"userProfileList": self.ranking}
 
         class Respuesta:
@@ -69,9 +84,14 @@ def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat=
 
 
 class TestEventos(unittest.IsolatedAsyncioTestCase):
-    def preparar(self, comunidad_id="", espera=3.0, staff_ids=frozenset(), formato=True):
+    def setUp(self):
+        ranking.olvidar()
+
+    def preparar(self, comunidad_id="", espera=3.0, staff_ids=frozenset(), formato=True,
+                 tarjetas=False):
         config = Config(email="", password="", device_id="0" * 82, comunidad_id=comunidad_id,
-                        espera_comandos=espera, staff_ids=staff_ids, formato=formato)
+                        espera_comandos=espera, staff_ids=staff_ids, formato=formato,
+                        tarjetas=tarjetas)
         self.db = BaseDeDatos()
         self.addCleanup(self.db.cerrar)
         client = crear_cliente(config, self.db)
@@ -93,7 +113,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!ayuda"))
         mensaje = sub.enviados[0]["mensaje"]
         self.assertNotIn("[C", mensaje)
-        self.assertIn("!reglas", mensaje)
+        self.assertIn("!ayuda-comunidad", mensaje)
 
     async def test_ignora_texto_normal(self):
         client, sub = self.preparar()
@@ -305,6 +325,36 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(avisos), 1)
         self.assertEqual(avisos[0]["menciones"], ["uid-alex"])
         self.assertEqual(avisos[0]["chatId"], "chat-1")
+
+    async def test_perfil_como_tarjeta(self):
+        client, sub = self.preparar(tarjetas=True)
+        sub.perfiles["uid-usuario"] = {"level": 3, "reputation": 12, "icon": "https://ejemplo/foto.png"}
+        sub.perfiles[UID_BOT] = {"icon": "https://ejemplo/bigotes.png"}
+        with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+            await client.call(evento("!perfil"))
+        self.assertEqual(sub.enviados, [])
+        mensaje = sub.imagenes[0]
+        self.assertTrue(mensaje["ruta"].endswith("/s/chat/thread/chat-1/message"))
+        self.assertEqual(mensaje["mediaType"], 100)
+        self.assertEqual(mensaje["replyMessageId"], "msg-1")
+        self.assertIn("ꜰɪᴄʜᴀ ᴅᴇ Steve", mensaje["content"])
+        self.assertTrue(base64.b64decode(mensaje["mediaUploadValue"]).startswith(b"\xff\xd8"))
+
+    async def test_si_falla_la_tarjeta_manda_el_texto(self):
+        client, sub = self.preparar(tarjetas=True)
+        sub.falla_imagen = True
+        with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+            await client.call(evento("!perfil"))
+        self.assertIn("ꜰɪᴄʜᴀ ᴅᴇ Steve", sub.enviados[0]["mensaje"])
+        self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ", sub.enviados[0]["mensaje"])
+
+    async def test_top_como_tarjeta(self):
+        client, sub = self.preparar(tarjetas=True)
+        sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3, "icon": "https://ejemplo/a.png"}]
+        with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+            await client.call(evento("!top"))
+        self.assertEqual(len(sub.imagenes), 1)
+        self.assertIn("ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ", sub.imagenes[0]["content"])
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

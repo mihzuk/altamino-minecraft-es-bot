@@ -51,23 +51,32 @@ Necesitas Python 3.10 o superior y una cuenta de AltAmino para el bot, unida a l
 
 | Comando | Qué hace |
 |---|---|
-| `!ayuda` | Lista de comandos |
+| `!ayuda` | El menú. Cada sección tiene su comando: `!ayuda-comunidad`, `!ayuda-juegos` y `!ayuda-eventos`. `!ayuda trivia` explica un comando |
 | `!reglas` | Reglas de la comunidad |
 | `!consejo` | Un consejo aleatorio de Minecraft |
 | `!dado` | Tira un dado del 1 al 6 |
 | `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
 | `!trivia` | Una pregunta de Minecraft: el primero que acierte se lleva el punto |
-| `!top` | Ranking de reputación de AltAmino. También `!top dia`, `!top semana`, `!top trivia` y `!top mensajes` |
+| `!top-rep` | Ranking de reputación de AltAmino como tarjeta, con las fotos de perfil. También `!top-actividad`, `!top-dia`, `!top-check` (días de check-in), `!top-quiz`, `!top-trivia` y `!top-mensajes` |
 | `!encuesta` | `!encuesta ¿Mejor bioma? / Jungla / Desierto` abre una encuesta. Se vota con `!votar 1`, se mira con `!resultados` y se cierra con `!cerrar` (o sola a los 10 minutos) |
 | `!participar` | Te apunta al sorteo del chat. `!sorteo` muestra el premio, los participantes y cuánto falta |
 | `!recordar` | `!recordar 30m regar el trigo` y Bigotes te menciona cuando toque. `!recordatorios` muestra los tuyos y `!olvidar 1` quita uno |
-| `!perfil` | Tu ficha: nivel y reputación de AltAmino, mensajes y desde cuándo te conoce Bigotes. Con `@alguien`, la suya |
+| `!perfil` | Tu ficha como tarjeta: foto, nivel y reputación de AltAmino, mensajes y aciertos de trivia. Con `@alguien`, la suya. `!perfil texto` la da escrita |
 
-Líderes y curadores tienen además `!estado`, para ver cómo está funcionando el bot; `!borrados`, para ver los mensajes borrados de la última hora en ese chat, y `!sorteo 30m premio` para abrir un sorteo (`!sortear` lo termina antes de tiempo). Los mensajes borrados solo se guardan en memoria y nunca se escriben en disco.
+Líderes y curadores tienen su propia ayuda, `!ayuda-staff`, y además `!estado`, para ver cómo está funcionando el bot; `!borrados`, para ver los mensajes borrados de la última hora en ese chat, y `!sorteo 30m premio` para abrir un sorteo (`!sortear` lo termina antes de tiempo). Los mensajes borrados solo se guardan en memoria y nunca se escriben en disco.
 
 ## Contribuir
 
 Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/new/choose). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Créditos
+
+- Texturas de las tarjetas: [Minetest Game](https://github.com/minetest/minetest_game), bajo
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Autores de cada textura en
+  [`bot/recursos/texturas/CREDITOS.md`](bot/recursos/texturas/CREDITOS.md).
+- Tipografías: [Nunito](https://github.com/googlefonts/nunito) y
+  [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), bajo la licencia SIL Open Font
+  License 1.1.
 
 ## Licencia
 
