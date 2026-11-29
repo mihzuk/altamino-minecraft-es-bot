@@ -41,7 +41,32 @@ MIGRACIONES = [
         PRIMARY KEY (sorteo_id, user_id)
     );
     """,
+    #5: recordatorios (también se guardan para sobrevivir a un reinicio)
+    """
+    CREATE TABLE recordatorios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        texto TEXT NOT NULL,
+        cuando INTEGER NOT NULL,
+        enviado INTEGER NOT NULL DEFAULT 0
+    );
+    """,
 ]
+
+
+@dataclass(frozen=True)
+class Recordatorio:
+    id: int
+    com_id: str
+    chat_id: str
+    user_id: str
+    nickname: str | None
+    texto: str
+    cuando: int
+    enviado: int
 
 
 @dataclass(frozen=True)
@@ -203,6 +228,51 @@ class BaseDeDatos:
         with self._con:
             cursor = self._con.execute(
                 "UPDATE sorteos SET abierto = 0 WHERE id = ? AND abierto = 1", (sorteo_id,)
+            )
+        return cursor.rowcount == 1
+
+    #recordatorios
+
+    def crear_recordatorio(self, com_id, chat_id: str, user_id: str, nickname: str | None,
+                           texto: str, cuando: int) -> Recordatorio:
+        with self._con:
+            cursor = self._con.execute(
+                "INSERT INTO recordatorios (com_id, chat_id, user_id, nickname, texto, cuando) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (str(com_id), chat_id, user_id, nickname, texto, cuando),
+            )
+        fila = self._con.execute("SELECT * FROM recordatorios WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        return Recordatorio(**dict(fila))
+
+    def recordatorios_pendientes(self, com_id, user_id: str) -> list[Recordatorio]:
+        """Los que aún no se han enviado, del más próximo al más lejano."""
+        filas = self._con.execute(
+            "SELECT * FROM recordatorios WHERE com_id = ? AND user_id = ? AND enviado = 0 "
+            "ORDER BY cuando, id",
+            (str(com_id), user_id),
+        ).fetchall()
+        return [Recordatorio(**dict(f)) for f in filas]
+
+    def recordatorios_vencidos(self, ahora: int) -> list[Recordatorio]:
+        filas = self._con.execute(
+            "SELECT * FROM recordatorios WHERE enviado = 0 AND cuando <= ? ORDER BY cuando", (ahora,)
+        ).fetchall()
+        return [Recordatorio(**dict(f)) for f in filas]
+
+    def marcar_recordatorio_enviado(self, recordatorio_id: int) -> bool:
+        """False si ya estaba enviado (así no se manda dos veces)."""
+        with self._con:
+            cursor = self._con.execute(
+                "UPDATE recordatorios SET enviado = 1 WHERE id = ? AND enviado = 0", (recordatorio_id,)
+            )
+        return cursor.rowcount == 1
+
+    def borrar_recordatorio(self, recordatorio_id: int, user_id: str) -> bool:
+        """Solo su dueño puede borrarlo."""
+        with self._con:
+            cursor = self._con.execute(
+                "DELETE FROM recordatorios WHERE id = ? AND user_id = ? AND enviado = 0",
+                (recordatorio_id, user_id),
             )
         return cursor.rowcount == 1
 

@@ -28,8 +28,9 @@ ESPERA_CONSULTA_NIVEL = 600
 TIEMPO_TRIVIA = trivia_mod.TIEMPO
 #segundos que dura una encuesta abierta (las pruebas lo acortan)
 DURACION_ENCUESTA = encuestas_mod.DURACION
-#cada cuántos segundos se mira si algún sorteo ha terminado (las pruebas lo acortan)
-INTERVALO_SORTEOS = 30
+#cada cuántos segundos se mira si algún sorteo ha terminado o toca algún recordatorio
+#(las pruebas lo acortan)
+INTERVALO_VIGILANCIA = 15
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -76,20 +77,36 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             except Exception as error:
                 log.error("No pude anunciar el sorteo %s: %s", sorteo.id, error)
 
-    async def vigilar_sorteos() -> None:
-        #los sorteos están en la base de datos, así que esto sigue funcionando tras un reinicio
-        while True:
-            await asyncio.sleep(INTERVALO_SORTEOS)
+    async def revisar_recordatorios() -> None:
+        """Manda los recordatorios que ya tocan, mencionando a quien los pidió."""
+        for recordatorio in db.recordatorios_vencidos(int(time.time())):
+            #lo marco antes de enviarlo: si el envío falla, mejor perder uno que mandarlo en bucle
+            if not db.marcar_recordatorio_enviado(recordatorio.id):
+                continue
+            respuesta = comandos.aviso_recordatorio(recordatorio)
             try:
-                await revisar_sorteos()
+                sub_client = client.get_community_client(int(recordatorio.com_id))
+                await enviar(sub_client, recordatorio.chat_id, respuesta.texto,
+                             mentionUserIds=respuesta.menciones)
             except Exception as error:
-                log.error("Fallo revisando sorteos: %s", error)
+                log.error("No pude mandar el recordatorio %s: %s", recordatorio.id, error)
+
+    async def vigilar() -> None:
+        #sorteos y recordatorios están en la base de datos, así que esto sigue funcionando
+        #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
+        while True:
+            await asyncio.sleep(INTERVALO_VIGILANCIA)
+            for revisar in (revisar_sorteos, revisar_recordatorios):
+                try:
+                    await revisar()
+                except Exception as error:
+                    log.error("Fallo en %s: %s", revisar.__name__, error)
 
     try:
-        asyncio.get_running_loop().create_task(vigilar_sorteos())
+        asyncio.get_running_loop().create_task(vigilar())
     except RuntimeError:
         #sin bucle de asyncio en marcha (no pasa al arrancar el bot normalmente)
-        log.warning("No pude empezar a vigilar los sorteos")
+        log.warning("No pude empezar a vigilar los sorteos y recordatorios")
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio

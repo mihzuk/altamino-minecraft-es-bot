@@ -38,6 +38,8 @@ AYUDA_CUERPO = bloque(
         (f"{P}encuesta", f"pregunta / opción / opción... Se vota con {P}votar, "
                          f"{P}resultados para ver cómo va y {P}cerrar para acabarla"),
         (f"{P}participar", f"apúntate al sorteo del chat ({P}sorteo para ver cómo va)"),
+        (f"{P}recordar", f"30m regar el trigo: te aviso cuando toque ({P}recordatorios para "
+                         f"ver los tuyos, {P}olvidar para quitar uno)"),
     ]),
 )
 AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
@@ -353,5 +355,37 @@ def sorteo_resultado(premio: str, ganadores: list[str], participantes: int) -> s
         *(f"[CB]@{nombre}" for nombre in ganadores),
         "",
         centrado(f"Entre {participantes} participantes. ¡Enhorabuena!"),
+        cierre(),
+    )
+
+
+#recordatorios
+RECORDAR_FORMATO = bloque(
+    seccion("Cómo pedir un recordatorio"),
+    f"Escribe {P}recordar, cuándo y qué",
+    f"Por ejemplo: {P}recordar 30m regar el trigo",
+    "El tiempo puede ser 30m, 2h, 1d o 1h30m (de 1 minuto a 7 días)",
+)
+RECORDAR_OK = "Hecho, te lo recuerdo en {cuando}. Palabra de gato."
+RECORDAR_LIMITE = f"Ya tienes {{maximo}} recordatorios pendientes. Quita alguno con {P}olvidar."
+RECORDATORIOS_VACIO = f"No tienes recordatorios pendientes. Pide uno con {P}recordar."
+OLVIDAR_NO = f"No encuentro ese recordatorio. Mira el número con {P}recordatorios y usa {P}olvidar 1."
+OLVIDAR_OK = "Listo, ya no te recordaré: {texto}"
+
+
+def recordatorios(filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        seccion("Tus recordatorios"),
+        *(f"{VIÑETA} {i}. {texto} — {cuando}" for i, (texto, cuando) in enumerate(filas, start=1)),
+        "",
+        f"Para quitar uno: {P}olvidar y su número",
+    )
+
+
+def recordatorio(nombre: str, texto: str) -> str:
+    return bloque(
+        "[CB]✦ ʀᴇᴄᴏʀᴅᴀᴛᴏʀɪᴏ ✦",
+        centrado(f"@{nombre}, me pediste que te recordara:"),
+        "[CB]" + texto,
         cierre(),
     )

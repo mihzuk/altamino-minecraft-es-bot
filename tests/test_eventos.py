@@ -275,7 +275,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
 
     async def test_sorteo_termina_solo_y_menciona_al_ganador(self):
-        with mock.patch("bot.eventos.INTERVALO_SORTEOS", 0.01):
+        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar()
             #un sorteo que ya ha vencido, como si el bot se hubiera reiniciado entre medias
             sorteo = self.db.crear_sorteo("123", "chat-1", "Un rango", "uid-lider", 1, 0)
@@ -294,6 +294,17 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!participar", autor="uid-alex", nick="Alex", message_id="m-2"))
         await client.call(evento("!sortear", autor="uid-lider", rol=100, message_id="m-3"))
         self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
+
+    async def test_el_recordatorio_llega_solo(self):
+        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar()
+            #uno que ya toca, como si el bot hubiera estado apagado cuando vencía
+            self.db.crear_recordatorio("123", "chat-1", "uid-alex", "Alex", "regar el trigo", 0)
+            await asyncio.sleep(0.05)
+        avisos = [e for e in sub.enviados if "regar el trigo" in e["mensaje"]]
+        self.assertEqual(len(avisos), 1)
+        self.assertEqual(avisos[0]["menciones"], ["uid-alex"])
+        self.assertEqual(avisos[0]["chatId"], "chat-1")
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

@@ -10,7 +10,7 @@ from bot.db import BaseDeDatos
 from bot.encuestas import DURACION as DURACION_ENCUESTA
 from bot.encuestas import GestorEncuestas, separar_encuesta
 from bot.sorteos import leer_sorteo, resolver
-from bot.tiempo import escribir_duracion
+from bot.tiempo import escribir_duracion, leer_duracion
 from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
 
@@ -351,3 +351,50 @@ def _sortear(ctx: Contexto):
     if resultado is None:
         return textos.SORTEO_NINGUNO
     return resultado_sorteo(abierto, resultado)
+
+
+#recordatorios
+MAX_RECORDATORIOS = 5
+MAX_LARGO_RECORDATORIO = 150
+
+
+@comando("recordar")
+def _recordar(ctx: Contexto) -> str:
+    segundos = leer_duracion(ctx.args[0]) if ctx.args else None
+    texto = " ".join(ctx.args[1:]).strip()
+    if segundos is None or not texto or len(texto) > MAX_LARGO_RECORDATORIO:
+        return textos.RECORDAR_FORMATO
+    if len(ctx.db.recordatorios_pendientes(ctx.com_id, ctx.autor_id)) >= MAX_RECORDATORIOS:
+        return textos.RECORDAR_LIMITE.format(maximo=MAX_RECORDATORIOS)
+    ctx.db.crear_recordatorio(ctx.com_id, ctx.chat_id, ctx.autor_id, ctx.autor_nick, texto,
+                              int(time.time() + segundos))
+    return textos.RECORDAR_OK.format(cuando=escribir_duracion(segundos))
+
+
+@comando("recordatorios")
+def _recordatorios(ctx: Contexto) -> str:
+    pendientes = ctx.db.recordatorios_pendientes(ctx.com_id, ctx.autor_id)
+    if not pendientes:
+        return textos.RECORDATORIOS_VACIO
+    ahora = time.time()
+    filas = [(r.texto, "en " + escribir_duracion(r.cuando - ahora)) for r in pendientes]
+    return textos.recordatorios(filas)
+
+
+@comando("olvidar")
+def _olvidar(ctx: Contexto) -> str:
+    pendientes = ctx.db.recordatorios_pendientes(ctx.com_id, ctx.autor_id)
+    #!olvidar 2 quita el segundo de la lista de !recordatorios
+    if not ctx.args or not ctx.args[0].isdigit() or not 1 <= int(ctx.args[0]) <= len(pendientes):
+        return textos.OLVIDAR_NO
+    elegido = pendientes[int(ctx.args[0]) - 1]
+    ctx.db.borrar_recordatorio(elegido.id, ctx.autor_id)
+    return textos.OLVIDAR_OK.format(texto=elegido.texto)
+
+
+def aviso_recordatorio(recordatorio) -> Respuesta:
+    """El mensaje que se manda cuando toca, mencionando a quien lo pidió."""
+    return Respuesta(
+        textos.recordatorio(textos.nombre(recordatorio.nickname), recordatorio.texto),
+        menciones=[recordatorio.user_id],
+    )

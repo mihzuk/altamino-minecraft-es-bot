@@ -31,8 +31,9 @@ def escribir_duracion(segundos: float) -> str:
     minutos = int(segundos // 60)
     horas, minutos = divmod(minutos, 60)
     dias, horas = divmod(horas, 24)
+    #sin ceros de relleno: "1 h", no "1 h 0 min"
     if dias:
-        return f"{dias} d {horas} h"
+        return f"{dias} d {horas} h" if horas else f"{dias} d"
     if horas:
-        return f"{horas} h {minutos} min"
+        return f"{horas} h {minutos} min" if minutos else f"{horas} h"
     return f"{max(minutos, 1)} min"
