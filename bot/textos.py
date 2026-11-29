@@ -3,7 +3,17 @@
 Los mensajes largos usan las piezas de bot/estilo.py para que todos se vean igual.
 """
 
-from bot.estilo import SEPARADOR, VIÑETA, bloque, centrado, cierre, encabezado, lista, seccion
+from bot.estilo import (
+    SEPARADOR,
+    VIÑETA,
+    bloque,
+    centrado,
+    cierre,
+    encabezado,
+    limpiar_nick,
+    lista,
+    seccion,
+)
 
 #el bot habla como Bigotes: un gato guardián, algo presumido, que espanta a los creepers
 NOMBRE_BOT = "Bigotes"
@@ -24,6 +34,7 @@ AYUDA_CUERPO = bloque(
         (f"{P}creeper", "llama a un creeper (yo te protejo)"),
         (f"{P}perfil", "tu ficha, o la de otro si lo mencionas"),
         (f"{P}trivia", "una pregunta de Minecraft, ¡a ver quién acierta!"),
+        (f"{P}top", "los mejores de la comunidad (también: dia, semana, trivia, mensajes)"),
     ]),
 )
 AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
@@ -130,6 +141,11 @@ BIENVENIDA = bloque(
 NOMBRE_POR_DEFECTO = "aventurero"
 
 
+def nombre(nick: str | None) -> str:
+    """El nick listo para ponerlo en un mensaje: en una línea, no muy largo, y con nombre si no tiene."""
+    return limpiar_nick(nick) or NOMBRE_POR_DEFECTO
+
+
 #trivia de Minecraft
 TRIVIA_EN_MARCHA = "Ya hay una pregunta en marcha en este chat. ¡Responde esa primero!"
 
@@ -173,4 +189,50 @@ def borrados(cantidad: int, filas: list[tuple[str, str]]) -> str:
         encabezado("Mensajes borrados", f"los últimos {cantidad} de este chat"),
         "",
         lista(filas),
+    )
+
+
+#ranking de la comunidad
+TOP_SUBTITULOS = {
+    "reputacion": "reputación total en AltAmino",
+    "dia": "los más activos de hoy en AltAmino",
+    "semana": "los más activos de la semana en AltAmino",
+    "trivia": "aciertos en la trivia de Minecraft",
+    "mensajes": "mensajes que les he visto escribir",
+}
+#{valor} y {nivel} se rellenan con los datos de cada puesto
+TOP_FILA_NATIVA = "{valor} de reputación · nivel {nivel}"
+TOP_FILA_ACTIVIDAD = "nivel {nivel}"
+TOP_FILA_TRIVIA = "{valor} aciertos"
+TOP_FILA_MENSAJES = "{valor} mensajes"
+
+TOP_AYUDA = bloque(
+    seccion("Rankings disponibles"),
+    lista([
+        (f"{P}top", "reputación total en AltAmino"),
+        (f"{P}top dia", "los más activos de hoy"),
+        (f"{P}top semana", "los más activos de la semana"),
+        (f"{P}top trivia", "aciertos en la trivia"),
+        (f"{P}top mensajes", "mensajes que he visto"),
+    ]),
+)
+TOP_VACIO = "Todavía no hay nadie en este ranking. ¡Sé el primero!"
+TOP_ERROR = (
+    "No he podido consultar el ranking de AltAmino ahora mismo. "
+    f"Prueba con {P}top trivia o {P}top mensajes."
+)
+
+
+def top(subtitulo: str, filas: list[tuple[str, str]]) -> str:
+    lineas = []
+    for puesto, (nombre, valor) in enumerate(filas, start=1):
+        linea = f"{VIÑETA} {puesto}. {nombre} — {valor}"
+        #los tres primeros en negrita
+        lineas.append("[B]" + linea if puesto <= 3 else linea)
+    return bloque(
+        encabezado("Top de la comunidad", subtitulo),
+        "",
+        *lineas,
+        "",
+        cierre(),
     )

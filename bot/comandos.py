@@ -4,8 +4,8 @@ import random
 import time
 from dataclasses import dataclass, field
 
-from bot import textos
-from bot.borrados import RegistroBorrados
+from bot import ranking, textos
+from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
 from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
@@ -33,6 +33,8 @@ class Contexto:
     #mensajes borrados recientes (solo en memoria) y partidas de trivia
     borrados: RegistroBorrados | None = None
     trivia: GestorTrivia | None = None
+    #para los comandos que necesitan preguntar algo a AltAmino (como !top)
+    sub_client: object | None = None
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,7 @@ def responder(texto: str | None, ctx: Contexto) -> str | None:
     """Devuelve la respuesta a un comando, o None si el mensaje no es un comando conocido.
 
     Compara la palabra completa, así "!r" no se confunde con "!reglas".
+    Los comandos que preguntan a AltAmino son async: con ellos devuelve algo que hay que esperar.
     """
     separado = separar(texto)
     if separado is None:
@@ -152,7 +155,7 @@ def _perfil(ctx: Contexto) -> str:
     if nativo is not None and getattr(nativo, "level", None) is not None:
         filas.append((textos.ETIQUETA_NIVEL, str(nativo.level)))
     if nativo is not None and getattr(nativo, "reputation", None) is not None:
-        filas.append((textos.ETIQUETA_REPUTACION, _miles(int(nativo.reputation))))
+        filas.append((textos.ETIQUETA_REPUTACION, _miles(round(float(nativo.reputation)))))
     #lo que ha visto Bigotes
     if usuario is not None:
         filas.append((textos.ETIQUETA_MENSAJES, str(usuario.mensajes)))
@@ -161,7 +164,7 @@ def _perfil(ctx: Contexto) -> str:
             filas.append((textos.ETIQUETA_TRIVIA, str(usuario.aciertos_trivia)))
 
     nombre = (usuario and usuario.nickname) or getattr(nativo, "nickname", None)
-    return textos.perfil(nombre or textos.NOMBRE_POR_DEFECTO, filas)
+    return textos.perfil(textos.nombre(nombre), filas)
 
 
 @comando("estado", solo_staff=True)
@@ -183,12 +186,22 @@ def _trivia(ctx: Contexto) -> str:
 
 
 @comando("borrados", solo_staff=True)
-def _borrados(ctx: Contexto) -> str:
+async def _borrados(ctx: Contexto) -> str:
     #!borrados 10 muestra 10; sin número, 5; como mucho 15
     cantidad = 5
     if ctx.args and ctx.args[0].isdigit():
         cantidad = max(1, min(int(ctx.args[0]), 15))
-    borrados = ctx.borrados.ultimos(ctx.chat_id, cantidad) if ctx.borrados else []
+    if ctx.borrados is None:
+        return textos.BORRADOS_VACIO
+    #AltAmino no avisa de los borrados: miro el historial para encontrarlos
+    if ctx.sub_client is not None:
+        try:
+            mensajes = await historial(ctx.sub_client, ctx.com_id, ctx.chat_id)
+            ctx.borrados.revisar_historial(ctx.chat_id, mensajes)
+        except Exception:
+            #si falla, enseño los que ya tuviera
+            pass
+    borrados = ctx.borrados.ultimos(ctx.chat_id, cantidad)
     if not borrados:
         return textos.BORRADOS_VACIO
     filas = []
@@ -197,3 +210,37 @@ def _borrados(ctx: Contexto) -> str:
         marca = textos.MARCA_MODERACION if b.por_moderacion else ""
         filas.append((f"{hora} {b.autor}{marca}", b.texto))
     return textos.borrados(len(filas), filas)
+
+
+def _valor(numero: float) -> str:
+    return _miles(round(numero))
+
+
+@comando("top")
+async def _top(ctx: Contexto) -> str:
+    tipo = ranking.TIPOS.get(ctx.args[0].lower() if ctx.args else "")
+    if tipo is None:
+        return textos.TOP_AYUDA
+
+    if tipo in ranking.NATIVOS:
+        try:
+            puestos = await ranking.ranking_nativo(ctx.sub_client, ctx.com_id, ranking.NATIVOS[tipo])
+        except Exception:
+            return textos.TOP_ERROR
+        #en el ranking del día y la semana AltAmino ordena por actividad, pero solo manda la
+        #reputación total, así que ahí enseño solo el nivel para no confundir
+        plantilla = textos.TOP_FILA_NATIVA if tipo == "reputacion" else textos.TOP_FILA_ACTIVIDAD
+        filas = [
+            (p.nombre, plantilla.format(valor=_valor(p.valor), nivel=p.nivel or "?"))
+            for p in puestos
+        ]
+    else:
+        columna = "aciertos_trivia" if tipo == "trivia" else "mensajes"
+        usuarios = ctx.db.mejores(ctx.com_id, columna, ranking.PUESTOS)
+        plantilla = textos.TOP_FILA_TRIVIA if tipo == "trivia" else textos.TOP_FILA_MENSAJES
+        filas = [(u.nickname, plantilla.format(valor=_valor(getattr(u, columna)))) for u in usuarios]
+
+    if not filas:
+        return textos.TOP_VACIO
+    filas = [(textos.nombre(nombre), valor) for nombre, valor in filas]
+    return textos.top(textos.TOP_SUBTITULOS[tipo], filas)

@@ -4,6 +4,7 @@ Ejecutar desde la raíz del proyecto:
     python -m unittest
 """
 
+import asyncio
 import os
 import re
 import tempfile
@@ -242,15 +243,42 @@ class TestBorrados(unittest.TestCase):
         self.assertEqual(responder("!borrados"), textos.SOLO_STAFF)
 
     def test_comando_sin_borrados(self):
-        respuesta = responder("!borrados", es_staff=True, borrados=RegistroBorrados(), chat_id="c")
+        respuesta = top("!borrados", es_staff=True, borrados=RegistroBorrados(), chat_id="c")
         self.assertEqual(respuesta, textos.BORRADOS_VACIO)
 
     def test_comando_con_borrados(self):
         registro = RegistroBorrados()
         registro.guardar("c", "m1", "Alex", "spam")
         registro.marcar_borrado("c", "m1", por_moderacion=True)
-        respuesta = responder("!borrados", es_staff=True, borrados=registro, chat_id="c")
+        respuesta = top("!borrados", es_staff=True, borrados=registro, chat_id="c")
         self.assertIn("Alex" + textos.MARCA_MODERACION + " — spam", respuesta)
+
+    def test_encuentra_los_borrados_en_el_historial(self):
+        #AltAmino no avisa: el mensaje borrado sale en el historial con tipo 100 y sin texto
+        registro = RegistroBorrados()
+        registro.guardar("c", "m1", "Alex", "algo feo")
+        registro.guardar("c", "m2", "Steve", "hola")
+        registro.guardar("c", "m3", "Caro", "spam")
+        sub = SubClientRanking()
+        sub.historial = [
+            {"messageId": "m1", "type": 100, "content": None},
+            {"messageId": "m2", "type": 0, "content": "hola"},
+            {"messageId": "m3", "type": 119, "content": None},
+            {"messageId": "m-viejo", "type": 100, "content": None},
+        ]
+        respuesta = top("!borrados", es_staff=True, borrados=registro, chat_id="c", sub_client=sub)
+        self.assertIn("/chat/thread/c/message", sub.rutas[0])
+        self.assertIn("Alex — algo feo", respuesta)
+        self.assertIn("Caro" + textos.MARCA_MODERACION + " — spam", respuesta)
+        self.assertNotIn("Steve", respuesta)
+
+    def test_si_falla_el_historial_ensena_lo_que_tenga(self):
+        registro = RegistroBorrados()
+        registro.guardar("c", "m1", "Alex", "spam")
+        registro.marcar_borrado("c", "m1", por_moderacion=False)
+        respuesta = top("!borrados", es_staff=True, borrados=registro, chat_id="c",
+                        sub_client=SubClientRanking(falla=True))
+        self.assertIn("Alex — spam", respuesta)
 
 
 class TestTrivia(unittest.TestCase):
@@ -319,6 +347,107 @@ class TestTrivia(unittest.TestCase):
         self.assertEqual(db.sumar_acierto_trivia("123", "uid-steve", "Steve"), 1)
         self.assertEqual(db.sumar_acierto_trivia("123", "uid-steve", "Steve"), 2)
         self.assertIn("ᴀᴄɪᴇʀᴛᴏꜱ ᴇɴ ʟᴀ ᴛʀɪᴠɪᴀ — 2", responder("!perfil", db=db))
+
+
+class RespuestaFalsa:
+    def __init__(self, datos):
+        self._datos = datos
+
+    async def json(self):
+        return self._datos
+
+
+class SubClientRanking:
+    """Imita al servidor de AltAmino respondiendo al ranking y al historial de un chat."""
+
+    def __init__(self, usuarios=None, falla=False):
+        self.rutas = []
+        self.req = self
+        self._usuarios = usuarios or []
+        self._falla = falla
+        self.historial = []
+
+    async def make_async_request(self, metodo, ruta):
+        self.rutas.append(ruta)
+        if self._falla:
+            raise ConnectionError("502")
+        if "/message" in ruta:
+            return RespuestaFalsa({"messageList": self.historial})
+        return RespuestaFalsa({"userProfileList": self._usuarios})
+
+
+def top(texto, **datos):
+    return asyncio.run(responder(texto, **datos))
+
+
+class TestTop(unittest.TestCase):
+    def test_ranking_nativo_de_reputacion(self):
+        sub = SubClientRanking([
+            {"nickname": "Annn", "reputation": 11.98, "level": 3},
+            {"nickname": None, "reputation": 5.68, "level": 2},
+        ])
+        respuesta = top("!top", sub_client=sub)
+        self.assertIn("rankingType=3", sub.rutas[0])
+        self.assertIn("[B]◦ 1. Annn — 12 de reputación · nivel 3", respuesta)
+        #sin nick sale el nombre por defecto
+        self.assertIn("2. " + textos.NOMBRE_POR_DEFECTO + " — 6 de reputación", respuesta)
+
+    def test_ranking_nativo_del_dia_y_de_la_semana(self):
+        for palabra, tipo in (("dia", 1), ("día", 1), ("hoy", 1), ("semana", 2), ("SEMANA", 2)):
+            sub = SubClientRanking([{"nickname": "Alex", "reputation": 1, "level": 1}])
+            top(f"!top {palabra}", sub_client=sub)
+            self.assertIn(f"rankingType={tipo}", sub.rutas[0], palabra)
+
+    def test_en_el_dia_y_la_semana_solo_sale_el_nivel(self):
+        sub = SubClientRanking([{"nickname": "Alex", "reputation": 50, "level": 4}])
+        respuesta = top("!top semana", sub_client=sub)
+        self.assertIn("1. Alex — nivel 4", respuesta)
+        self.assertNotIn("reputación ·", respuesta)
+
+    def test_nicks_con_saltos_de_linea_o_muy_largos(self):
+        sub = SubClientRanking([
+            {"nickname": "\nᰨ  🖤\n  Chubi  ", "reputation": 6, "level": 2},
+            {"nickname": "x" * 80, "reputation": 1, "level": 1},
+        ])
+        respuesta = top("!top", sub_client=sub)
+        self.assertIn("[B]◦ 1. ᰨ 🖤 Chubi — 6 de reputación", respuesta)
+        self.assertIn("x" * 30 + "…", respuesta)
+        self.assertNotIn("x" * 31, respuesta)
+
+    def test_si_altamino_falla(self):
+        self.assertEqual(top("!top", sub_client=SubClientRanking(falla=True)), textos.TOP_ERROR)
+
+    def test_ranking_de_trivia_y_mensajes(self):
+        db = nueva_db()
+        for _ in range(3):
+            db.registrar_mensaje("123", "uid-alex", "Alex")
+        db.registrar_mensaje("123", "uid-steve", "Steve")
+        db.sumar_acierto_trivia("123", "uid-steve", "Steve")
+        mensajes = top("!top mensajes", db=db)
+        self.assertLess(mensajes.index("Alex — 3 mensajes"), mensajes.index("Steve — 1 mensajes"))
+        trivia = top("!top trivia", db=db)
+        self.assertIn("1. Steve — 1 aciertos", trivia)
+        #quien no tiene aciertos no aparece
+        self.assertNotIn("Alex", trivia)
+
+    def test_ranking_vacio(self):
+        self.assertEqual(top("!top trivia"), textos.TOP_VACIO)
+
+    def test_tipo_desconocido(self):
+        self.assertEqual(top("!top patatas"), textos.TOP_AYUDA)
+
+    def test_solo_los_tres_primeros_en_negrita(self):
+        db = nueva_db()
+        for i in range(5):
+            for _ in range(5 - i):
+                db.registrar_mensaje("123", f"uid-{i}", f"Jugador{i}")
+        respuesta = top("!top mensajes", db=db)
+        self.assertIn("[B]◦ 3. Jugador2", respuesta)
+        self.assertIn("\n◦ 4. Jugador3", respuesta)
+
+    def test_la_columna_de_la_base_de_datos_no_viene_de_fuera(self):
+        with self.assertRaises(ValueError):
+            nueva_db().mejores("123", "nickname; DROP TABLE usuarios", 10)
 
 
 class TestAntispam(unittest.TestCase):

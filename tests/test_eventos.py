@@ -26,7 +26,21 @@ class SubClientFalso:
         self.roles = {}
         #nivel, reputación... que devuelve get_user_info
         self.perfiles = {}
+        #lo que devuelve el ranking de AltAmino
+        self.ranking = []
+        #los mensajes que devuelve el historial del chat
+        self.historial = []
+        self.req = self
         self.consultas = []
+
+    async def make_async_request(self, metodo, ruta):
+        datos = {"messageList": self.historial} if "/message" in ruta else {"userProfileList": self.ranking}
+
+        class Respuesta:
+            async def json(self):
+                return datos
+
+        return Respuesta()
 
     async def get_user_info(self, userId):
         from altamino.objects.resp import UserProfile
@@ -191,6 +205,15 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Alex — algo feo", mensaje)
         self.assertIn("Steve" + textos.MARCA_MODERACION + " — spam", mensaje)
 
+    async def test_borrados_desde_el_historial(self):
+        #como en AltAmino: no llega ningún aviso, el borrado solo se ve en el historial
+        client, sub = self.preparar()
+        await client.call(evento("algo feo", nick="Alex", message_id="m-1", chat="chat-sonic"))
+        sub.historial = [{"messageId": "m-1", "type": 100, "content": None}]
+        await client.call(evento("!borrados", autor="uid-lider", rol=100, message_id="m-2",
+                                 chat="chat-sonic"))
+        self.assertIn("Alex — algo feo", sub.enviados[-1]["mensaje"])
+
     async def test_trivia_gana_el_primero_que_acierta(self):
         from bot.trivia import PREGUNTAS
         #sin barajar, la respuesta correcta queda en la a
@@ -217,6 +240,12 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!trivia"))
             await asyncio.sleep(0.05)
         self.assertIn("¡Se acabó el tiempo!", sub.enviados[-1]["mensaje"])
+
+    async def test_top_en_el_chat(self):
+        client, sub = self.preparar()
+        sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3}]
+        await client.call(evento("!top"))
+        self.assertIn("1. Annn — 12 de reputación · nivel 3", sub.enviados[-1]["mensaje"])
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

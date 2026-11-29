@@ -71,6 +71,17 @@ def lista(filas: list[tuple[str, str]], etiquetas_versalitas: bool = False) -> s
     return "\n".join(lineas)
 
 
+def limpiar_nick(nick: str | None, largo: int = 30) -> str:
+    """Un nick en una sola línea y sin pasarse de largo.
+
+    Hay nicks con saltos de línea o muy largos que rompen el formato de los mensajes.
+    """
+    if not nick:
+        return ""
+    limpio = " ".join(nick.split())
+    return limpio if len(limpio) <= largo else limpio[:largo].rstrip() + "…"
+
+
 def bloque(*partes: str) -> str:
     """Une las partes de un mensaje, una debajo de otra."""
     return "\n".join(partes)

@@ -110,6 +110,18 @@ class BaseDeDatos:
         ).fetchone()
         return Usuario(**dict(fila)) if fila else None
 
+    def mejores(self, com_id, columna: str, cantidad: int) -> list[Usuario]:
+        """Los usuarios con más mensajes o más aciertos, de mayor a menor."""
+        #la columna no puede venir de fuera: solo estas dos
+        if columna not in ("mensajes", "aciertos_trivia"):
+            raise ValueError(f"columna no válida: {columna}")
+        filas = self._con.execute(
+            f"SELECT * FROM usuarios WHERE com_id = ? AND {columna} > 0 "
+            f"ORDER BY {columna} DESC, primera_vez ASC LIMIT ?",
+            (str(com_id), cantidad),
+        ).fetchall()
+        return [Usuario(**dict(f)) for f in filas]
+
     def contar_usuarios(self, com_id) -> int:
         fila = self._con.execute(
             "SELECT COUNT(*) FROM usuarios WHERE com_id = ?", (str(com_id),)

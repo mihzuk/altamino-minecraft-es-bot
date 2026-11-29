@@ -1,6 +1,7 @@
 """Manejadores de eventos del websocket de AltAmino."""
 
 import asyncio
+import inspect
 import logging
 import time
 
@@ -84,7 +85,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         anterior = db.actualizar_nivel(event.comId, autor.userId, nivel)
         #la primera vez que veo a alguien solo apunto su nivel, no lo anuncio
         if anterior is not None and nivel > anterior:
-            nombre = autor.nickname or textos.NOMBRE_POR_DEFECTO
+            nombre = textos.nombre(autor.nickname)
             await enviar(event.sub_client, event.message.chatId,
                          textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel))
 
@@ -108,7 +109,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         await revisar_nivel(event, autor)
         #lo recuerdo un rato por si lo borran (solo en memoria)
         registro_borrados.guardar(msg.chatId, msg.messageId,
-                                  autor.nickname or textos.NOMBRE_POR_DEFECTO, msg.content)
+                                  textos.nombre(autor.nickname), msg.content)
 
         #¿es la respuesta a una trivia en marcha?
         partida = trivia.activa(msg.chatId)
@@ -121,13 +122,13 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
                 partida.tarea.cancel()
             total = db.sumar_acierto_trivia(event.comId, autor.userId, autor.nickname)
             await enviar(event.sub_client, msg.chatId, textos.TRIVIA_ACIERTO.format(
-                nombre=autor.nickname or textos.NOMBRE_POR_DEFECTO, letra=partida.letra_correcta.upper(),
+                nombre=textos.nombre(autor.nickname), letra=partida.letra_correcta.upper(),
                 respuesta=partida.correcta, total=total))
             return
         if resultado is False:
             #aviso del fallo, para que se sepa que su respuesta contó
             await enviar(event.sub_client, msg.chatId, textos.TRIVIA_FALLO.format(
-                nombre=autor.nickname or textos.NOMBRE_POR_DEFECTO), replyId=msg.messageId)
+                nombre=textos.nombre(autor.nickname)), replyId=msg.messageId)
             return
 
         #solo los comandos que existen gastan el límite anti-spam
@@ -159,6 +160,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             chat_id=msg.chatId,
             borrados=registro_borrados,
             trivia=trivia,
+            sub_client=event.sub_client,
         )
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
@@ -166,6 +168,9 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             if objetivo != client.userId:
                 ctx.perfil_nativo = await consultar_perfil(event.sub_client, objetivo)
         respuesta = comandos.responder(msg.content, ctx)
+        #los comandos que preguntan a AltAmino (como !top) hay que esperarlos
+        if inspect.isawaitable(respuesta):
+            respuesta = await respuesta
         if not respuesta:
             return
         estado["comandos_respondidos"] += 1
@@ -187,9 +192,14 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
                 return
             msg = event.message
             message_id = msg.messageId or (msg.data or {}).get("deletedMessageId")
-            registro_borrados.marcar_borrado(msg.chatId, message_id, por_moderacion)
+            encontrado = registro_borrados.marcar_borrado(msg.chatId, message_id, por_moderacion)
+            #para depurar !borrados: qué ID llega y si coincide con un mensaje que vi
+            log.info("Borrado en %s: tipo %s, id %s, lo tenía guardado: %s, campos: %s",
+                     msg.chatId, msg.type, message_id, encontrado, sorted((msg.data or {}).keys()))
         return manejador
 
+    #AltAmino ahora mismo no manda estos avisos (los borrados se buscan en el historial al pedir
+    #!borrados), pero si algún día los manda, el bot los aprovecha
     for tipo_evento, por_moderacion in EVENTOS_BORRADO.items():
         client.event(tipo_evento)(al_borrarse(por_moderacion))
 
@@ -199,7 +209,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             return
         if not limite_bienvenidas.permitir(event.message.chatId, event.message.author.userId):
             return
-        nombre = event.message.author.nickname or textos.NOMBRE_POR_DEFECTO
+        nombre = textos.nombre(event.message.author.nickname)
         await enviar(event.sub_client, event.message.chatId, textos.BIENVENIDA.format(nombre=nombre))
 
     @client.error_handler()
