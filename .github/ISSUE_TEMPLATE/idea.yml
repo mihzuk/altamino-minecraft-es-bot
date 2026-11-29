@@ -1,0 +1,16 @@
+name: Idea o comando nuevo
+description: Propón un comando o algo nuevo para el bot
+labels: [idea]
+body:
+  - type: input
+    id: comando
+    attributes:
+      label: Comando (si es un comando)
+      placeholder: "!bioma"
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Qué debería hacer
+      placeholder: Responde con un bioma aleatorio de Minecraft y un dato curioso
+    validations:
+      required: true

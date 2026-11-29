@@ -1,0 +1,16 @@
+[project]
+name = "altamino-minecraft-es-bot"
+version = "0.1.0"
+description = "Bot para la comunidad de Minecraft en español de AltAmino"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+#E/F: errores de verdad, I: orden de imports, B: fallos típicos, UP: sintaxis moderna
+#no uso "ruff format" porque cambia los comentarios de #así a # así
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

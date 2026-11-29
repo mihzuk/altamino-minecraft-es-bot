@@ -1,0 +1,2 @@
+#así no se pueden abrir issues vacíos, solo con las plantillas
+blank_issues_enabled: false

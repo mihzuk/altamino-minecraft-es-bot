@@ -1,0 +1,8 @@
+#dependabot avisa con un pull request cuando hay versiones nuevas de las actions
+#altamino no está aquí porque va fijado a un commit de github y lo actualizo a mano
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

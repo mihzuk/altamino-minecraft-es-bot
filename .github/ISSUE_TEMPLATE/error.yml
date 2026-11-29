@@ -1,0 +1,24 @@
+name: Algo no funciona
+description: El bot falla, no responde o responde mal
+labels: [error]
+body:
+  - type: textarea
+    id: que_paso
+    attributes:
+      label: Qué pasó
+      description: Qué escribiste y qué hizo el bot
+      placeholder: Escribí !consejo y el bot no respondió
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+  - type: textarea
+    id: consola
+    attributes:
+      label: Lo que salió en la consola (si lo tienes)
+      description: Borra antes cualquier correo, contraseña o Device ID
+      render: text

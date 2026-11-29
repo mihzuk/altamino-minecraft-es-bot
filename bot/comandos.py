@@ -18,14 +18,14 @@ COMANDOS = {
 }
 
 
-def responder(texto: str | None, prefijo: str = "!") -> str | None:
+def responder(texto: str | None) -> str | None:
     """Devuelve la respuesta a un comando, o None si el mensaje no es un comando conocido.
 
     Compara la palabra completa, así "!r" no se confunde con "!reglas".
     """
-    if not texto or not texto.startswith(prefijo):
+    if not texto or not texto.startswith(textos.PREFIJO):
         return None
-    partes = texto[len(prefijo):].split(maxsplit=1)
+    partes = texto[len(textos.PREFIJO):].split(maxsplit=1)
     if not partes:
         return None
     accion = COMANDOS.get(partes[0].lower())

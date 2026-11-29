@@ -1,0 +1,3 @@
+#herramientas para desarrollar, el bot no las necesita para funcionar
+-r requirements.txt
+ruff==0.17.6

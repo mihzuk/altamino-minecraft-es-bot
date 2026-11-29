@@ -14,7 +14,21 @@ def cargar_env(ruta: str = ".env") -> None:
             if not linea or linea.startswith("#") or "=" not in linea:
                 continue
             clave, valor = linea.split("=", 1)
-            os.environ.setdefault(clave.strip(), valor.strip())
+            valor = valor.strip()
+            #si alguien pone el valor entre comillas, se las quito
+            if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
+                valor = valor[1:-1]
+            os.environ.setdefault(clave.strip(), valor)
+
+
+def _numero(nombre: str, por_defecto: float) -> float:
+    valor = os.environ.get(nombre, "").strip()
+    if not valor:
+        return por_defecto
+    try:
+        return float(valor)
+    except ValueError:
+        raise SystemExit(f"{nombre} tiene que ser un número, y vale '{valor}'") from None
 
 
 @dataclass(frozen=True)
@@ -23,7 +37,8 @@ class Config:
     password: str
     device_id: str | None
     comunidad_id: str
-    prefijo: str = "!"
+    #segundos que tiene que esperar cada usuario entre comandos
+    espera_comandos: float = 3.0
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -33,4 +48,5 @@ class Config:
             password=os.environ.get("BOT_PASSWORD", ""),
             device_id=os.environ.get("BOT_DEVICE_ID") or None,
             comunidad_id=os.environ.get("BOT_COMUNIDAD_ID", ""),
+            espera_comandos=_numero("BOT_ESPERA_SEGUNDOS", 3.0),
         )

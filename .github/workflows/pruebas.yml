@@ -1,0 +1,52 @@
+name: Pruebas
+
+#se ejecuta en cada push a main y en cada pull request
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+#solo necesita leer el código, nada más
+permissions:
+  contents: read
+
+#si subo otro commit mientras sigue la anterior, cancela la vieja
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Revisar código (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+
+  pruebas:
+    name: Pruebas (Python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        #la versión mínima, la más nueva, y windows porque es donde lo uso yo
+        os: [ubuntu-latest]
+        python: ["3.10", "3.13"]
+        include:
+          - os: windows-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
