@@ -7,11 +7,21 @@
 <p align="center">El bot de la comunidad <a href="https://altamino.top/c/MinecraftES">Minecraft ES</a> de <a href="https://altamino.top/">AltAmino</a>.</p>
 
 <p align="center">
-  <a href="https://altamino.top/c/MinecraftES"><img src="https://img.shields.io/badge/%C3%BAnete%20a%20la%20comunidad-Minecraft%20ES-5fa53b?style=flat-square" alt="Únete a la comunidad Minecraft ES"></a>
+  <a href="https://altamino.top/c/MinecraftES"><img src="https://img.shields.io/badge/%C3%BAnete%20a%20la%20comunidad-Minecraft%20ES-5fa53b?style=flat-square" alt="Únete Minecraft ES"></a>
   <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml"><img src="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Pruebas"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="https://github.com/altamino/altamino.py"><img src="https://img.shields.io/badge/hecho%20con-altamino.py-8b5cf6?style=flat-square" alt="Hecho con altamino.py"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-5fa53b?style=flat-square" alt="Licencia MIT"></a>
+</p>
+
+<p align="center">
+  <a href="#conoce-a-bigotes">Bigotes</a> ·
+  <a href="#tarjetas-de-ejemplo">Tarjetas</a> ·
+  <a href="#inicio-rápido">Inicio rápido</a> ·
+  <a href="#comandos">Comandos</a> ·
+  <a href="#contribuir">Contribuir</a> ·
+  <a href="#créditos">Créditos</a> ·
+  <a href="#licencia">Licencia</a>
 </p>
 
 ---
@@ -31,6 +41,24 @@ En AltAmino lo encontrarás como **Bigotes Bot**. Salúdalo con `!ayuda`.
 
 <br clear="right">
 
+## Tarjetas de ejemplo
+
+Estas muestras se generan con el mismo código que usa el bot. Los nombres, cifras y avatares
+son ficticios; no son capturas de conversaciones reales.
+
+<table>
+  <tr>
+    <th align="center">Perfil</th>
+    <th align="center">Ranking</th>
+    <th align="center">Compatibilidad</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/img/tarjeta-perfil-demo.jpg"><img src="docs/img/tarjeta-perfil-demo.jpg" alt="Ejemplo de tarjeta de perfil de Alex, con nivel y estadísticas" width="260"></a></td>
+    <td align="center"><a href="docs/img/tarjeta-ranking-demo.jpg"><img src="docs/img/tarjeta-ranking-demo.jpg" alt="Ejemplo de tarjeta del ranking de agradecimientos" width="260"></a></td>
+    <td align="center"><a href="docs/img/tarjeta-ship-demo.jpg"><img src="docs/img/tarjeta-ship-demo.jpg" alt="Ejemplo de tarjeta de compatibilidad entre Alex y Steve" width="260"></a></td>
+  </tr>
+</table>
+
 ## Inicio rápido
 
 ```powershell
@@ -49,31 +77,77 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 
 ## Comandos
 
+### Comunidad
+
 | Comando | Qué hace |
 |---|---|
-| `!ayuda` | El menú. Cada sección tiene su comando: `!ayuda-comunidad`, `!ayuda-juegos` y `!ayuda-eventos`. `!ayuda trivia` explica un comando |
+| `!ayuda` | El menú: `!ayuda-comunidad`, `!ayuda-juegos`, `!ayuda-roleplay`, `!ayuda-economia`, `!ayuda-tienda` y `!ayuda-eventos`. `!ayuda trivia` explica un comando |
 | `!reglas` | Reglas de la comunidad |
-| `!consejo` | Un consejo aleatorio de Minecraft |
-| `!dado` | Tira un dado del 1 al 6 |
-| `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
-| `!trivia` | Una pregunta de Minecraft: el primero que acierte se lleva el punto |
-| `!ship` | `!ship @a @b` dice cuánto pegan dos personas, con una tarjeta con sus fotos. Cada pareja saca siempre el mismo resultado. También `!8ball pregunta` y `!ruleta` |
-| `!abrazar` | Roleplay con toque de Minecraft: `!abrazar @alguien`, `!regalar`, `!proteger`, `!bola`... y sin mención `!bailar`, `!dormir`, `!saltar`. Quien no quiera recibirlo de alguien usa `!bloquear @alguien` |
-| `!casarse` | `!casarse @alguien` pide matrimonio; tiene 5 minutos para `!aceptar` o `!rechazar`. La pareja sale en `!perfil` de los dos. `!divorcio` para separarse |
-| `!minar` | Economía con esmeraldas: `!diario` (más si vienes días seguidos), `!minar`, `!pescar` y `!talar` dan materiales; `!vender` los cambia por esmeraldas. `!inventario` y `!esmeraldas` para ver lo que tienes, `!top-esmeraldas` para ver a los más ricos |
-| `!craftear` | Con los materiales se craftean palos y herramientas (`!recetas`) que mejoran para siempre lo que da minar, pescar o talar. `!misiones` da tres misiones al día con premio |
-| `!tienda` | Títulos y mascotas que se compran con esmeraldas (`!comprar lobo`) y salen en `!perfil`. `!dar @alguien 50` regala esmeraldas o materiales y `!mercado` permite venderse cosas entre miembros |
-| `!server` | `!server mc.ejemplo.com` dice si un servidor de Minecraft Java está encendido, cuántos juegan y su versión |
-| `!unete` | `!unete` y el enlace de un chat público de la comunidad: Bigotes entra y saluda (como mucho en 20 chats) |
-| `!top-rep` | Ranking de reputación de AltAmino como tarjeta, con las fotos de perfil. También `!top-actividad`, `!top-dia`, `!top-check` (días de check-in), `!top-quiz`, `!top-trivia`, `!top-mensajes`, `!top-gracias` y `!top-esmeraldas` |
-| `!encuesta` | `!encuesta ¿Mejor bioma? / Jungla / Desierto` abre una encuesta. Se vota con `!votar 1`, se mira con `!resultados` y se cierra con `!cerrar` (o sola a los 10 minutos) |
-| `!participar` | Te apunta al sorteo del chat. `!sorteo` muestra el premio, los participantes y cuánto falta |
-| `!recordar` | `!recordar 30m regar el trigo` y Bigotes te menciona cuando toque. `!recordatorios` muestra los tuyos y `!olvidar 1` quita uno |
+| `!perfil` | Tu ficha como tarjeta: foto, nivel y reputación de AltAmino, mensajes y aciertos de trivia. Con `@alguien`, la suya. `!perfil texto` la da escrita |
 | `!gracias` | `!gracias @alguien` le da un punto de agradecimiento (también vale `!rep`). Hasta 3 al día, a personas distintas. Salen en `!perfil` y en `!top-gracias` |
 | `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
-| `!perfil` | Tu ficha como tarjeta: foto, nivel y reputación de AltAmino, mensajes y aciertos de trivia. Con `@alguien`, la suya. `!perfil texto` la da escrita |
+| `!top-rep` | Rankings de la comunidad: `!top-actividad`, `!top-dia`, `!top-check`, `!top-quiz`, `!top-mensajes` y `!top-gracias` |
+| `!unete` | `!unete` y el enlace de un chat público de la comunidad: Bigotes entra y saluda (como mucho en 20 chats) |
 
-Líderes y curadores tienen su propia ayuda, `!ayuda-staff`, y además `!estado`, para ver cómo está funcionando el bot; `!borrados`, para ver los mensajes borrados de la última hora en ese chat, y `!sorteo 30m premio` para abrir un sorteo (`!sortear` lo termina antes de tiempo). Con `!novedades aquí`, Bigotes avisa en ese chat cuando sale una versión o snapshot de Minecraft, y con `!salir` se va del chat (también puede pedírselo su anfitrión). Antes de una parada, `!mantenimiento motivo` avisa en todos sus chats, pone el aviso en su biografía y lo apaga; al volver a encenderlo, dice que ha vuelto y deja la biografía como estaba. Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria y nunca se escriben en disco.
+### Juegos
+
+| Comando | Qué hace |
+|---|---|
+| `!trivia` | Una pregunta de Minecraft: el primero que acierte se lleva el punto |
+| `!ship` | `!ship @a @b` calcula siempre el mismo resultado para cada pareja y crea una tarjeta. También `!8ball pregunta` y `!ruleta` |
+| `!top-trivia` | Ranking de quienes más aciertan en la trivia |
+| `!dado` | Tira un dado del 1 al 6 |
+| `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
+| `!consejo` | Un consejo aleatorio de Minecraft |
+| `!server` | `!server mc.ejemplo.com` dice si un servidor de Minecraft Java está encendido, cuántos juegan y su versión |
+
+### Roleplay
+
+| Comando | Qué hace |
+|---|---|
+| `!abrazar` | Con mención: `!acariciar`, `!chocar`, `!golpear`, `!regalar`, `!saludar`, `!pastel`, `!flecha`, `!bola`, `!proteger`, `!empujar` y `!domesticar`. Sin mención: `!bailar`, `!llorar`, `!dormir`, `!comer`, `!saltar` y `!construir` |
+| `!bloquear` | `!bloquear @alguien` evita recibir roleplay de esa persona; `!desbloquear` lo permite de nuevo |
+| `!casarse` | `!casarse @alguien` pide matrimonio; tiene 5 minutos para `!aceptar` o `!rechazar`. La pareja sale en `!perfil` de los dos. `!divorcio` para separarse |
+
+### Economía
+
+| Comando | Qué hace |
+|---|---|
+| `!diario` | Recoge esmeraldas una vez al día; aumenta la recompensa si mantienes la racha |
+| `!minar` | `!minar`, `!pescar` y `!talar` dan materiales; `!vender` los cambia por esmeraldas |
+| `!inventario` | Consulta tus materiales; `!esmeraldas` muestra tu saldo y `!top-esmeraldas` a los más ricos |
+| `!craftear` | `!recetas` muestra cómo crear palos y herramientas que mejoran lo que consigues. `!misiones` da tres misiones diarias con premio |
+
+### Tienda y mercado
+
+| Comando | Qué hace |
+|---|---|
+| `!tienda` | Compra títulos y mascotas, por ejemplo `!comprar lobo`; `!titulo` y `!mascota` muestran o cambian lo que tienes. Aparecen en `!perfil` |
+| `!dar` | `!dar @alguien 50` regala esmeraldas o materiales |
+| `!mercado` | Permite ofrecer artículos y comerciar con otros miembros |
+
+### Eventos
+
+| Comando | Qué hace |
+|---|---|
+| `!encuesta` | `!encuesta ¿Mejor bioma? / Jungla / Desierto`; se vota con `!votar 1`, se consulta con `!resultados` y se cierra con `!cerrar` o sola a los 10 minutos |
+| `!participar` | Apúntate al sorteo del chat; `!sorteo` muestra el premio, participantes y tiempo restante |
+| `!recordar` | `!recordar 30m regar el trigo` te menciona cuando toque; `!recordatorios` lista los tuyos y `!olvidar 1` quita uno |
+
+### Herramientas de staff
+
+Líderes y curadores tienen `!ayuda-staff` y pueden usar:
+
+| Comando | Qué hace |
+|---|---|
+| `!estado` | Muestra cómo está funcionando el bot |
+| `!borrados` | Muestra los mensajes borrados de la última hora en ese chat |
+| `!sorteo 30m premio` | Abre un sorteo; `!sortear` lo termina antes |
+| `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
+| `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
+| `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
+
+Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco.
 
 Cuando alguien entra en la comunidad, Bigotes le deja un comentario de bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `BOT_BIENVENIDA_MURO=no` en `.env`. Con `BOT_DESPEDIDA=si`, Bigotes también se despide en el chat cuando alguien se va.
 
