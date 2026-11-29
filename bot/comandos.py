@@ -24,22 +24,26 @@ class Contexto:
     #datos del bot para !estado
     encendido_desde: float = 0.0
     comandos_respondidos: int = 0
+    #perfil de AltAmino (nivel, reputación) de la persona que se consulta, si el comando lo pide
+    perfil_nativo: object | None = None
 
 
 @dataclass(frozen=True)
 class Comando:
     accion: object
     solo_staff: bool = False
+    #si es True, antes de responder se consulta en AltAmino el perfil de quien se mira
+    perfil_nativo: bool = False
 
 
 COMANDOS: dict[str, Comando] = {}
 
 
-def comando(nombre: str, solo_staff: bool = False):
+def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False):
     """Registra una función como comando: @comando("dado")."""
 
     def registrar(funcion):
-        COMANDOS[nombre] = Comando(funcion, solo_staff)
+        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo)
         return funcion
 
     return registrar
@@ -115,21 +119,40 @@ def _creeper(ctx: Contexto) -> str:
     return textos.CREEPER
 
 
-@comando("perfil")
+def objetivo_perfil(menciones: list[str], autor_id: str) -> str:
+    """Con mención se mira el perfil de otro; sin mención, el tuyo."""
+    return menciones[0] if menciones else autor_id
+
+
+def _miles(numero: int) -> str:
+    #4380 -> 4.380, como se escribe en español
+    return f"{numero:,}".replace(",", ".")
+
+
+@comando("perfil", perfil_nativo=True)
 def _perfil(ctx: Contexto) -> str:
-    #con mención se ve el perfil de otro; sin mención, el tuyo
-    user_id = ctx.menciones[0] if ctx.menciones else ctx.autor_id
+    user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     #easter egg: si le piden su propio perfil
     if ctx.bot_id and user_id == ctx.bot_id:
         return textos.PERFIL_YO
     usuario = ctx.db.usuario(ctx.com_id, user_id)
-    if usuario is None:
+    nativo = ctx.perfil_nativo
+    if usuario is None and nativo is None:
         return textos.PERFIL_DESCONOCIDO
-    return textos.PERFIL.format(
-        nombre=usuario.nickname or textos.NOMBRE_POR_DEFECTO,
-        mensajes=usuario.mensajes,
-        desde=_fecha(usuario.primera_vez),
-    )
+
+    filas = []
+    #nivel y reputación de AltAmino, si se pudieron consultar
+    if nativo is not None and getattr(nativo, "level", None) is not None:
+        filas.append((textos.ETIQUETA_NIVEL, str(nativo.level)))
+    if nativo is not None and getattr(nativo, "reputation", None) is not None:
+        filas.append((textos.ETIQUETA_REPUTACION, _miles(int(nativo.reputation))))
+    #lo que ha visto Bigotes
+    if usuario is not None:
+        filas.append((textos.ETIQUETA_MENSAJES, str(usuario.mensajes)))
+        filas.append((textos.ETIQUETA_DESDE, "el " + _fecha(usuario.primera_vez)))
+
+    nombre = (usuario and usuario.nickname) or getattr(nativo, "nickname", None)
+    return textos.perfil(nombre or textos.NOMBRE_POR_DEFECTO, filas)
 
 
 @comando("estado", solo_staff=True)

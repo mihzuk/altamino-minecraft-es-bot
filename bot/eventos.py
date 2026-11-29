@@ -15,6 +15,9 @@ log = logging.getLogger("bot")
 #tiempo mínimo entre dos bienvenidas a la misma persona en el mismo chat (por si entra y sale)
 ESPERA_BIENVENIDA = 300
 
+#si los mensajes no traen el nivel del autor, cada cuántos segundos como mucho lo consulto por persona
+ESPERA_CONSULTA_NIVEL = 600
+
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
 
@@ -32,6 +35,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
     """Registra los manejadores de eventos en el cliente."""
     limite_comandos = Limitador(config.espera_comandos)
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
+    limite_consultas = Limitador(ESPERA_CONSULTA_NIVEL)
     estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
@@ -39,6 +43,34 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         if not config.formato:
             texto = estilo.quitar_formato(texto)
         await sub_client.send_message(chat_id, texto, **opciones)
+
+    async def consultar_perfil(sub_client, user_id: str):
+        """El perfil de AltAmino de un miembro, o None si no se pudo consultar."""
+        try:
+            return await sub_client.get_user_info(user_id)
+        except Exception as error:
+            log.warning("No pude ver el perfil de %s: %s", user_id, error)
+            return None
+
+    async def revisar_nivel(event, autor) -> None:
+        """Si el autor ha subido de nivel en AltAmino desde la última vez, lo anuncio."""
+        nivel = autor.level
+        #si el mensaje no trae el nivel, lo consulto, pero como mucho cada pocos minutos por persona
+        if nivel is None and limite_consultas.permitir(event.comId, autor.userId):
+            perfil = await consultar_perfil(event.sub_client, autor.userId)
+            nivel = getattr(perfil, "level", None)
+        if nivel is None:
+            return
+        try:
+            nivel = int(nivel)
+        except (TypeError, ValueError):
+            return
+        anterior = db.actualizar_nivel(event.comId, autor.userId, nivel)
+        #la primera vez que veo a alguien solo apunto su nivel, no lo anuncio
+        if anterior is not None and nivel > anterior:
+            nombre = autor.nickname or textos.NOMBRE_POR_DEFECTO
+            await enviar(event.sub_client, event.message.chatId,
+                         textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel))
 
     def debe_ignorar(event) -> bool:
         #ignoro mis propios mensajes (para no responderme en bucle), los de otras comunidades
@@ -57,6 +89,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         autor = msg.author
         #cuento todos los mensajes, sean comandos o no
         db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
+        await revisar_nivel(event, autor)
 
         #solo los comandos que existen gastan el límite anti-spam
         separado = comandos.separar(msg.content)
@@ -85,6 +118,11 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             encendido_desde=estado["encendido_desde"],
             comandos_respondidos=estado["comandos_respondidos"],
         )
+        #comandos como !perfil necesitan el nivel y la reputación de AltAmino
+        if comandos.COMANDOS[separado[0]].perfil_nativo:
+            objetivo = comandos.objetivo_perfil(ctx.menciones, autor.userId)
+            if objetivo != client.userId:
+                ctx.perfil_nativo = await consultar_perfil(event.sub_client, objetivo)
         respuesta = comandos.responder(msg.content, ctx)
         if not respuesta:
             return

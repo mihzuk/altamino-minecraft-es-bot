@@ -56,7 +56,7 @@ Necesitas Python 3.10 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!consejo` | Un consejo aleatorio de Minecraft |
 | `!dado` | Tira un dado del 1 al 6 |
 | `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
-| `!perfil` | Tu ficha: mensajes y desde cuándo te conoce Bigotes. Con `@alguien`, la suya |
+| `!perfil` | Tu ficha: nivel y reputación de AltAmino, mensajes y desde cuándo te conoce Bigotes. Con `@alguien`, la suya |
 
 Líderes y curadores tienen además `!estado`, para ver cómo está funcionando el bot.
 

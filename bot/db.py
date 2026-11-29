@@ -18,6 +18,8 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id)
     );
     """,
+    #2: el último nivel nativo de AltAmino que vio el bot, para anunciar cuando alguien sube
+    "ALTER TABLE usuarios ADD COLUMN nivel INTEGER;",
 ]
 
 
@@ -29,6 +31,7 @@ class Usuario:
     primera_vez: int
     ultimo_mensaje: int
     mensajes: int
+    nivel: int | None = None
 
 
 class BaseDeDatos:
@@ -69,6 +72,18 @@ class BaseDeDatos:
                 """,
                 (str(com_id), user_id, nickname, ahora, ahora),
             )
+
+    def actualizar_nivel(self, com_id, user_id: str, nivel: int) -> int | None:
+        """Guarda el nivel nativo del usuario y devuelve el que tenía antes (None si no se sabía)."""
+        with self._con:
+            fila = self._con.execute(
+                "SELECT nivel FROM usuarios WHERE com_id = ? AND user_id = ?", (str(com_id), user_id)
+            ).fetchone()
+            self._con.execute(
+                "UPDATE usuarios SET nivel = ? WHERE com_id = ? AND user_id = ?",
+                (nivel, str(com_id), user_id),
+            )
+        return fila["nivel"] if fila else None
 
     def usuario(self, com_id, user_id: str) -> Usuario | None:
         fila = self._con.execute(

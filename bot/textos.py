@@ -39,14 +39,27 @@ AYUDA_STAFF = bloque(
 
 SOLO_STAFF = "Ese comando es solo para el staff. Buen intento, pero a este gato no se le engaña."
 
-#{nombre}, {mensajes} y {desde} se rellenan con los datos guardados
-PERFIL = bloque(
-    encabezado("Ficha de {nombre}", "según mis bigotes"),
-    "",
-    lista([
-        ("Mensajes", "{mensajes}"),
-        ("Le conozco desde", "el {desde}"),
-    ], etiquetas_versalitas=True),
+#las filas de la ficha cambian según lo que se sepa de la persona
+PERFIL_ENCABEZADO = encabezado("Ficha de {nombre}", "según mis bigotes")
+ETIQUETA_NIVEL = "Nivel"
+ETIQUETA_REPUTACION = "Reputación"
+ETIQUETA_MENSAJES = "Mensajes"
+ETIQUETA_DESDE = "Le conozco desde"
+
+
+def perfil(nombre: str, filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        PERFIL_ENCABEZADO.format(nombre=nombre),
+        "",
+        lista(filas, etiquetas_versalitas=True),
+    )
+
+
+#cuando Bigotes ve que alguien ha subido de nivel en AltAmino
+SUBIDA_NIVEL = bloque(
+    "[CB]✦ ¡{nombre} ha subido al nivel {nivel}! ✦",
+    centrado("¡Enhorabuena! Sigue así y llegarás lejos"),
+    cierre(),
 )
 
 #easter egg: cuando piden el perfil del propio bot

@@ -23,18 +23,26 @@ class SubClientFalso:
         self.enviados = []
         #roles que devuelve get_user_info, por si el mensaje no trae el rol
         self.roles = {}
+        #nivel, reputación... que devuelve get_user_info
+        self.perfiles = {}
+        self.consultas = []
 
     async def get_user_info(self, userId):
         from altamino.objects.resp import UserProfile
-        return UserProfile({"uid": userId, "role": self.roles.get(userId, 0)})
+        self.consultas.append(userId)
+        datos = {"uid": userId, "role": self.roles.get(userId, 0)}
+        datos.update(self.perfiles.get(userId, {}))
+        return UserProfile(datos)
 
     async def send_message(self, chatId, message, replyId=None, mentionUserIds=None):
         self.enviados.append({"chatId": chatId, "mensaje": message, "replyId": replyId})
 
 
 def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
-           rol=None, menciones=()):
+           rol=None, menciones=(), nivel=None):
     autor_datos = {"uid": autor, "nickname": nick}
+    if nivel is not None:
+        autor_datos["level"] = nivel
     if rol is not None:
         autor_datos["role"] = rol
     mensaje = {"type": tipo, "mediaType": 0, "content": texto, "threadId": chat,
@@ -143,6 +151,33 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         await client.call(evento("!perfil @Bigotes", menciones=[UID_BOT]))
         self.assertEqual(sub.enviados[0]["mensaje"], textos.PERFIL_YO)
+
+    async def test_anuncia_cuando_sube_de_nivel(self):
+        client, sub = self.preparar()
+        await client.call(evento("hola", nick="Alex", nivel=5))
+        #la primera vez solo apunta el nivel
+        self.assertEqual(sub.enviados, [])
+        await client.call(evento("hola otra vez", nick="Alex", nivel=5))
+        self.assertEqual(sub.enviados, [])
+        await client.call(evento("¡subí!", nick="Alex", nivel=6))
+        self.assertEqual(sub.enviados[0]["mensaje"], textos.SUBIDA_NIVEL.format(nombre="Alex", nivel=6))
+
+    async def test_sin_nivel_en_el_mensaje_lo_consulta_con_limite(self):
+        client, sub = self.preparar()
+        sub.perfiles["uid-usuario"] = {"level": 3}
+        await client.call(evento("uno"))
+        await client.call(evento("dos"))
+        #solo una consulta aunque haya dos mensajes
+        self.assertEqual(sub.consultas.count("uid-usuario"), 1)
+        self.assertEqual(self.db.usuario("123", "uid-usuario").nivel, 3)
+
+    async def test_perfil_muestra_nivel_y_reputacion_nativos(self):
+        client, sub = self.preparar()
+        sub.perfiles["uid-alex"] = {"level": 12, "reputation": 4380, "nickname": "Alex"}
+        await client.call(evento("!perfil @Alex", menciones=["uid-alex"]))
+        mensaje = sub.enviados[0]["mensaje"]
+        self.assertIn("ɴɪᴠᴇʟ — 12", mensaje)
+        self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 4.380", mensaje)
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

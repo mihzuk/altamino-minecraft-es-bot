@@ -9,6 +9,7 @@ import re
 import tempfile
 import time
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from bot import comandos, estilo, textos
@@ -128,6 +129,22 @@ class TestPerfil(unittest.TestCase):
         respuesta = responder("!perfil @Bigotes", menciones=["uid-bot"], bot_id="uid-bot")
         self.assertEqual(respuesta, textos.PERFIL_YO)
 
+    def test_perfil_con_datos_nativos(self):
+        db = nueva_db()
+        db.registrar_mensaje("123", "uid-steve", "Steve")
+        nativo = SimpleNamespace(level=7, reputation=1234567, nickname="Steve")
+        respuesta = responder("!perfil", db=db, perfil_nativo=nativo)
+        self.assertIn("ɴɪᴠᴇʟ — 7", respuesta)
+        self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 1.234.567", respuesta)
+        self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ — 1", respuesta)
+
+    def test_perfil_solo_con_datos_nativos(self):
+        #alguien que Bigotes no ha visto escribir, pero AltAmino sí conoce
+        nativo = SimpleNamespace(level=2, reputation=10, nickname="Nuevo")
+        respuesta = responder("!perfil", perfil_nativo=nativo)
+        self.assertIn("Nuevo", respuesta)
+        self.assertNotIn("ᴍᴇɴꜱᴀᴊᴇꜱ", respuesta)
+
     def test_perfil_desconocido(self):
         self.assertEqual(responder("!perfil"), textos.PERFIL_DESCONOCIDO)
 
@@ -152,6 +169,31 @@ class TestBaseDeDatos(unittest.TestCase):
         self.assertEqual(db.contar_usuarios("123"), 1)
         self.assertEqual(db.contar_usuarios("456"), 1)
         self.assertIsNone(db.usuario("789", "uid-1"))
+
+    def test_actualizar_nivel_devuelve_el_anterior(self):
+        db = nueva_db()
+        db.registrar_mensaje("123", "uid-1", "Steve")
+        self.assertIsNone(db.actualizar_nivel("123", "uid-1", 4))
+        self.assertEqual(db.actualizar_nivel("123", "uid-1", 5), 4)
+        self.assertEqual(db.usuario("123", "uid-1").nivel, 5)
+
+    def test_una_base_de_datos_vieja_se_actualiza_sola(self):
+        import sqlite3
+
+        from bot import db as modulo_db
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "vieja.db")
+            #creo una base de datos como la de la versión anterior, sin la columna nivel
+            con = sqlite3.connect(ruta)
+            con.executescript(modulo_db.MIGRACIONES[0])
+            con.execute("PRAGMA user_version = 1")
+            con.execute("INSERT INTO usuarios VALUES ('123', 'uid-1', 'Steve', 1, 1, 9)")
+            con.commit()
+            con.close()
+            db = BaseDeDatos(ruta)
+            self.assertEqual(db.usuario("123", "uid-1").mensajes, 9)
+            self.assertIsNone(db.usuario("123", "uid-1").nivel)
+            db.cerrar()
 
     def test_los_datos_sobreviven_a_un_reinicio(self):
         with tempfile.TemporaryDirectory() as carpeta:
