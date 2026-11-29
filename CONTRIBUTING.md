@@ -52,8 +52,6 @@ docs/img/          Imágenes del README
 ## Estilo
 
 - Textos y comentarios en español.
-- Los comentarios van pegados al `#`: `#así`, no `# así`.
-  Por eso el proyecto usa `ruff check` pero no `ruff format`.
 
 ## Nunca
 
