@@ -8,6 +8,7 @@ import time
 from altamino.objects.args import wsEvent
 
 from bot import comandos, estilo, textos
+from bot import encuestas as encuestas_mod
 from bot import trivia as trivia_mod
 from bot.antispam import Limitador
 from bot.borrados import RegistroBorrados
@@ -24,6 +25,8 @@ ESPERA_CONSULTA_NIVEL = 600
 
 #segundos para responder a la trivia (las pruebas lo acortan)
 TIEMPO_TRIVIA = trivia_mod.TIEMPO
+#segundos que dura una encuesta abierta (las pruebas lo acortan)
+DURACION_ENCUESTA = encuestas_mod.DURACION
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -54,6 +57,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
     estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
     registro_borrados = RegistroBorrados()
     trivia = trivia_mod.GestorTrivia()
+    encuestas = encuestas_mod.GestorEncuestas()
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
@@ -140,7 +144,8 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             return
         staff = es_staff(autor, config)
         #si el mensaje no trae el rol del autor, lo miro en su perfil (solo para comandos de staff)
-        if not staff and autor.role is None and comandos.COMANDOS[separado[0]].solo_staff:
+        cmd = comandos.COMANDOS[separado[0]]
+        if not staff and autor.role is None and (cmd.solo_staff or cmd.mira_staff):
             try:
                 perfil = await event.sub_client.get_user_info(autor.userId)
                 staff = es_staff(perfil, config)
@@ -160,6 +165,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             chat_id=msg.chatId,
             borrados=registro_borrados,
             trivia=trivia,
+            encuestas=encuestas,
             sub_client=event.sub_client,
         )
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
@@ -179,6 +185,16 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         partida = trivia.activa(msg.chatId)
         if partida is not None and partida.tarea is None:
             partida.tarea = asyncio.create_task(fin_trivia(event.sub_client, msg.chatId, partida))
+        #igual con las encuestas: se cierran solas al acabar el tiempo
+        encuesta = encuestas.activa(msg.chatId)
+        if encuesta is not None and encuesta.tarea is None:
+            encuesta.tarea = asyncio.create_task(fin_encuesta(event.sub_client, msg.chatId, encuesta))
+
+    async def fin_encuesta(sub_client, chat_id: str, encuesta) -> None:
+        await asyncio.sleep(DURACION_ENCUESTA)
+        if encuestas.cerrar(chat_id, encuesta, cancelar_tarea=False):
+            await enviar(sub_client, chat_id, textos.resultados(
+                encuesta.pregunta, encuesta.opciones, encuesta.recuento(), final=True))
 
     async def fin_trivia(sub_client, chat_id: str, partida) -> None:
         await asyncio.sleep(TIEMPO_TRIVIA)

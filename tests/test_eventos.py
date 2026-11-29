@@ -247,6 +247,32 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!top"))
         self.assertIn("1. Annn — 12 de reputación · nivel 3", sub.enviados[-1]["mensaje"])
 
+    async def test_encuesta_se_cierra_sola(self):
+        with mock.patch("bot.eventos.DURACION_ENCUESTA", 0.01):
+            client, sub = self.preparar()
+            await client.call(evento("!encuesta ¿Mejor bioma? / Jungla / Desierto"))
+            await client.call(evento("!votar 2", autor="uid-2", message_id="m-2"))
+            await asyncio.sleep(0.05)
+        self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
+        self.assertIn("[B]▰▰▰▰▰▰▰▰ Desierto · 1 (100 %)", sub.enviados[-1]["mensaje"])
+
+    async def test_cerrar_a_mano_cancela_el_cierre_automatico(self):
+        with mock.patch("bot.eventos.DURACION_ENCUESTA", 0.02):
+            client, sub = self.preparar(espera=0)
+            await client.call(evento("!encuesta P / a / b"))
+            await client.call(evento("!cerrar", message_id="m-2"))
+            enviados = len(sub.enviados)
+            await asyncio.sleep(0.05)
+        #no sale un segundo resultado final
+        self.assertEqual(len(sub.enviados), enviados)
+
+    async def test_un_lider_puede_cerrar_aunque_el_mensaje_no_traiga_el_rol(self):
+        client, sub = self.preparar()
+        sub.roles["uid-lider"] = 100
+        await client.call(evento("!encuesta P / a / b"))
+        await client.call(evento("!cerrar", autor="uid-lider", message_id="m-2"))
+        self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
+
     async def test_staff_por_rol(self):
         client, sub = self.preparar()
         await client.call(evento("!estado", rol=0))

@@ -38,6 +38,8 @@ bot/
 ├── antispam.py    Límite de tiempo entre comandos
 ├── estilo.py      Piezas de estilo de los mensajes ([C], [B], marcos, viñetas)
 ├── trivia.py      Preguntas y partidas de la trivia de Minecraft
+├── encuestas.py   Encuestas y votos, solo en memoria
+├── ranking.py     Rankings de !top (los de AltAmino y los propios)
 ├── borrados.py    Mensajes borrados recientes, solo en memoria
 └── db.py          Base de datos SQLite (se guarda en datos/, que no se sube)
 tests/             Pruebas sin conexión

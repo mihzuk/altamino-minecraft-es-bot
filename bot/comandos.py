@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from bot import ranking, textos
 from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
+from bot.encuestas import DURACION as DURACION_ENCUESTA
+from bot.encuestas import GestorEncuestas, separar_encuesta
 from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
 
@@ -33,6 +35,7 @@ class Contexto:
     #mensajes borrados recientes (solo en memoria) y partidas de trivia
     borrados: RegistroBorrados | None = None
     trivia: GestorTrivia | None = None
+    encuestas: GestorEncuestas | None = None
     #para los comandos que necesitan preguntar algo a AltAmino (como !top)
     sub_client: object | None = None
 
@@ -43,16 +46,20 @@ class Comando:
     solo_staff: bool = False
     #si es True, antes de responder se consulta en AltAmino el perfil de quien se mira
     perfil_nativo: bool = False
+    #si es True, se comprueba bien si quien escribe es staff aunque el comando no sea solo
+    #para el staff (por ejemplo !cerrar: lo puede usar quien creó la encuesta o el staff)
+    mira_staff: bool = False
 
 
 COMANDOS: dict[str, Comando] = {}
 
 
-def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False):
+def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
+            mira_staff: bool = False):
     """Registra una función como comando: @comando("dado")."""
 
     def registrar(funcion):
-        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo)
+        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff)
         return funcion
 
     return registrar
@@ -244,3 +251,46 @@ async def _top(ctx: Contexto) -> str:
         return textos.TOP_VACIO
     filas = [(textos.nombre(nombre), valor) for nombre, valor in filas]
     return textos.top(textos.TOP_SUBTITULOS[tipo], filas)
+
+
+@comando("encuesta")
+def _encuesta(ctx: Contexto) -> str:
+    separada = separar_encuesta(" ".join(ctx.args))
+    if separada is None:
+        return textos.ENCUESTA_FORMATO
+    pregunta, opciones = separada
+    encuesta = ctx.encuestas.crear(ctx.chat_id, pregunta, opciones, ctx.autor_id)
+    if encuesta is None:
+        return textos.ENCUESTA_EN_MARCHA
+    return textos.encuesta(textos.nombre(ctx.autor_nick), pregunta, opciones, DURACION_ENCUESTA // 60)
+
+
+@comando("votar")
+def _votar(ctx: Contexto) -> str:
+    encuesta = ctx.encuestas.activa(ctx.chat_id) if ctx.encuestas else None
+    if encuesta is None:
+        return textos.ENCUESTA_NINGUNA
+    opcion = ctx.encuestas.votar(ctx.chat_id, ctx.autor_id, " ".join(ctx.args))
+    if opcion is None:
+        return textos.VOTO_NO_VALIDO.format(maximo=len(encuesta.opciones))
+    return textos.VOTO_APUNTADO.format(opcion=encuesta.opciones[opcion])
+
+
+@comando("resultados")
+def _resultados(ctx: Contexto) -> str:
+    encuesta = ctx.encuestas.activa(ctx.chat_id) if ctx.encuestas else None
+    if encuesta is None:
+        return textos.ENCUESTA_NINGUNA
+    return textos.resultados(encuesta.pregunta, encuesta.opciones, encuesta.recuento(), final=False)
+
+
+@comando("cerrar", mira_staff=True)
+def _cerrar(ctx: Contexto) -> str:
+    encuesta = ctx.encuestas.activa(ctx.chat_id) if ctx.encuestas else None
+    if encuesta is None:
+        return textos.ENCUESTA_NINGUNA
+    #solo quien la creó o el staff
+    if ctx.autor_id != encuesta.autor_id and not ctx.es_staff:
+        return textos.CERRAR_SIN_PERMISO
+    ctx.encuestas.cerrar(ctx.chat_id, encuesta)
+    return textos.resultados(encuesta.pregunta, encuesta.opciones, encuesta.recuento(), final=True)

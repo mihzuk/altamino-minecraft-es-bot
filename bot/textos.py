@@ -35,6 +35,8 @@ AYUDA_CUERPO = bloque(
         (f"{P}perfil", "tu ficha, o la de otro si lo mencionas"),
         (f"{P}trivia", "una pregunta de Minecraft, ¡a ver quién acierta!"),
         (f"{P}top", "los mejores de la comunidad (también: dia, semana, trivia, mensajes)"),
+        (f"{P}encuesta", f"pregunta / opción / opción... Se vota con {P}votar, "
+                         f"{P}resultados para ver cómo va y {P}cerrar para acabarla"),
     ]),
 )
 AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
@@ -235,4 +237,58 @@ def top(subtitulo: str, filas: list[tuple[str, str]]) -> str:
         *lineas,
         "",
         cierre(),
+    )
+
+
+#encuestas
+ENCUESTA_FORMATO = bloque(
+    seccion("Cómo hacer una encuesta"),
+    f"Escribe {P}encuesta, la pregunta y de 2 a 6 opciones, separadas con /",
+    f"Por ejemplo: {P}encuesta ¿Mejor bioma? / Jungla / Desierto / Taiga",
+)
+ENCUESTA_EN_MARCHA = f"Ya hay una encuesta en este chat. Mira cómo va con {P}resultados."
+ENCUESTA_NINGUNA = f"No hay ninguna encuesta abierta en este chat. Crea una con {P}encuesta."
+VOTO_APUNTADO = "Voto apuntado: {opcion}. Si cambias de idea, vota otra vez."
+VOTO_NO_VALIDO = f"Esa opción no existe. Vota con el número (del 1 al {{maximo}}), por ejemplo {P}votar 1."
+CERRAR_SIN_PERMISO = "Solo quien creó la encuesta o el staff pueden cerrarla."
+
+#largo de las barras de resultados
+_LARGO_BARRA = 8
+
+
+def encuesta(autor: str, pregunta: str, opciones: list[str], minutos: int) -> str:
+    return bloque(
+        encabezado("Encuesta", f"de {autor}"),
+        "",
+        "[B]" + pregunta,
+        *(f"{VIÑETA} {i}. {opcion}" for i, opcion in enumerate(opciones, start=1)),
+        "",
+        centrado(f"Vota con {P}votar y el número. Se cierra en {minutos} minutos"),
+    )
+
+
+def _barra(votos: int, total: int) -> str:
+    llenos = round(_LARGO_BARRA * votos / total) if total else 0
+    return "▰" * llenos + "▱" * (_LARGO_BARRA - llenos)
+
+
+def resultados(pregunta: str, opciones: list[str], recuento: list[int], final: bool) -> str:
+    total = sum(recuento)
+    maximo = max(recuento) if total else None
+    lineas = []
+    for opcion, votos in zip(opciones, recuento, strict=True):
+        porcentaje = round(100 * votos / total) if total else 0
+        #la barra va primero para que todas queden alineadas, sea cual sea el largo de la opción
+        linea = f"{_barra(votos, total)} {opcion} · {votos} ({porcentaje} %)"
+        #al cerrar, la ganadora (o las empatadas) en negrita
+        lineas.append("[B]" + linea if final and votos == maximo else linea)
+    pie = f"{total} voto" + ("" if total == 1 else "s")
+    return bloque(
+        encabezado("Resultado final" if final else "Resultados", "encuesta cerrada" if final else "de momento"),
+        "",
+        "[B]" + pregunta,
+        *lineas,
+        "",
+        centrado(pie),
+        *([cierre()] if final else []),
     )
