@@ -342,6 +342,28 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(avisos[0]["menciones"], ["uid-alex"])
         self.assertEqual(avisos[0]["chatId"], "chat-1")
 
+    async def test_felicita_el_cumpleaños_una_sola_vez(self):
+        from datetime import date
+        hoy = date.today()
+        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.eventos.HORA_CUMPLEANOS", 0):
+            client, sub = self.preparar()
+            self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
+            self.db.guardar_cumple("123", "uid-steve", "Steve", 1, 1 if hoy.month != 1 else 2, "chat-1")
+            await asyncio.sleep(0.08)
+        avisos = [e for e in sub.enviados if "ꜰᴇʟɪᴢ" in e["mensaje"] or "Feliz" in e["mensaje"]]
+        self.assertEqual(len(avisos), 1)
+        self.assertEqual(avisos[0]["menciones"], ["uid-alex"])
+        self.assertEqual(avisos[0]["chatId"], "chat-1")
+
+    async def test_no_felicita_antes_de_hora(self):
+        from datetime import date
+        hoy = date.today()
+        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.eventos.HORA_CUMPLEANOS", 24):
+            client, sub = self.preparar()
+            self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
+            await asyncio.sleep(0.05)
+        self.assertEqual(sub.enviados, [])
+
     async def test_perfil_como_tarjeta(self):
         client, sub = self.preparar(tarjetas=True)
         sub.perfiles["uid-usuario"] = {"level": 3, "reputation": 12, "icon": "https://ejemplo/foto.png"}

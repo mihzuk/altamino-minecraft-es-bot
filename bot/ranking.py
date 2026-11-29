@@ -25,10 +25,12 @@ TIPOS = {
     "quiz": "quiz", "quizzes": "quiz", "quizes": "quiz",
     "trivia": "trivia",
     "mensajes": "mensajes", "chat": "mensajes",
+    "gracias": "gracias", "agradecimientos": "gracias",
 }
 
 #cada ranking con su comando propio: !top-rep, !top-actividad...
-COMANDOS_TOP = ("rep", "actividad", "dia", "semana", "check", "quiz", "trivia", "mensajes")
+COMANDOS_TOP = ("rep", "actividad", "dia", "semana", "check", "quiz", "trivia", "mensajes",
+                "gracias")
 
 #ranking de AltAmino que corresponde a cada tipo nativo
 NATIVOS = {"reputacion": NATIVO_REPUTACION, "dia": NATIVO_DIA, "semana": NATIVO_SEMANA,

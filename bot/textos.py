@@ -29,9 +29,13 @@ P = PREFIJO
 #la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
 #clave -> (título, de qué va, filas (comando, descripción corta))
 SECCIONES_AYUDA = {
-    "comunidad": ("Comunidad", "reglas, perfiles y rankings", [
+    "comunidad": ("Comunidad", "reglas, perfiles, cumpleaños y rankings", [
         (f"{P}reglas", "las reglas de la comunidad"),
         (f"{P}perfil", "tu ficha o la de otro"),
+        (f"{P}cumple", "15/03: te felicito ese día"),
+        (f"{P}cumples", "los de esta semana"),
+        (f"{P}gracias", "@alguien: dale las gracias"),
+        (f"{P}top-gracias", "los más agradecidos"),
         (f"{P}top-rep", "los de más reputación"),
         (f"{P}top-actividad", "los más activos de la semana"),
         (f"{P}top-check", "los de más días de check-in"),
@@ -78,6 +82,13 @@ DETALLES_AYUDA = {
     "recordar": f"{P}recordar 30m regar el trigo. {P}recordatorios para ver los tuyos y "
                 f"{P}olvidar 1 para quitar uno. El tiempo puede ser 30m, 2h, 1d o 1h30m.",
     "sorteo": f"{P}sorteo 30m Un rango. Para varios ganadores: {P}sorteo 2h 3 Tres rangos.",
+    "cumple": f"{P}cumple 15/03 guarda tu cumpleaños (solo el día y el mes) y ese día te "
+              f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
+              "lo quita.",
+    "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "gracias": f"{P}gracias @alguien le da un punto de agradecimiento (también vale {P}rep). "
+               "Hasta 3 al día, a personas distintas. Salen en su perfil y en "
+               f"{P}top-gracias.",
     "borrados": f"{P}borrados muestra 5; {P}borrados 10, hasta 15. Solo la última hora.",
 }
 
@@ -127,6 +138,7 @@ ETIQUETA_REPUTACION = "Reputación"
 ETIQUETA_MENSAJES = "Mensajes"
 ETIQUETA_DESDE = "Le conozco desde"
 ETIQUETA_TRIVIA = "Aciertos en la trivia"
+ETIQUETA_GRACIAS = "Gracias recibidas"
 
 #tarjeta de perfil: la línea bajo el nombre y el texto corto que acompaña a la imagen
 TARJETA_DESDE = "Le conozco desde el {desde}"
@@ -283,6 +295,7 @@ TOP_SUBTITULOS = {
     "quiz": "los mejores en los quizzes de AltAmino",
     "trivia": "aciertos en la trivia de Minecraft",
     "mensajes": "mensajes que les he visto escribir",
+    "gracias": f"gracias recibidas con {P}gracias",
 }
 #{valor} y {nivel} se rellenan con los datos de cada puesto
 TOP_FILA_NATIVA = "{valor} de reputación · nivel {nivel}"
@@ -294,6 +307,7 @@ TITULO_TOP = "Top de la comunidad"
 PIE_TOP = "[C]✦ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ✦\n[CI]{subtitulo}"
 TOP_FILA_TRIVIA = "{valor} aciertos"
 TOP_FILA_MENSAJES = "{valor} mensajes"
+TOP_FILA_GRACIAS = "{valor} gracias"
 
 TOP_AYUDA = bloque(
     seccion("Rankings disponibles"),
@@ -305,6 +319,7 @@ TOP_AYUDA = bloque(
         (f"{P}top-quiz", "los mejores en los quizzes"),
         (f"{P}top-trivia", "aciertos en la trivia de Bigotes"),
         (f"{P}top-mensajes", "mensajes que he visto"),
+        (f"{P}top-gracias", "gracias recibidas de otros miembros"),
     ]),
 )
 TOP_VACIO = "Todavía no hay nadie en este ranking. ¡Sé el primero!"
@@ -474,3 +489,51 @@ def recordatorio(nombre: str, texto: str) -> str:
         "[CB]" + texto,
         cierre(),
     )
+
+
+#cumpleaños
+CUMPLE_FORMATO = bloque(
+    seccion("Cómo guardar tu cumpleaños"),
+    f"Escribe {P}cumple y el día y el mes",
+    f"Por ejemplo: {P}cumple 15/03",
+    "Solo guardo el día y el mes, nunca el año",
+)
+CUMPLE_OK = "¡Apuntado! El {fecha} te felicitaré en este chat. Los gatos nunca olvidan."
+CUMPLE_TUYO = f"Tengo apuntado tu cumpleaños el {{fecha}}. Para quitarlo: {P}cumple borrar."
+CUMPLE_BORRADO = "Hecho, ya no tengo apuntado tu cumpleaños."
+CUMPLE_NO_HAY = f"No tengo apuntado tu cumpleaños. Guárdalo con {P}cumple 15/03."
+CUMPLES_VACIO = f"Nadie cumple años esta semana. Guarda el tuyo con {P}cumple 15/03."
+
+
+def cumples(filas: list[tuple[str, str]]) -> str:
+    """!cumples: (nombre, cuándo)."""
+    return bloque(
+        seccion("Cumpleaños de la semana"),
+        lista(filas),
+        "",
+        f"Guarda el tuyo con {P}cumple 15/03",
+    )
+
+
+def felicitacion(nombre: str) -> str:
+    return bloque(
+        encabezado("¡Feliz cumpleaños!", "de parte de toda la comunidad"),
+        "",
+        f"[CB]@{nombre}",
+        "",
+        centrado("Que tengas un día lleno de diamantes y sin creepers"),
+        centrado("Te traigo un pescado de regalo, no preguntes de dónde"),
+        cierre(),
+    )
+
+
+#agradecimientos (!gracias)
+GRACIAS_FORMATO = f"¿A quién le das las gracias? Menciónalo: {P}gracias @alguien"
+GRACIAS_A_TI_MISMO = "Darte las gracias a ti mismo... muy de gato, pero no cuenta."
+GRACIAS_AL_BOT = "¡Miau! Me lo apunto en el corazón, pero los puntos son para los demás."
+GRACIAS_REPETIDAS = "Ya le has dado las gracias hoy. Vuelve mañana."
+GRACIAS_LIMITE = "Hoy ya has dado las gracias {maximo} veces. Mañana podrás dar más."
+GRACIAS_OK = bloque(
+    "[CB]✦ ¡{de} le da las gracias a {para}! ✦",
+    centrado("Ya tiene {total} {puntos} de agradecimiento"),
+)

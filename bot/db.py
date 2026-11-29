@@ -63,7 +63,42 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id)
     );
     """,
+    #7: cumpleaños (día y mes, nunca el año) y el chat donde se felicita
+    """
+    CREATE TABLE cumpleanos (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        dia INTEGER NOT NULL,
+        mes INTEGER NOT NULL,
+        chat_id TEXT NOT NULL,
+        felicitado_anio INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+    #8: puntos de agradecimiento entre miembros (!gracias) y quién se los dio cada día
+    """
+    ALTER TABLE usuarios ADD COLUMN gracias INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE gracias_dadas (
+        com_id TEXT NOT NULL,
+        de_id TEXT NOT NULL,
+        para_id TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        PRIMARY KEY (com_id, de_id, para_id, dia)
+    );
+    """,
 ]
+
+
+@dataclass(frozen=True)
+class Cumple:
+    com_id: str
+    user_id: str
+    nickname: str | None
+    dia: int
+    mes: int
+    chat_id: str
+    felicitado_anio: int
 
 
 @dataclass(frozen=True)
@@ -100,6 +135,7 @@ class Usuario:
     mensajes: int
     nivel: int | None = None
     aciertos_trivia: int = 0
+    gracias: int = 0
 
 
 class BaseDeDatos:
@@ -177,8 +213,8 @@ class BaseDeDatos:
 
     def mejores(self, com_id, columna: str, cantidad: int) -> list[Usuario]:
         """Los usuarios con más mensajes o más aciertos, de mayor a menor."""
-        #la columna no puede venir de fuera: solo estas dos
-        if columna not in ("mensajes", "aciertos_trivia"):
+        #la columna no puede venir de fuera: solo estas
+        if columna not in ("mensajes", "aciertos_trivia", "gracias"):
             raise ValueError(f"columna no válida: {columna}")
         filas = self._con.execute(
             f"SELECT * FROM usuarios WHERE com_id = ? AND {columna} > 0 "
@@ -311,6 +347,95 @@ class BaseDeDatos:
                 "INSERT OR IGNORE INTO miembros_vistos (com_id, user_id, visto) VALUES (?, ?, ?)",
                 [(str(com_id), uid, ahora) for uid in user_ids],
             )
+
+    #agradecimientos (!gracias)
+
+    def gracias_dadas_hoy(self, com_id, de_id: str, dia: str) -> list[str]:
+        """A quién ha dado las gracias hoy esta persona."""
+        filas = self._con.execute(
+            "SELECT para_id FROM gracias_dadas WHERE com_id = ? AND de_id = ? AND dia = ?",
+            (str(com_id), de_id, dia),
+        ).fetchall()
+        return [f["para_id"] for f in filas]
+
+    def dar_gracias(self, com_id, de_id: str, para_id: str, para_nick: str | None,
+                    dia: str) -> int | None:
+        """Suma un punto a para_id y devuelve su total. None si ya se lo había dado hoy."""
+        ahora = int(self._reloj())
+        with self._con:
+            cursor = self._con.execute(
+                "INSERT OR IGNORE INTO gracias_dadas (com_id, de_id, para_id, dia) VALUES (?, ?, ?, ?)",
+                (str(com_id), de_id, para_id, dia),
+            )
+            if cursor.rowcount != 1:
+                return None
+            #puede que Bigotes aún no le haya visto escribir: entonces se apunta sin mensajes
+            self._con.execute(
+                """
+                INSERT INTO usuarios (com_id, user_id, nickname, primera_vez, ultimo_mensaje,
+                                      mensajes, gracias)
+                VALUES (?, ?, ?, ?, ?, 0, 1)
+                ON CONFLICT (com_id, user_id) DO UPDATE SET
+                    nickname = COALESCE(usuarios.nickname, excluded.nickname),
+                    gracias = usuarios.gracias + 1
+                """,
+                (str(com_id), para_id, para_nick, ahora, ahora),
+            )
+        return self.usuario(com_id, para_id).gracias
+
+    #cumpleaños
+
+    def guardar_cumple(self, com_id, user_id: str, nickname: str | None, dia: int, mes: int,
+                       chat_id: str) -> None:
+        #si ya tenía uno, se cambia, pero se recuerda si ya se le felicitó este año: así no se
+        #puede pedir una felicitación tras otra cambiando la fecha
+        with self._con:
+            self._con.execute(
+                """
+                INSERT INTO cumpleanos (com_id, user_id, nickname, dia, mes, chat_id)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (com_id, user_id) DO UPDATE SET
+                    nickname = excluded.nickname, dia = excluded.dia, mes = excluded.mes,
+                    chat_id = excluded.chat_id
+                """,
+                (str(com_id), user_id, nickname, dia, mes, chat_id),
+            )
+
+    def cumple(self, com_id, user_id: str) -> Cumple | None:
+        fila = self._con.execute(
+            "SELECT * FROM cumpleanos WHERE com_id = ? AND user_id = ?", (str(com_id), user_id)
+        ).fetchone()
+        return Cumple(**dict(fila)) if fila else None
+
+    def borrar_cumple(self, com_id, user_id: str) -> bool:
+        with self._con:
+            cursor = self._con.execute(
+                "DELETE FROM cumpleanos WHERE com_id = ? AND user_id = ?", (str(com_id), user_id)
+            )
+        return cursor.rowcount == 1
+
+    def cumples(self, com_id) -> list[Cumple]:
+        filas = self._con.execute(
+            "SELECT * FROM cumpleanos WHERE com_id = ?", (str(com_id),)
+        ).fetchall()
+        return [Cumple(**dict(f)) for f in filas]
+
+    def cumples_sin_felicitar(self, anio: int) -> list[Cumple]:
+        """Los de todas las comunidades que aún no se han felicitado este año."""
+        filas = self._con.execute(
+            "SELECT * FROM cumpleanos WHERE felicitado_anio < ?", (anio,)
+        ).fetchall()
+        return [Cumple(**dict(f)) for f in filas]
+
+    def marcar_felicitado(self, com_id, user_id: str, anio: int) -> bool:
+        """False si ya estaba felicitado este año (así no se felicita dos veces)."""
+        with self._con:
+            cursor = self._con.execute(
+                "UPDATE cumpleanos SET felicitado_anio = ? "
+                "WHERE com_id = ? AND user_id = ? AND felicitado_anio < ?",
+                (anio, str(com_id), user_id, anio),
+            )
+        return cursor.rowcount == 1
 
     def contar_usuarios(self, com_id) -> int:
         fila = self._con.execute(

@@ -4,8 +4,9 @@ import asyncio
 import random
 import time
 from dataclasses import dataclass, field
+from datetime import date
 
-from bot import ranking, textos
+from bot import cumpleanos, ranking, textos
 from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
 from bot.encuestas import DURACION as DURACION_ENCUESTA
@@ -218,6 +219,8 @@ async def _perfil(ctx: Contexto):
     if usuario is not None:
         datos.append(("mensajes", _miles(usuario.mensajes)))
         datos.append(("trivia", _miles(usuario.aciertos_trivia)))
+        if usuario.gracias:
+            datos.append(("gracias", _miles(usuario.gracias)))
     subtitulo = (textos.TARJETA_DESDE.format(desde=_fecha(usuario.primera_vez)) if usuario
                  else textos.TARJETA_SIN_MENSAJES)
     try:
@@ -263,6 +266,8 @@ def _perfil_texto(usuario, nativo) -> str:
         filas.append((textos.ETIQUETA_DESDE, "el " + _fecha(usuario.primera_vez)))
         if usuario.aciertos_trivia:
             filas.append((textos.ETIQUETA_TRIVIA, str(usuario.aciertos_trivia)))
+        if usuario.gracias:
+            filas.append((textos.ETIQUETA_GRACIAS, str(usuario.gracias)))
 
     nombre = (usuario and usuario.nickname) or getattr(nativo, "nickname", None)
     return textos.perfil(textos.nombre(nombre), filas)
@@ -364,9 +369,10 @@ async def _top(ctx: Contexto, tipo: str):
                 numero, unidad = f"nivel {p.nivel or '?'}", ""
             puestos.append((p.nombre, texto, numero, unidad, p.foto, None))
     else:
-        columna = "aciertos_trivia" if tipo == "trivia" else "mensajes"
-        plantilla = textos.TOP_FILA_TRIVIA if tipo == "trivia" else textos.TOP_FILA_MENSAJES
-        unidad = "aciertos" if tipo == "trivia" else "mensajes"
+        columna, plantilla, unidad = {
+            "trivia": ("aciertos_trivia", textos.TOP_FILA_TRIVIA, "aciertos"),
+            "gracias": ("gracias", textos.TOP_FILA_GRACIAS, "gracias"),
+        }.get(tipo, ("mensajes", textos.TOP_FILA_MENSAJES, "mensajes"))
         for u in ctx.db.mejores(ctx.com_id, columna, ranking.PUESTOS):
             valor = _valor(getattr(u, columna))
             puestos.append((u.nickname, plantilla.format(valor=valor), valor, unidad, None, u.user_id))
@@ -542,3 +548,76 @@ def aviso_recordatorio(recordatorio) -> Respuesta:
         textos.recordatorio(textos.nombre(recordatorio.nickname), recordatorio.texto),
         menciones=[recordatorio.user_id],
     )
+
+
+#agradecimientos entre miembros
+MAX_GRACIAS_AL_DIA = 3
+
+
+@comando("gracias")
+async def _gracias(ctx: Contexto) -> str:
+    if not ctx.menciones:
+        return textos.GRACIAS_FORMATO
+    para = ctx.menciones[0]
+    if para == ctx.autor_id:
+        return textos.GRACIAS_A_TI_MISMO
+    if ctx.bot_id and para == ctx.bot_id:
+        return textos.GRACIAS_AL_BOT
+    hoy = date.today().isoformat()
+    dadas = ctx.db.gracias_dadas_hoy(ctx.com_id, ctx.autor_id, hoy)
+    if para in dadas:
+        return textos.GRACIAS_REPETIDAS
+    if len(dadas) >= MAX_GRACIAS_AL_DIA:
+        return textos.GRACIAS_LIMITE.format(maximo=MAX_GRACIAS_AL_DIA)
+    #el nombre de quien las recibe: el que conozco, o se lo pregunto a AltAmino
+    conocido = ctx.db.usuario(ctx.com_id, para)
+    nick = conocido.nickname if conocido else None
+    if nick is None and ctx.sub_client is not None:
+        try:
+            nick = getattr(await ctx.sub_client.get_user_info(para), "nickname", None)
+        except Exception:
+            nick = None
+    total = ctx.db.dar_gracias(ctx.com_id, ctx.autor_id, para, nick, hoy)
+    if total is None:
+        return textos.GRACIAS_REPETIDAS
+    return textos.GRACIAS_OK.format(para=textos.nombre(nick), de=textos.nombre(ctx.autor_nick),
+                                    total=total, puntos="punto" if total == 1 else "puntos")
+
+
+#!rep es lo que se usa en otros bots: hace lo mismo
+COMANDOS["rep"] = COMANDOS["gracias"]
+
+
+#cumpleaños
+@comando("cumple")
+def _cumple(ctx: Contexto) -> str:
+    if not ctx.args:
+        guardado = ctx.db.cumple(ctx.com_id, ctx.autor_id)
+        if guardado is None:
+            return textos.CUMPLE_FORMATO
+        return textos.CUMPLE_TUYO.format(fecha=cumpleanos.escribir_fecha(guardado.dia, guardado.mes))
+    if ctx.args[0].lower() in ("borrar", "quitar"):
+        if ctx.db.borrar_cumple(ctx.com_id, ctx.autor_id):
+            return textos.CUMPLE_BORRADO
+        return textos.CUMPLE_NO_HAY
+    fecha = cumpleanos.leer_fecha(ctx.args[0])
+    if fecha is None:
+        return textos.CUMPLE_FORMATO
+    dia, mes = fecha
+    ctx.db.guardar_cumple(ctx.com_id, ctx.autor_id, ctx.autor_nick, dia, mes, ctx.chat_id)
+    return textos.CUMPLE_OK.format(fecha=cumpleanos.escribir_fecha(dia, mes))
+
+
+@comando("cumples")
+def _cumples(ctx: Contexto) -> str:
+    hoy = date.today()
+    cerca = cumpleanos.proximos(ctx.db.cumples(ctx.com_id), hoy)
+    if not cerca:
+        return textos.CUMPLES_VACIO
+    return textos.cumples([(textos.nombre(c.nickname), cumpleanos.cuando(faltan, hoy))
+                           for c, faltan in cerca])
+
+
+def felicitacion(cumple) -> Respuesta:
+    """El mensaje del día del cumpleaños, mencionando a quien cumple."""
+    return Respuesta(textos.felicitacion(textos.nombre(cumple.nickname)), menciones=[cumple.user_id])

@@ -932,6 +932,123 @@ class TestBienvenidaMuro(unittest.TestCase):
         self.assertEqual(db.miembros_no_vistos("150", ["a"]), {"a"})
 
 
+class TestGracias(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        ranking.olvidar()
+
+    def g(self, para, autor="uid-1", nick="Alex", comando="gracias"):
+        ctx = contexto(db=self.db, autor_id=autor, autor_nick=nick, bot_id="uid-bot",
+                       menciones=[para] if para else [])
+        return asyncio.run(comandos.responder(f"!{comando} @x", ctx))
+
+    def test_dar_las_gracias(self):
+        self.db.registrar_mensaje("123", "uid-2", "Steve")
+        self.assertEqual(self.g("uid-2"), textos.GRACIAS_OK.format(
+            de="Alex", para="Steve", total=1, puntos="punto"))
+        self.assertEqual(self.g("uid-2", autor="uid-3", nick="Zombi"), textos.GRACIAS_OK.format(
+            de="Zombi", para="Steve", total=2, puntos="puntos"))
+        self.assertEqual(self.db.usuario("123", "uid-2").gracias, 2)
+
+    def test_rep_es_lo_mismo(self):
+        self.assertIn("1 punto", self.g("uid-2", comando="rep"))
+
+    def test_no_vale_a_uno_mismo_ni_al_bot_ni_sin_mencion(self):
+        self.assertEqual(self.g(None), textos.GRACIAS_FORMATO)
+        self.assertEqual(self.g("uid-1"), textos.GRACIAS_A_TI_MISMO)
+        self.assertEqual(self.g("uid-bot"), textos.GRACIAS_AL_BOT)
+        self.assertIsNone(self.db.usuario("123", "uid-1"))
+
+    def test_una_vez_al_dia_por_persona_y_tres_en_total(self):
+        self.g("uid-2")
+        self.assertEqual(self.g("uid-2"), textos.GRACIAS_REPETIDAS)
+        self.g("uid-3")
+        self.g("uid-4")
+        self.assertEqual(self.g("uid-5"), textos.GRACIAS_LIMITE.format(maximo=3))
+        self.assertEqual(self.db.usuario("123", "uid-2").gracias, 1)
+        self.assertIsNone(self.db.usuario("123", "uid-5"))
+
+    def test_quien_no_ha_escrito_aun_no_cuenta_mensajes(self):
+        self.g("uid-2")
+        usuario = self.db.usuario("123", "uid-2")
+        self.assertEqual((usuario.mensajes, usuario.gracias), (0, 1))
+        #y cuando escriba, conserva sus gracias
+        self.db.registrar_mensaje("123", "uid-2", "Steve")
+        self.assertEqual(self.db.usuario("123", "uid-2").gracias, 1)
+
+    def test_top_gracias(self):
+        self.db.registrar_mensaje("123", "uid-2", "Steve")
+        self.db.registrar_mensaje("123", "uid-3", "Zombi")
+        self.g("uid-2")
+        self.g("uid-2", autor="uid-9")
+        self.g("uid-3")
+        texto = asyncio.run(comandos.responder("!top-gracias", contexto(db=self.db)))
+        self.assertLess(texto.index("Steve"), texto.index("Zombi"))
+        self.assertIn("2 gracias", texto)
+
+
+class TestCumpleanos(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+
+    def r(self, texto, autor="uid-1", nick="Alex"):
+        return responder(texto, autor_id=autor, autor_nick=nick, chat_id="c", db=self.db)
+
+    def test_leer_fechas(self):
+        from bot.cumpleanos import leer_fecha
+        self.assertEqual(leer_fecha("15/03"), (15, 3))
+        self.assertEqual(leer_fecha("5-3"), (5, 3))
+        self.assertEqual(leer_fecha("29/02"), (29, 2))
+        self.assertEqual(leer_fecha("01.12.2001"), (1, 12))
+        for mala in ["31/04", "30/02", "0/5", "15/13", "mañana", "15", "15/03/x"]:
+            self.assertIsNone(leer_fecha(mala), mala)
+
+    def test_el_29_de_febrero(self):
+        from datetime import date
+
+        from bot.cumpleanos import es_hoy
+        self.assertTrue(es_hoy(29, 2, date(2027, 2, 28)))
+        self.assertFalse(es_hoy(29, 2, date(2028, 2, 28)))
+        self.assertTrue(es_hoy(29, 2, date(2028, 2, 29)))
+
+    def test_guardar_ver_y_borrar(self):
+        self.assertEqual(self.r("!cumple"), textos.CUMPLE_FORMATO)
+        self.assertEqual(self.r("!cumple 15/03"), textos.CUMPLE_OK.format(fecha="15 de marzo"))
+        self.assertEqual(self.r("!cumple"), textos.CUMPLE_TUYO.format(fecha="15 de marzo"))
+        self.assertEqual(self.db.cumple("123", "uid-1").chat_id, "c")
+        #se puede cambiar
+        self.r("!cumple 2/11")
+        self.assertEqual(self.r("!cumple"), textos.CUMPLE_TUYO.format(fecha="2 de noviembre"))
+        self.assertEqual(self.r("!cumple borrar"), textos.CUMPLE_BORRADO)
+        self.assertEqual(self.r("!cumple borrar"), textos.CUMPLE_NO_HAY)
+        self.assertEqual(self.r("!cumple 31/02"), textos.CUMPLE_FORMATO)
+
+    def test_cambiar_la_fecha_no_da_otra_felicitacion(self):
+        self.r("!cumple 15/03")
+        self.assertTrue(self.db.marcar_felicitado("123", "uid-1", 2026))
+        self.r("!cumple 16/03")
+        self.assertEqual(self.db.cumples_sin_felicitar(2026), [])
+        self.assertFalse(self.db.marcar_felicitado("123", "uid-1", 2026))
+        self.assertEqual(len(self.db.cumples_sin_felicitar(2027)), 1)
+
+    def test_cumples_de_la_semana(self):
+        from datetime import date, timedelta
+        self.assertEqual(self.r("!cumples"), textos.CUMPLES_VACIO)
+        hoy = date.today()
+        manana = hoy + timedelta(days=1)
+        lejos = hoy + timedelta(days=20)
+        self.r(f"!cumple {manana.day}/{manana.month}", autor="uid-2", nick="Steve")
+        self.r(f"!cumple {hoy.day}/{hoy.month}")
+        self.r(f"!cumple {lejos.day}/{lejos.month}", autor="uid-3", nick="Zombi")
+        texto = self.r("!cumples")
+        self.assertLess(texto.index("Alex — hoy"), texto.index("Steve — mañana"))
+        self.assertNotIn("Zombi", texto)
+
+    def test_cada_comunidad_tiene_los_suyos(self):
+        self.r("!cumple 15/03")
+        self.assertIsNone(self.db.cumple("999", "uid-1"))
+
+
 class TestAntispam(unittest.TestCase):
     def test_espera_entre_usos(self):
         ahora = [100.0]

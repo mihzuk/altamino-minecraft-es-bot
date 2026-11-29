@@ -57,10 +57,12 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!dado` | Tira un dado del 1 al 6 |
 | `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
 | `!trivia` | Una pregunta de Minecraft: el primero que acierte se lleva el punto |
-| `!top-rep` | Ranking de reputación de AltAmino como tarjeta, con las fotos de perfil. También `!top-actividad`, `!top-dia`, `!top-check` (días de check-in), `!top-quiz`, `!top-trivia` y `!top-mensajes` |
+| `!top-rep` | Ranking de reputación de AltAmino como tarjeta, con las fotos de perfil. También `!top-actividad`, `!top-dia`, `!top-check` (días de check-in), `!top-quiz`, `!top-trivia`, `!top-mensajes` y `!top-gracias` |
 | `!encuesta` | `!encuesta ¿Mejor bioma? / Jungla / Desierto` abre una encuesta. Se vota con `!votar 1`, se mira con `!resultados` y se cierra con `!cerrar` (o sola a los 10 minutos) |
 | `!participar` | Te apunta al sorteo del chat. `!sorteo` muestra el premio, los participantes y cuánto falta |
 | `!recordar` | `!recordar 30m regar el trigo` y Bigotes te menciona cuando toque. `!recordatorios` muestra los tuyos y `!olvidar 1` quita uno |
+| `!gracias` | `!gracias @alguien` le da un punto de agradecimiento (también vale `!rep`). Hasta 3 al día, a personas distintas. Salen en `!perfil` y en `!top-gracias` |
+| `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
 | `!perfil` | Tu ficha como tarjeta: foto, nivel y reputación de AltAmino, mensajes y aciertos de trivia. Con `@alguien`, la suya. `!perfil texto` la da escrita |
 
 Líderes y curadores tienen su propia ayuda, `!ayuda-staff`, y además `!estado`, para ver cómo está funcionando el bot; `!borrados`, para ver los mensajes borrados de la última hora en ese chat, y `!sorteo 30m premio` para abrir un sorteo (`!sortear` lo termina antes de tiempo). Los mensajes borrados solo se guardan en memoria y nunca se escriben en disco.

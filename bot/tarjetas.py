@@ -116,7 +116,7 @@ TROFEOS = {1: ("default_diamond", DIAMANTE), 2: ("default_gold_ingot", ORO),
            3: ("default_steel_ingot", HIERRO)}
 #el icono de cada dato del perfil
 ICONOS_DATOS = {"reputación": ESMERALDA, "mensajes": ("default_book", LIBRO),
-                "trivia": ("default_diamond", DIAMANTE)}
+                "trivia": ("default_diamond", DIAMANTE), "gracias": ("default_gold_ingot", ORO)}
 
 #el gatito de Bigotes, por si no se puede descargar su foto de perfil
 GATO = ([
@@ -481,21 +481,32 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
         caja = (margen, altura_suelo + 58, ancho - margen, altura_suelo + 222)
         _panel(dibujo, caja)
         cantidad = len(datos.datos)
-        ancho_columna = (caja[2] - caja[0]) / cantidad
-        tam_casilla = 104
+        #hasta 3 datos van en una fila; con más, en dos columnas, como un inventario de 2 x 2
+        columnas = cantidad if cantidad <= 3 else 2
+        filas = -(-cantidad // columnas)
+        ancho_columna = (caja[2] - caja[0]) / columnas
+        alto_fila = (caja[3] - caja[1]) / filas
+        grande = filas == 1
+        tam_casilla = 104 if grande else 64
+        fuente_valor = _redonda(900, 48 if grande else 36)
+        fuente_etiqueta = _pixel(500, 26 if grande else 22)
         for i, (etiqueta, valor) in enumerate(datos.datos):
-            x0 = caja[0] + i * ancho_columna + 26
-            y0 = caja[1] + (caja[3] - caja[1] - tam_casilla) // 2
+            fila, columna = divmod(i, columnas)
+            x0 = caja[0] + columna * ancho_columna + 26
+            y0 = caja[1] + fila * alto_fila + (alto_fila - tam_casilla) // 2
             _panel(dibujo, (x0, y0, x0 + tam_casilla, y0 + tam_casilla), CASILLA, 4)
             icono = ICONOS_DATOS.get(etiqueta)
             if icono:
-                _icono(lienzo, icono, int(x0 + 16), int(y0 + 16), 6)
+                pixel = 6 if grande else 4
+                hueco = (tam_casilla - 12 * pixel) // 2
+                _icono(lienzo, icono, int(x0 + hueco), int(y0 + hueco), pixel)
             x_valor = x0 + tam_casilla + 22
             espacio = ancho_columna - tam_casilla - 60
-            fuente_valor = _redonda(900, 48)
-            dibujo.text((x_valor, y0 + 52), _recortar(dibujo, valor, fuente_valor, espacio),
+            y_valor, y_etiqueta = (52, 88) if grande else (34, 58)
+            dibujo.text((x_valor, y0 + y_valor), _recortar(dibujo, valor, fuente_valor, espacio),
                         font=fuente_valor, fill=TEXTO_OSCURO, anchor="ls")
-            dibujo.text((x_valor, y0 + 88), etiqueta, font=_pixel(500, 26), fill=TEXTO_GRIS, anchor="ls")
+            dibujo.text((x_valor, y0 + y_etiqueta), etiqueta, font=fuente_etiqueta, fill=TEXTO_GRIS,
+                        anchor="ls")
 
     _firma(lienzo, logo, 34)
     return _a_jpeg(lienzo)

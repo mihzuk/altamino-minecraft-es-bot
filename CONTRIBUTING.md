@@ -42,6 +42,7 @@ bot/
 ├── ranking.py     Rankings de !top (los de AltAmino y los propios)
 ├── sorteos.py     Sorteos (se guardan en la base de datos)
 ├── bienvenidas.py Bienvenida en el muro a quien entra en la comunidad
+├── cumpleanos.py  Fechas de cumpleaños y a quién felicitar hoy
 ├── tiempo.py      Leer y escribir duraciones como 30m o 1h30m
 ├── tarjetas.py    Tarjetas como imagen de !perfil y !top, con aire de Minecraft (Pillow)
 ├── fotos.py       Descarga de las fotos de perfil para las tarjetas

@@ -5,11 +5,12 @@ import base64
 import inspect
 import logging
 import time
+from datetime import datetime
 
 from altamino.objects.args import wsEvent
 
 from bot import bienvenidas as bienvenidas_mod
-from bot import comandos, estilo, fotos, textos
+from bot import comandos, cumpleanos, estilo, fotos, textos
 from bot import encuestas as encuestas_mod
 from bot import sorteos as sorteos_mod
 from bot import trivia as trivia_mod
@@ -35,6 +36,8 @@ DURACION_ENCUESTA = encuestas_mod.DURACION
 INTERVALO_VIGILANCIA = 15
 #cada cuántos segundos se mira si ha entrado alguien nuevo en la comunidad
 INTERVALO_MIEMBROS = 300
+#a partir de qué hora (la del ordenador del bot) se felicitan los cumpleaños
+HORA_CUMPLEANOS = 10
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -95,6 +98,27 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             except Exception as error:
                 log.error("No pude mandar el recordatorio %s: %s", recordatorio.id, error)
 
+    async def revisar_cumpleanos() -> None:
+        """Felicita, en el chat donde lo guardaron, a quien cumple años hoy."""
+        ahora = datetime.now()
+        if ahora.hour < HORA_CUMPLEANOS:
+            return
+        hoy = ahora.date()
+        for cumple in db.cumples_sin_felicitar(hoy.year):
+            if not cumpleanos.es_hoy(cumple.dia, cumple.mes, hoy):
+                continue
+            #como los recordatorios: lo marco antes, para no felicitar en bucle si falla el envío
+            if not db.marcar_felicitado(cumple.com_id, cumple.user_id, hoy.year):
+                continue
+            respuesta = comandos.felicitacion(cumple)
+            try:
+                sub_client = client.get_community_client(int(cumple.com_id))
+                await enviar(sub_client, cumple.chat_id, respuesta.texto,
+                             mentionUserIds=respuesta.menciones)
+                log.info("Felicité el cumpleaños de %s", textos.nombre(cumple.nickname))
+            except Exception as error:
+                log.error("No pude felicitar el cumpleaños de %s: %s", cumple.user_id, error)
+
     #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
     #por última vez su lista de miembros
     comunidades: set[str] = {str(config.comunidad_id)} if config.comunidad_id else set()
@@ -126,7 +150,8 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
-            for revisar in (revisar_sorteos, revisar_recordatorios, revisar_bienvenidas):
+            for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
+                            revisar_bienvenidas):
                 try:
                     await revisar()
                 except Exception as error:
@@ -296,7 +321,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             tarjetas=config.tarjetas,
         )
         #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil y !top)
-        if config.tarjetas and separado[0] in ("perfil", "top"):
+        if config.tarjetas and (separado[0] == "perfil" or separado[0].startswith("top")):
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
