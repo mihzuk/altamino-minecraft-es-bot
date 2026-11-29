@@ -1,0 +1,36 @@
+"""Configuración leída de variables de entorno o de un archivo .env."""
+
+import os
+from dataclasses import dataclass
+
+
+def cargar_env(ruta: str = ".env") -> None:
+    """Carga un archivo .env sencillo (CLAVE=valor) sin sobrescribir variables existentes."""
+    if not os.path.exists(ruta):
+        return
+    with open(ruta, encoding="utf-8") as archivo:
+        for linea in archivo:
+            linea = linea.strip()
+            if not linea or linea.startswith("#") or "=" not in linea:
+                continue
+            clave, valor = linea.split("=", 1)
+            os.environ.setdefault(clave.strip(), valor.strip())
+
+
+@dataclass(frozen=True)
+class Config:
+    email: str
+    password: str
+    device_id: str | None
+    comunidad_id: str
+    prefijo: str = "!"
+
+    @classmethod
+    def desde_entorno(cls) -> "Config":
+        cargar_env()
+        return cls(
+            email=os.environ.get("BOT_EMAIL", ""),
+            password=os.environ.get("BOT_PASSWORD", ""),
+            device_id=os.environ.get("BOT_DEVICE_ID") or None,
+            comunidad_id=os.environ.get("BOT_COMUNIDAD_ID", ""),
+        )
