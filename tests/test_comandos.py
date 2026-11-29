@@ -932,6 +932,573 @@ class TestBienvenidaMuro(unittest.TestCase):
         self.assertEqual(db.miembros_no_vistos("150", ["a"]), {"a"})
 
 
+class TestRoleplay(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        self.db.registrar_mensaje("123", "uid-1", "Alex")
+        self.db.registrar_mensaje("123", "uid-2", "Steve")
+
+    def rp(self, texto, menciones=(), autor="uid-1", nick="Alex"):
+        ctx = contexto(db=self.db, autor_id=autor, autor_nick=nick, bot_id="uid-bot",
+                       menciones=list(menciones))
+        return asyncio.run(comandos.responder(texto, ctx))
+
+    def test_no_pisa_otros_comandos(self):
+        from bot import roleplay
+        nombres = roleplay.comandos()
+        self.assertEqual(len(nombres), len(set(nombres)))
+        for nombre in nombres:
+            self.assertIn(nombre, comandos.COMANDOS)
+        #cada acción sale en la ayuda o en los detalles
+        ayuda = textos.AYUDA_SECCIONES["roleplay"] + textos.DETALLES_AYUDA["bailar"]
+        for nombre in nombres:
+            self.assertIn(textos.PREFIJO + nombre, ayuda, nombre)
+
+    def test_con_mencion(self):
+        for nombre in ("abrazar", "regalar", "flecha"):
+            respuesta = self.rp(f"!{nombre} @Steve", ["uid-2"])
+            self.assertIsInstance(respuesta, comandos.Respuesta)
+            self.assertIn("Alex", respuesta.texto)
+            #la mención va entre las marcas invisibles, como la escribe la app
+            self.assertIn(estilo.mencion("Steve"), respuesta.texto)
+            self.assertEqual(respuesta.menciones, ["uid-2"])
+
+    def test_sin_mencion(self):
+        self.assertEqual(self.rp("!abrazar"), textos.ROLEPLAY_FORMATO.format(comando="abrazar"))
+        self.assertIn("Alex", self.rp("!bailar"))
+        self.assertEqual(self.rp("!abrazar @Alex", ["uid-1"]), textos.ROLEPLAY_A_TI_MISMO)
+        from bot.roleplay import A_BIGOTES
+        respuesta = self.rp("!acariciar @Bigotes", ["uid-bot"])
+        self.assertTrue(any(f.format(de="Alex") in respuesta for f in A_BIGOTES))
+
+    def test_bloquear(self):
+        self.assertEqual(self.rp("!bloquear @Alex", ["uid-1"], autor="uid-2", nick="Steve"),
+                         textos.BLOQUEAR_OK.format(nombre="Alex"))
+        self.assertEqual(self.rp("!golpear @Steve", ["uid-2"]), textos.ROLEPLAY_BLOQUEADO)
+        #a otros sí les puede hacer roleplay
+        self.assertIsInstance(self.rp("!golpear @Zombi", ["uid-3"]), comandos.Respuesta)
+        self.assertEqual(self.rp("!desbloquear @Alex", ["uid-1"], autor="uid-2", nick="Steve"),
+                         textos.DESBLOQUEAR_OK.format(nombre="Alex"))
+        self.assertIsInstance(self.rp("!golpear @Steve", ["uid-2"]), comandos.Respuesta)
+        self.assertEqual(self.rp("!desbloquear @Alex", ["uid-1"], autor="uid-2", nick="Steve"),
+                         textos.DESBLOQUEAR_NO.format(nombre="Alex"))
+        self.assertEqual(self.rp("!bloquear"), textos.BLOQUEAR_FORMATO)
+
+
+class ClienteChatsFalso:
+    """Lo mínimo de AltAmino para !unete y !salir: enlaces, chats y entrar o salir."""
+
+    def __init__(self):
+        #enlace -> (tipo de objeto, id, comunidad)
+        self.enlaces = {"https://altamino/chat-publico": (12, "chat-pub", "123"),
+                        "https://altamino/chat-privado": (12, "chat-priv", "123"),
+                        "https://altamino/otra": (12, "chat-otra", "999"),
+                        "https://altamino/blog": (1, "blog-1", "123")}
+        self.chats = {"chat-pub": SimpleNamespace(type=2, title="Construcciones", author=None),
+                      "chat-priv": SimpleNamespace(type=0, title="Secreto", author=None),
+                      "c": SimpleNamespace(type=2, title="General",
+                                           author=SimpleNamespace(userId="uid-anfitrion"))}
+        self.mis_chats = ["c"]
+        self.entradas, self.salidas, self.enviados = [], [], []
+        #la lista de chats del bot se pide directamente al servidor
+        self.req = self
+
+    async def get_from_link(self, enlace):
+        if enlace not in self.enlaces:
+            raise ValueError("enlace desconocido")
+        tipo, objeto, com = self.enlaces[enlace]
+        return SimpleNamespace(objectType=tipo, objectId=objeto, comId=com)
+
+    async def get_chat(self, chat_id):
+        return self.chats[chat_id]
+
+    async def make_async_request(self, metodo, ruta, datos=None):
+        assert "type=joined-me" in ruta
+        lista = [{"threadId": c} for c in self.mis_chats]
+
+        class Respuesta:
+            async def json(self):
+                return {"threadList": lista}
+
+        return Respuesta()
+
+    async def join_chat(self, chat_id):
+        self.entradas.append(chat_id)
+
+    async def leave_chat(self, chat_id):
+        self.salidas.append(chat_id)
+
+    async def enviar_a(self, chat_id, texto):
+        self.enviados.append((chat_id, texto))
+
+
+class TestEconomia(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        ranking.olvidar()
+        #sin misiones del día, para que los premios no cambien las cuentas
+        sin_misiones = mock.patch("bot.economia.misiones_del_dia", return_value=[])
+        sin_misiones.start()
+        self.addCleanup(sin_misiones.stop)
+
+    def e(self, texto, autor="uid-1", nick="Alex", menciones=()):
+        ctx = contexto(db=self.db, autor_id=autor, autor_nick=nick, menciones=list(menciones))
+        respuesta = comandos.responder(texto, ctx)
+        if asyncio.iscoroutine(respuesta):
+            respuesta = asyncio.run(respuesta)
+        return respuesta
+
+    def test_diario_y_racha(self):
+        from bot.economia import esmeraldas_diario
+        self.assertIn("+50 esmeraldas", self.e("!diario"))
+        self.assertEqual(self.e("!diario"), textos.DIARIO_YA)
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 50)
+        #ayer cobró: hoy la racha sube
+        self.assertEqual(self.db.cobrar_diario("123", "uid-2", "S", "2026-11-28", "2026-11-27",
+                                               esmeraldas_diario), (1, 50))
+        self.assertEqual(self.db.cobrar_diario("123", "uid-2", "S", "2026-11-29", "2026-11-28",
+                                               esmeraldas_diario), (2, 55))
+        #y si falla un día, vuelve a empezar
+        self.assertEqual(self.db.cobrar_diario("123", "uid-2", "S", "2026-12-01", "2026-11-30",
+                                               esmeraldas_diario), (1, 50))
+        self.assertEqual(esmeraldas_diario(100), esmeraldas_diario(11))
+
+    def test_minar_y_esperar(self):
+        texto = self.e("!minar")
+        self.assertIn("Alex", texto)
+        cosas = self.db.inventario("123", "uid-1")
+        self.assertTrue(cosas)
+        self.assertTrue(self.e("!minar").startswith("Aún estás descansando"))
+        #otra acción tiene su propia espera
+        self.assertNotIn("descansando", self.e("!pescar"))
+        #lo minado sigue en el inventario después de pescar
+        despues = self.db.inventario("123", "uid-1")
+        for material, cantidad in cosas.items():
+            self.assertGreaterEqual(despues[material], cantidad)
+
+    def test_botin_valido(self):
+        import random as azar_mod
+
+        from bot.economia import ACCIONES, MATERIALES, botin
+        azar = azar_mod.Random(1)
+        for accion in ACCIONES:
+            for _ in range(50):
+                for material, cantidad in botin(accion, azar).items():
+                    self.assertIn(material, MATERIALES)
+                    self.assertGreater(cantidad, 0)
+
+    def test_leer_materiales(self):
+        from bot.economia import leer_material
+        self.assertEqual(leer_material("Diamantes"), "diamante")
+        self.assertEqual(leer_material("carbon"), "carbon")
+        self.assertEqual(leer_material("CARBÓN"), "carbon")
+        self.assertEqual(leer_material("pez globo"), "pez_globo")
+        self.assertEqual(leer_material("tronco de roble"), "roble")
+        self.assertIsNone(leer_material("netherita"))
+
+    def test_vender(self):
+        self.db.guardar_materiales("123", "uid-1", {"diamante": 2, "carbon": 5})
+        self.assertEqual(self.e("!vender diamante 1"),
+                         textos.VENDER_OK.format(cosas="1 Diamante", ganado="25", total="25"))
+        self.assertEqual(self.e("!vender diamante 5"),
+                         textos.VENDER_NO_TIENES.format(material="Diamante", tienes=1))
+        self.assertEqual(self.e("!vender netherita"), textos.VENDER_FORMATO)
+        #sin cantidad, todos los de ese material
+        self.assertIn("5 Carbón", self.e("!vender carbón"))
+        self.assertEqual(self.db.inventario("123", "uid-1"), {"diamante": 1})
+        self.assertIn("1 Diamante", self.e("!vender todo"))
+        self.assertEqual(self.e("!vender todo"), textos.VENDER_NADA)
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 25 + 10 + 25)
+
+    def test_una_venta_imposible_no_cambia_nada(self):
+        self.db.guardar_materiales("123", "uid-1", {"diamante": 1, "carbon": 1})
+        self.assertIsNone(self.db.vender("123", "uid-1", "Alex", {"diamante": (1, 25), "carbon": (9, 2)}))
+        self.assertEqual(self.db.inventario("123", "uid-1"), {"carbon": 1, "diamante": 1})
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 0)
+
+    def test_inventario_y_saldo(self):
+        self.assertIn("Vacío", self.e("!inventario"))
+        self.db.guardar_materiales("123", "uid-1", {"oro": 2})
+        self.e("!diario")
+        texto = self.e("!bolsa")
+        self.assertIn("Oro — 2 (vale 16)", texto)
+        self.assertIn("Esmeraldas: 50", texto)
+        self.assertEqual(self.e("!esmeraldas"), textos.ESMERALDAS_TUYAS.format(cantidad="50"))
+        self.db.registrar_mensaje("123", "uid-2", "Steve")
+        self.assertEqual(self.e("!esmeraldas @Steve", menciones=["uid-2"]),
+                         textos.ESMERALDAS_DE.format(nombre="Steve", cantidad="0"))
+
+    def test_top_esmeraldas(self):
+        self.e("!diario")
+        self.e("!diario", autor="uid-2", nick="Steve")
+        self.db.guardar_materiales("123", "uid-2", {"diamante": 1})
+        self.e("!vender todo", autor="uid-2", nick="Steve")
+        texto = self.e("!top-esmeraldas")
+        self.assertLess(texto.index("Steve"), texto.index("Alex"))
+
+
+class TestEconomiaAvanzada(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve")):
+            self.db.registrar_mensaje("123", uid, nick)
+        sin_misiones = mock.patch("bot.economia.misiones_del_dia", return_value=[])
+        sin_misiones.start()
+        self.addCleanup(sin_misiones.stop)
+
+    def e(self, texto, autor="uid-1", nick="Alex", menciones=()):
+        ctx = contexto(db=self.db, autor_id=autor, autor_nick=nick, menciones=list(menciones),
+                       bot_id="uid-bot")
+        respuesta = comandos.responder(texto, ctx)
+        if asyncio.iscoroutine(respuesta):
+            respuesta = asyncio.run(respuesta)
+        return respuesta
+
+    def test_craftear_palos_con_cualquier_tronco(self):
+        self.assertEqual(self.e("!craftear"), textos.CRAFTEAR_FORMATO)
+        self.assertTrue(self.e("!craftear palos").startswith("Te falta material"))
+        self.db.guardar_materiales("123", "uid-1", {"abeto": 1})
+        self.assertTrue(self.e("!craftear palos").startswith("Crafteado: 4 Palo"))
+        self.assertEqual(self.db.inventario("123", "uid-1"), {"palo": 4})
+        #los palos no se venden
+        self.assertEqual(self.e("!vender palos"), textos.VENDER_SIN_PRECIO.format(material="Palo"))
+        self.assertEqual(self.e("!vender todo"), textos.VENDER_NADA)
+
+    def test_craftear_una_herramienta(self):
+        self.db.guardar_materiales("123", "uid-1", {"hierro": 3, "palo": 2, "carbon": 1})
+        self.assertIn("Pico de hierro", self.e("!craftear pico de hierro"))
+        self.assertEqual(self.db.herramientas("123", "uid-1"), {"pico_hierro"})
+        self.assertEqual(self.db.inventario("123", "uid-1"), {"carbon": 1})
+        self.db.guardar_materiales("123", "uid-1", {"hierro": 3, "palo": 2})
+        self.assertEqual(self.e("!craftear pico de hierro"),
+                         textos.CRAFTEAR_YA_LA_TIENES.format(herramienta="Pico de hierro"))
+        self.assertIn("ya la tienes", self.e("!recetas"))
+        self.assertIn("Pico de hierro", self.e("!inventario"))
+        self.assertIn("con Pico de hierro", self.e("!minar"))
+
+    def test_las_herramientas_mejoran_el_botin(self):
+        import random as azar_mod
+
+        from bot.economia import botin, mejor_herramienta
+        self.assertEqual(mejor_herramienta("minar", {"pico_piedra", "pico_diamante", "cana"}), "pico_diamante")
+        self.assertIsNone(mejor_herramienta("talar", {"pico_piedra"}))
+
+        def diamantes(herramienta):
+            azar = azar_mod.Random(7)
+            return sum(botin("minar", azar, herramienta).get("diamante", 0) for _ in range(3000))
+
+        self.assertGreater(diamantes("pico_diamante"), diamantes(None))
+
+    def test_dar(self):
+        self.e("!diario")
+        self.assertEqual(self.e("!dar"), textos.DAR_FORMATO)
+        self.assertEqual(self.e("!dar @Alex 5", menciones=["uid-1"]), textos.DAR_A_TI_MISMO)
+        respuesta = self.e("!dar @Steve 20", menciones=["uid-2"])
+        self.assertEqual(respuesta.menciones, ["uid-2"])
+        self.assertEqual((self.db.esmeraldas("123", "uid-1"), self.db.esmeraldas("123", "uid-2")), (30, 20))
+        self.assertEqual(self.e("!dar @Steve 999", menciones=["uid-2"]),
+                         textos.DAR_NO_TIENES.format(cosa="esmeraldas"))
+        self.db.guardar_materiales("123", "uid-1", {"pez_globo": 2})
+        self.e("!dar @Steve 2 pez globo", menciones=["uid-2"])
+        self.assertEqual(self.db.inventario("123", "uid-2"), {"pez_globo": 2})
+        self.assertEqual(self.db.inventario("123", "uid-1"), {})
+
+    def test_tienda_titulo_y_mascota(self):
+        self.assertIn("Lobo (lobo)", self.e("!tienda"))
+        self.assertEqual(self.e("!comprar"), textos.COMPRAR_FORMATO)
+        self.assertTrue(self.e("!comprar lobo").startswith("Lobo cuesta"))
+        #le doy esmeraldas directamente para no depender del diario
+        with self.db._con:
+            self.db._con.execute("UPDATE usuarios SET esmeraldas = 1000 WHERE user_id = 'uid-1'")
+        self.assertEqual(self.e("!comprar lobo"), textos.COMPRAR_MASCOTA.format(nombre="Lobo"))
+        self.assertEqual(self.e("!comprar lobo"), textos.COMPRAR_YA.format(nombre="Lobo"))
+        self.assertEqual(self.e("!comprar aprendiz de minero"),
+                         textos.COMPRAR_TITULO.format(nombre="Aprendiz de minero"))
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 1000 - 500 - 150)
+        self.assertIn("lobo", self.e("!mascota"))
+        self.assertIn("Aprendiz de minero", self.e("!titulo"))
+        self.assertEqual(self.e("!titulo leyenda"), textos.NO_LO_TIENES)
+        perfil = self.e("!perfil")
+        self.assertIn("Aprendiz de minero", perfil)
+        self.assertIn("Lobo", perfil)
+        self.assertEqual(self.e("!titulo quitar"), textos.QUITADO)
+        self.assertNotIn("Aprendiz de minero", self.e("!perfil"))
+
+    def test_mercado(self):
+        self.db.guardar_materiales("123", "uid-1", {"diamante": 5})
+        self.assertEqual(self.e("!mercado vender diamante 3"), textos.MERCADO_FORMATO)
+        puesta = self.e("!mercado vender diamante 3 100")
+        self.assertIn("#1", puesta)
+        self.assertEqual(self.db.inventario("123", "uid-1"), {"diamante": 2})
+        self.assertIn("3 Diamante por 100", self.e("!mercado"))
+        self.assertEqual(self.e("!mercado comprar 1"), textos.MERCADO_PROPIA)
+        #Steve no tiene esmeraldas
+        self.assertTrue(self.e("!mercado comprar 1", autor="uid-2", nick="Steve").startswith("3 Diamante cuesta"))
+        with self.db._con:
+            self.db._con.execute("UPDATE usuarios SET esmeraldas = 150 WHERE user_id = 'uid-2'")
+        vendida = self.e("!mercado comprar 1", autor="uid-2", nick="Steve")
+        self.assertEqual(vendida.menciones, ["uid-1"])
+        self.assertEqual(self.db.inventario("123", "uid-2"), {"diamante": 3})
+        self.assertEqual((self.db.esmeraldas("123", "uid-1"), self.db.esmeraldas("123", "uid-2")), (100, 50))
+        self.assertEqual(self.e("!mercado comprar 1", autor="uid-2", nick="Steve"), textos.MERCADO_NO_EXISTE)
+
+    def test_mercado_quitar_y_limite(self):
+        self.db.guardar_materiales("123", "uid-1", {"carbon": 10})
+        for _ in range(3):
+            self.e("!mercado vender carbon 1 5")
+        self.assertEqual(self.e("!mercado vender carbon 1 5"), textos.MERCADO_LIMITE.format(maximo=3))
+        self.assertEqual(self.e("!mercado quitar 1", autor="uid-2", nick="Steve"), textos.MERCADO_NO_ES_TUYA)
+        self.assertEqual(self.e("!mercado quitar 1"), textos.MERCADO_QUITADA.format(cosa="1 Carbón"))
+        self.assertEqual(self.db.inventario("123", "uid-1"), {"carbon": 8})
+
+
+class TestMisiones(unittest.TestCase):
+    def test_siempre_las_mismas_el_mismo_dia(self):
+        from bot.economia import MISIONES_AL_DIA, misiones_del_dia
+        hoy = misiones_del_dia("uid-1", "2026-11-29")
+        self.assertEqual(hoy, misiones_del_dia("uid-1", "2026-11-29"))
+        self.assertEqual(len(hoy), MISIONES_AL_DIA)
+
+    def test_completar_una_mision_da_el_premio(self):
+        db = nueva_db()
+        mision = [("minar", "Mina {meta} veces", 2, 40)]
+        with mock.patch("bot.economia.misiones_del_dia", return_value=mision):
+            def minar():
+                db.poner_espera("123", "uid-1", "minar", 0)
+                return responder("!minar", db=db, autor_id="uid-1")
+
+            self.assertNotIn("Misión cumplida", minar())
+            self.assertIn("Misión cumplida", minar())
+            #ya cobrada: no se paga dos veces
+            self.assertNotIn("Misión cumplida", minar())
+            self.assertEqual(db.esmeraldas("123", "uid-1"), 40)
+            self.assertIn("hecha", responder("!misiones", db=db, autor_id="uid-1"))
+
+
+class TestServicios(unittest.TestCase):
+    def test_leer_direccion(self):
+        from bot.externo import leer_direccion
+        self.assertEqual(leer_direccion("MC.Ejemplo.com"), "mc.ejemplo.com")
+        self.assertEqual(leer_direccion("https://mc.ejemplo.com/"), "mc.ejemplo.com")
+        self.assertEqual(leer_direccion("mc.ejemplo.com:25566"), "mc.ejemplo.com:25566")
+        self.assertEqual(leer_direccion("123.45.67.89"), "123.45.67.89")
+        for mala in ["localhost", "mc.ejemplo.com:99999", "mc ejemplo.com", "a/b.com", "-a.com",
+                     "x" * 120 + ".com", "mc.ejemplo.com:abc"]:
+            self.assertIsNone(leer_direccion(mala), mala)
+
+    def test_leer_estado(self):
+        from bot.externo import leer_estado
+        apagado = leer_estado("a.com", {"online": False})
+        self.assertFalse(apagado.encendido)
+        encendido = leer_estado("a.com", {"online": True, "players": {"online": 5, "max": 20},
+                                          "version": "1.21", "motd": {"clean": [" Hola ", "", "mundo"]}})
+        self.assertEqual((encendido.jugadores, encendido.maximo, encendido.motd), (5, 20, "Hola mundo"))
+
+    def server(self, texto, estado=None, falla=False):
+        from bot.externo import EstadoServidor
+
+        async def falso(direccion):
+            if falla:
+                raise TimeoutError
+            return estado or EstadoServidor(direccion, True, 1234, 5000, "1.21", "Bienvenidos")
+
+        with mock.patch("bot.externo.estado_servidor", falso):
+            return asyncio.run(comandos.responder(texto, contexto()))
+
+    def test_server(self):
+        from bot.externo import EstadoServidor
+        self.assertEqual(self.server("!server"), textos.SERVER_FORMATO)
+        self.assertEqual(self.server("!server nada"), textos.SERVER_FORMATO)
+        texto = self.server("!server mc.ejemplo.com")
+        self.assertIn("mc.ejemplo.com", texto)
+        self.assertIn("1.234 de 5.000", texto)
+        self.assertIn("Bienvenidos", texto)
+        self.assertEqual(self.server("!server mc.ejemplo.com", EstadoServidor("mc.ejemplo.com", False)),
+                         textos.SERVER_APAGADO.format(direccion="mc.ejemplo.com"))
+        self.assertEqual(self.server("!server mc.ejemplo.com", falla=True), textos.SERVER_ERROR)
+
+    def test_novedades_solo_staff(self):
+        db = nueva_db()
+        self.assertEqual(responder("!novedades aquí", db=db, chat_id="c"), textos.SOLO_STAFF)
+        self.assertEqual(responder("!novedades aquí", db=db, chat_id="c", es_staff=True), textos.NOVEDADES_OK)
+        self.assertEqual(db.ajuste("novedades_chat:123"), "c")
+        self.assertEqual(responder("!novedades", db=db, chat_id="c", es_staff=True), textos.NOVEDADES_AQUI)
+        self.assertEqual(responder("!novedades no", db=db, chat_id="c", es_staff=True),
+                         textos.NOVEDADES_QUITADAS)
+        self.assertIsNone(db.ajuste("novedades_chat:123"))
+
+
+class TestUneteYSalir(unittest.TestCase):
+    def setUp(self):
+        self.falso = ClienteChatsFalso()
+
+    def u(self, texto, autor="uid-1", staff=False):
+        ctx = contexto(autor_id=autor, autor_nick="Alex", chat_id="c", es_staff=staff,
+                       cliente=self.falso, sub_client=self.falso, enviar_a=self.falso.enviar_a)
+        return asyncio.run(comandos.responder(texto, ctx))
+
+    def test_entra_en_un_chat_publico_y_saluda(self):
+        self.assertEqual(self.u("!unete https://altamino/chat-publico"),
+                         textos.UNETE_OK.format(titulo="Construcciones"))
+        self.assertEqual(self.falso.entradas, ["chat-pub"])
+        chat, saludo = self.falso.enviados[0]
+        self.assertEqual(chat, "chat-pub")
+        self.assertIn("Alex", saludo)
+
+    def test_lo_que_no_vale(self):
+        self.assertEqual(self.u("!unete"), textos.UNETE_FORMATO)
+        self.assertEqual(self.u("!unete https://altamino/nada"), textos.UNETE_NO_ES_CHAT)
+        self.assertEqual(self.u("!unete https://altamino/blog"), textos.UNETE_NO_ES_CHAT)
+        self.assertEqual(self.u("!unete https://altamino/otra"), textos.UNETE_OTRA_COMUNIDAD)
+        self.assertEqual(self.u("!unete https://altamino/chat-privado"), textos.UNETE_NO_PUBLICO)
+        self.falso.mis_chats.append("chat-pub")
+        self.assertEqual(self.u("!unete https://altamino/chat-publico"), textos.UNETE_YA_ESTOY)
+        self.assertEqual(self.falso.entradas, [])
+
+    def test_como_mucho_veinte_chats(self):
+        self.falso.mis_chats = [f"x{i}" for i in range(20)]
+        self.assertEqual(self.u("!unete https://altamino/chat-publico"),
+                         textos.UNETE_LLENO.format(maximo=20))
+        self.assertEqual(self.falso.entradas, [])
+
+    def test_salir(self):
+        self.assertEqual(self.u("!salir"), textos.SALIR_NO)
+        self.assertEqual(self.falso.salidas, [])
+        #el anfitrión del chat sí puede
+        self.assertIsNone(self.u("!salir", autor="uid-anfitrion"))
+        #y el staff también
+        self.assertIsNone(self.u("!salir", staff=True))
+        self.assertEqual(self.falso.salidas, ["c", "c"])
+        self.assertEqual(self.falso.enviados[0], ("c", textos.DESPEDIDA_SALIR))
+
+
+class TestMatrimonio(unittest.TestCase):
+    def setUp(self):
+        from bot.matrimonio import GestorPropuestas
+        self.ahora = [1000.0]
+        self.propuestas = GestorPropuestas(reloj=lambda: self.ahora[0])
+        self.db = nueva_db()
+        for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve"), ("uid-3", "Zombi")):
+            self.db.registrar_mensaje("123", uid, nick)
+
+    def m(self, texto, autor="uid-1", nick="Alex", menciones=()):
+        ctx = contexto(db=self.db, autor_id=autor, autor_nick=nick, bot_id="uid-bot",
+                       menciones=list(menciones), propuestas=self.propuestas)
+        respuesta = comandos.responder(texto, ctx)
+        if asyncio.iscoroutine(respuesta):
+            respuesta = asyncio.run(respuesta)
+        return respuesta
+
+    def test_proponer_y_aceptar(self):
+        propuesta = self.m("!casarse @Steve", menciones=["uid-2"])
+        self.assertEqual(propuesta.menciones, ["uid-2"])
+        self.assertIn("@Steve", propuesta.texto)
+        boda = self.m("!aceptar", autor="uid-2", nick="Steve")
+        self.assertEqual(boda.menciones, ["uid-1"])
+        self.assertEqual(self.db.pareja("123", "uid-1").pareja_id, "uid-2")
+        self.assertEqual(self.db.pareja("123", "uid-2").pareja_nick, "Alex")
+        #ya no queda nada que aceptar
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.SIN_PROPUESTA)
+
+    def test_rechazar_y_caducar(self):
+        self.m("!casarse @Steve", menciones=["uid-2"])
+        self.assertEqual(self.m("!rechazar", autor="uid-2", nick="Steve").menciones, ["uid-1"])
+        self.assertIsNone(self.db.pareja("123", "uid-1"))
+        self.m("!casarse @Steve", menciones=["uid-2"])
+        self.ahora[0] += 301
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.SIN_PROPUESTA)
+
+    def test_casos_que_no_valen(self):
+        self.assertEqual(self.m("!casarse"), textos.CASARSE_FORMATO)
+        self.assertEqual(self.m("!casarse @Alex", menciones=["uid-1"]), textos.CASARSE_MISMO)
+        self.assertEqual(self.m("!casarse @Bigotes", menciones=["uid-bot"]), textos.CASARSE_BIGOTES)
+        self.db.casar("123", "uid-2", "Steve", "uid-3", "Zombi")
+        self.assertEqual(self.m("!casarse @Steve", menciones=["uid-2"]),
+                         textos.CASARSE_OTRO_CASADO.format(nombre="Steve"))
+        self.assertEqual(self.m("!casarse @Alex", autor="uid-2", nick="Steve", menciones=["uid-1"]),
+                         textos.CASARSE_YA_CASADO)
+
+    def test_si_se_casa_con_otro_antes_de_aceptar(self):
+        self.m("!casarse @Steve", menciones=["uid-2"])
+        self.db.casar("123", "uid-1", "Alex", "uid-3", "Zombi")
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.CASARSE_LLEGO_TARDE)
+        self.assertEqual(self.db.pareja("123", "uid-2"), None)
+
+    def test_una_propuesta_nueva_sustituye_a_la_anterior(self):
+        self.m("!casarse @Steve", menciones=["uid-2"])
+        self.m("!casarse @Zombi", menciones=["uid-3"])
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.SIN_PROPUESTA)
+        self.assertIsInstance(self.m("!aceptar", autor="uid-3", nick="Zombi"), comandos.Respuesta)
+
+    def test_divorcio(self):
+        self.assertEqual(self.m("!divorcio"), textos.DIVORCIO_NO)
+        self.db.casar("123", "uid-1", "Alex", "uid-2", "Steve")
+        self.assertEqual(self.m("!divorcio", autor="uid-2", nick="Steve"),
+                         textos.DIVORCIO_OK.format(pareja="Alex"))
+        self.assertIsNone(self.db.pareja("123", "uid-1"))
+        self.assertIsNone(self.db.pareja("123", "uid-2"))
+
+    def test_sale_en_el_perfil(self):
+        self.db.casar("123", "uid-1", "Alex", "uid-2", "Steve")
+        texto = self.m("!perfil")
+        self.assertIn("Steve desde el", texto)
+
+
+class TestJuegosRapidos(unittest.TestCase):
+    def j(self, texto, menciones=(), **datos):
+        ctx = contexto(autor_id="uid-1", autor_nick="Alex", bot_id="uid-bot",
+                       menciones=list(menciones), **datos)
+        respuesta = comandos.responder(texto, ctx)
+        if asyncio.iscoroutine(respuesta):
+            respuesta = asyncio.run(respuesta)
+        return respuesta
+
+    def test_8ball(self):
+        from bot.juegos import RESPUESTAS_8BALL
+        self.assertEqual(self.j("!8ball"), textos.BOLA_FORMATO)
+        texto = self.j("!8ball ¿lloverá?")
+        self.assertIn("¿lloverá?", texto)
+        self.assertTrue(any(r in texto for r in RESPUESTAS_8BALL))
+
+    def test_ruleta(self):
+        from bot.juegos import PREMIOS_RULETA
+        texto = self.j("!ruleta")
+        self.assertIn("Alex", texto)
+        self.assertTrue(any(p in texto for p, _ in PREMIOS_RULETA))
+
+    def test_la_compatibilidad_no_cambia(self):
+        from bot.juegos import compatibilidad
+        valores = {compatibilidad("a", "b") for _ in range(5)} | {compatibilidad("b", "a")}
+        self.assertEqual(len(valores), 1)
+        for i in range(50):
+            self.assertTrue(0 <= compatibilidad(f"u{i}", "x") <= 100)
+
+    def test_nombre_de_pareja(self):
+        from bot.juegos import nombre_pareja
+        self.assertEqual(nombre_pareja("Alex", "Steve"), "Aleve")
+        self.assertEqual(nombre_pareja("A", "B"), "AB")
+
+    def test_ship_en_texto(self):
+        from bot.juegos import compatibilidad
+        self.assertEqual(self.j("!ship"), textos.SHIP_FORMATO)
+        self.assertEqual(self.j("!ship @a @a", ["uid-2", "uid-2"]), textos.SHIP_MISMO)
+        texto = self.j("!ship @Steve", ["uid-2"])
+        self.assertIn(f"{compatibilidad('uid-1', 'uid-2')}%", texto)
+        self.assertIn("ᴀʟᴇx", texto)
+        #con Bigotes siempre sale 100
+        self.assertIn("100%", self.j("!ship @Bigotes", ["uid-bot"]))
+
+    def test_ship_como_tarjeta(self):
+        async def sin_fotos(enlaces):
+            return [None] * len(enlaces)
+
+        with mock.patch("bot.comandos.descargar_varias", sin_fotos):
+            respuesta = self.j("!ship @a @b", ["uid-2", "uid-3"], tarjetas=True)
+        self.assertIsInstance(respuesta, comandos.Respuesta)
+        self.assertTrue(respuesta.imagen.startswith(b"\xff\xd8"))
+        self.assertIn("%", respuesta.respaldo)
+
+
 class TestGracias(unittest.TestCase):
     def setUp(self):
         self.db = nueva_db()

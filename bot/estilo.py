@@ -94,6 +94,17 @@ def seccion_menu(titulo: str, filas: list[tuple[str, str]]) -> str:
     return "\n".join([titulo_seccion(titulo), PUNTOS, *(fila_menu(c, d) for c, d in filas)])
 
 
+#AltAmino solo dibuja una mención como etiqueta si el nombre va entre estas marcas invisibles,
+#igual que hace la app al etiquetar (si no, sale "@nombre" como texto normal y no avisa)
+INICIO_MENCION = "\u200e\u200f"
+FIN_MENCION = " \u200c\u202c\u202d"
+
+
+def mencion(nombre: str) -> str:
+    """"Steve" -> la mención de Steve, para enviarla junto con su ID en mentionUserIds."""
+    return f"{INICIO_MENCION}@{nombre}{FIN_MENCION}"
+
+
 def limpiar_nick(nick: str | None, largo: int = 30) -> str:
     """Un nick en una sola línea y sin pasarse de largo.
 

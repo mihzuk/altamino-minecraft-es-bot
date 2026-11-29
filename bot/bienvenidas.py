@@ -5,9 +5,8 @@ mira la lista de miembros recientes (viene ordenada del más nuevo al más antig
 compara con los que ya se habían visto, guardados en la base de datos.
 """
 
-from datetime import UTC, datetime
-
 from bot.db import BaseDeDatos
+from bot.tiempo import leer_fecha_iso
 
 #cuántos miembros recientes se miran cada vez
 CANTIDAD = 25
@@ -20,16 +19,8 @@ ANTIGUEDAD_MAXIMA = 2 * 86400
 
 def _entro_hace(perfil: dict, ahora: float) -> float | None:
     """Segundos desde que entró en la comunidad (createdTime), o None si no se sabe."""
-    creado = perfil.get("createdTime")
-    if not creado:
-        return None
-    try:
-        fecha = datetime.fromisoformat(str(creado).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if fecha.tzinfo is None:
-        fecha = fecha.replace(tzinfo=UTC)
-    return ahora - fecha.timestamp()
+    creado = leer_fecha_iso(perfil.get("createdTime"))
+    return None if creado is None else ahora - creado
 
 
 def a_quien_saludar(db: BaseDeDatos, com_id, perfiles: list[dict], bot_id: str | None,

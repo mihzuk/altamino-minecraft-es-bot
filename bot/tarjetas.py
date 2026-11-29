@@ -579,3 +579,88 @@ def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes |
 
     _firma(lienzo, logo, 32)
     return _a_jpeg(lienzo)
+
+
+# ---------- tarjeta de !ship ----------
+
+#un corazón de 12 x 11, dibujado aquí (lleno, o gris si la pareja no tiene futuro)
+_CORAZON = [
+    "..kkk..kkk..",
+    ".kRRRkkRRRk.",
+    "kRLLRRRRRRDk",
+    "kRLRRRRRRRDk",
+    "kRRRRRRRRRDk",
+    ".kRRRRRRRDk.",
+    "..kRRRRRDk..",
+    "...kRRRDk...",
+    "....kRDk....",
+    ".....kk.....",
+    "............",
+]
+CORAZON = (_CORAZON, _paleta(k=(60, 8, 12), R=(222, 38, 48), L=(255, 168, 168), D=(150, 18, 28)))
+CORAZON_GRIS = (_CORAZON, _paleta(k=(40, 40, 40), R=(120, 120, 120), L=(190, 190, 190), D=(80, 80, 80)))
+#por debajo de este porcentaje el corazón sale gris
+CORAZON_ROTO = 30
+
+
+@dataclass
+class DatosShip:
+    nombre_a: str
+    nombre_b: str
+    porcentaje: int
+    #el nombre de la pareja (los dos nicks mezclados) y la frase según el porcentaje
+    pareja: str
+    frase: str
+    foto_a: bytes | None = None
+    foto_b: bytes | None = None
+
+
+def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
+    ancho, alto, margen = 1000, 600, 48
+    altura_suelo = 330
+    lienzo = Image.new("RGB", (ancho, alto))
+    _cielo(lienzo, altura_suelo, nubes=((380, 30, 120), (560, 60, 160)))
+    _suelo(lienzo, altura_suelo)
+    dibujo = ImageDraw.Draw(lienzo)
+
+    #las dos fotos, "de pie" sobre la hierba, una a cada lado
+    tam_foto = 200
+    y_foto = altura_suelo - tam_foto - 14
+    nombres = (nombre_dibujable(datos.nombre_a), nombre_dibujable(datos.nombre_b))
+    for x, foto, nombre in ((margen + 8, datos.foto_a, nombres[0]),
+                            (ancho - margen - 8 - tam_foto, datos.foto_b, nombres[1])):
+        _foto_en_casilla(lienzo, _foto(foto, nombre, tam_foto), x, y_foto, 6)
+
+    #en medio, el corazón y el porcentaje
+    centro = ancho // 2
+    corazon = CORAZON if datos.porcentaje >= CORAZON_ROTO else CORAZON_GRIS
+    pixel = 11
+    _icono(lienzo, corazon, centro - 6 * pixel, 46, pixel)
+    _texto_con_sombra(dibujo, (centro, 236), f"{datos.porcentaje}%", _redonda(900, 72), anchor="ms")
+    espacio_medio = ancho - 2 * (margen + 8 + tam_foto) - 40
+    fuente_pareja = _pixel(700, 34)
+    _texto_con_sombra(dibujo, (centro, 290), _recortar(dibujo, datos.pareja, fuente_pareja, espacio_medio),
+                      fuente_pareja, desplazamiento=3, anchor="ms")
+
+    #abajo, en la tierra: los nombres, la barra de experiencia y la frase
+    caja = (margen, altura_suelo + 40, ancho - margen, altura_suelo + 196)
+    _panel(dibujo, caja)
+    fuente_nombre = _redonda(900, 30)
+    mitad = (caja[2] - caja[0]) / 2 - 40
+    dibujo.text((caja[0] + 28, caja[1] + 44), _recortar(dibujo, nombres[0], fuente_nombre, mitad),
+                font=fuente_nombre, fill=TEXTO_OSCURO, anchor="ls")
+    dibujo.text((caja[2] - 28, caja[1] + 44), _recortar(dibujo, nombres[1], fuente_nombre, mitad),
+                font=fuente_nombre, fill=TEXTO_OSCURO, anchor="rs")
+    #la barra, como la de experiencia del juego
+    barra = (caja[0] + 28, caja[1] + 62, caja[2] - 28, caja[1] + 86)
+    _panel(dibujo, barra, CASILLA, 3)
+    lleno = barra[0] + 3 + round((barra[2] - barra[0] - 6) * datos.porcentaje / 100)
+    if lleno > barra[0] + 3:
+        dibujo.rectangle((barra[0] + 3, barra[1] + 3, lleno, barra[3] - 3), fill=VERDE_XP)
+    fuente_frase = _redonda(800, 26)
+    dibujo.text(((caja[0] + caja[2]) / 2, caja[1] + 128),
+                _recortar(dibujo, datos.frase, fuente_frase, caja[2] - caja[0] - 56),
+                font=fuente_frase, fill=TEXTO_GRIS, anchor="ms")
+
+    _firma(lienzo, logo, 34)
+    return _a_jpeg(lienzo)

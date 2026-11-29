@@ -5,12 +5,13 @@ import base64
 import inspect
 import logging
 import time
+from collections import deque
 from datetime import datetime
 
 from altamino.objects.args import wsEvent
 
 from bot import bienvenidas as bienvenidas_mod
-from bot import comandos, cumpleanos, estilo, fotos, textos
+from bot import comandos, cumpleanos, estilo, externo, fotos, textos
 from bot import encuestas as encuestas_mod
 from bot import sorteos as sorteos_mod
 from bot import trivia as trivia_mod
@@ -18,6 +19,8 @@ from bot.antispam import Limitador
 from bot.borrados import RegistroBorrados
 from bot.config import Config
 from bot.db import BaseDeDatos
+from bot.matrimonio import GestorPropuestas
+from bot.tiempo import leer_fecha_iso
 
 log = logging.getLogger("bot")
 
@@ -38,6 +41,8 @@ INTERVALO_VIGILANCIA = 15
 INTERVALO_MIEMBROS = 300
 #a partir de qué hora (la del ordenador del bot) se felicitan los cumpleaños
 HORA_CUMPLEANOS = 10
+#cada cuántos segundos se mira si ha salido una versión nueva de Minecraft
+INTERVALO_VERSIONES = 1800
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -46,6 +51,12 @@ EVENTOS_BORRADO = {
     wsEvent.on_chat_removed_message: True,
     wsEvent.on_text_message_removed_by_admin: True,
 }
+
+#cuántos IDs de mensaje se recuerdan para no responder dos veces al mismo
+MENSAJES_RECORDADOS = 5000
+#un mensaje escrito más de estos segundos antes de encender el bot se ignora (por si AltAmino
+#manda mensajes viejos al conectarse)
+MARGEN_ARRANQUE = 30
 
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
@@ -64,11 +75,13 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
     """Registra los manejadores de eventos en el cliente."""
     limite_comandos = Limitador(config.espera_comandos)
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
+    limite_despedidas = Limitador(ESPERA_BIENVENIDA)
     limite_consultas = Limitador(ESPERA_CONSULTA_NIVEL)
     estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
     registro_borrados = RegistroBorrados()
     trivia = trivia_mod.GestorTrivia()
     encuestas = encuestas_mod.GestorEncuestas()
+    propuestas = GestorPropuestas()
 
     async def revisar_sorteos() -> None:
         """Sortea los que ya han terminado y anuncia a los ganadores en su chat."""
@@ -119,6 +132,33 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             except Exception as error:
                 log.error("No pude felicitar el cumpleaños de %s: %s", cumple.user_id, error)
 
+    ultima_revision_versiones = [0.0]
+
+    async def revisar_versiones() -> None:
+        """Avisa en los chats elegidos con !novedades cuando sale una versión de Minecraft."""
+        chats = db.ajustes_que_empiezan(comandos.CLAVE_NOVEDADES)
+        ahora = time.time()
+        if not chats or ahora - ultima_revision_versiones[0] < INTERVALO_VERSIONES:
+            return
+        ultima_revision_versiones[0] = ahora
+        estable, snapshot = await externo.ultimas_versiones()
+        avisos = []
+        for tipo, version in (("estable", estable), ("snapshot", snapshot)):
+            if not version:
+                continue
+            anterior = db.ajuste(f"mc_{tipo}")
+            db.guardar_ajuste(f"mc_{tipo}", version)
+            #la primera vez solo se apunta: no se avisa de lo que ya había
+            if anterior is not None and anterior != version:
+                avisos.append(textos.version_nueva(tipo, version))
+        for aviso in avisos:
+            for clave, chat_id in chats.items():
+                com_id = clave.removeprefix(comandos.CLAVE_NOVEDADES)
+                try:
+                    await enviar(client.get_community_client(int(com_id)), chat_id, aviso)
+                except Exception as error:
+                    log.error("No pude avisar de la versión nueva en %s: %s", chat_id, error)
+
     #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
     #por última vez su lista de miembros
     comunidades: set[str] = {str(config.comunidad_id)} if config.comunidad_id else set()
@@ -151,7 +191,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
-                            revisar_bienvenidas):
+                            revisar_bienvenidas, revisar_versiones):
                 try:
                     await revisar()
                 except Exception as error:
@@ -238,6 +278,22 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             await enviar(event.sub_client, event.message.chatId,
                          textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel))
 
+    #los últimos mensajes vistos: si AltAmino manda uno otra vez (por ejemplo al reconectarse
+    #tras un error), no se responde dos veces
+    ultimos_ids: deque[str] = deque(maxlen=MENSAJES_RECORDADOS)
+    ids_vistos: set[str] = set()
+
+    def repetido(message_id: str | None) -> bool:
+        if not message_id:
+            return False
+        if message_id in ids_vistos:
+            return True
+        if len(ultimos_ids) == ultimos_ids.maxlen:
+            ids_vistos.discard(ultimos_ids[0])
+        ultimos_ids.append(message_id)
+        ids_vistos.add(message_id)
+        return False
+
     def debe_ignorar(event) -> bool:
         #ignoro mis propios mensajes (para no responderme en bucle), los de otras comunidades
         #y los eventos que no tienen comunidad
@@ -245,7 +301,26 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             return True
         if config.comunidad_id and str(event.comId) != str(config.comunidad_id):
             return True
-        return event.sub_client is None
+        if event.sub_client is None:
+            return True
+        #los escritos antes de encender el bot
+        escrito = leer_fecha_iso(event.message.createdTime)
+        if escrito is not None and escrito < estado["encendido_desde"] - MARGEN_ARRANQUE:
+            return True
+        return repetido(event.message.messageId)
+
+    def menciones_de(msg) -> list[str]:
+        """A quién se refiere el mensaje: los mencionados o, si no menciona a nadie, el autor del
+        mensaje al que responde (así !perfil o !abrazar valen respondiendo a alguien)."""
+        menciones = list(msg.mentionUserIds or [])
+        if menciones:
+            return menciones
+        respondido = msg.replyMessage if isinstance(msg.replyMessage, dict) else {}
+        autor = (respondido.get("author") or {}).get("uid") or respondido.get("uid")
+        #si responde a un mensaje de Bigotes o a uno suyo, no cuenta
+        if autor and autor not in (client.userId, msg.author.userId):
+            return [autor]
+        return []
 
     @client.event(wsEvent.on_text_message)
     async def al_recibir_mensaje(event):
@@ -309,7 +384,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             com_id=str(event.comId),
             db=db,
             es_staff=staff,
-            menciones=list(msg.mentionUserIds or []),
+            menciones=menciones_de(msg),
             bot_id=client.userId,
             encendido_desde=estado["encendido_desde"],
             comandos_respondidos=estado["comandos_respondidos"],
@@ -319,9 +394,13 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             encuestas=encuestas,
             sub_client=event.sub_client,
             tarjetas=config.tarjetas,
+            propuestas=propuestas,
+            cliente=client,
         )
-        #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil y !top)
-        if config.tarjetas and (separado[0] == "perfil" or separado[0].startswith("top")):
+        #para los comandos que escriben en otro chat (como !unete, que saluda al entrar)
+        ctx.enviar_a = lambda chat_id, texto: enviar(event.sub_client, chat_id, texto)
+        #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil, !top y !ship)
+        if config.tarjetas and (separado[0] in ("perfil", "ship") or separado[0].startswith("top")):
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
@@ -396,6 +475,15 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             return
         nombre = textos.nombre(event.message.author.nickname)
         await enviar(event.sub_client, event.message.chatId, textos.BIENVENIDA.format(nombre=nombre))
+
+    @client.event(wsEvent.on_group_member_leave)
+    async def al_salir_alguien(event):
+        if not config.despedida or debe_ignorar(event):
+            return
+        if not limite_despedidas.permitir(event.message.chatId, event.message.author.userId):
+            return
+        nombre = textos.nombre(event.message.author.nickname)
+        await enviar(event.sub_client, event.message.chatId, textos.DESPEDIDA.format(nombre=nombre))
 
     @client.error_handler()
     async def al_fallar(error, event):

@@ -5,8 +5,9 @@ Necesitan altamino instalado (pip install -r requirements.txt).
 
 import asyncio
 import base64
+import itertools
 import unittest
-from datetime import UTC
+from datetime import UTC, datetime
 from unittest import mock
 
 from altamino.utils import exceptions
@@ -85,8 +86,13 @@ class SubClientFalso:
                               "menciones": mentionUserIds})
 
 
+#cada mensaje de prueba lleva su propio ID, porque el bot ignora los repetidos
+_IDS = itertools.count(1)
+
+
 def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
-           rol=None, menciones=(), nivel=None, message_id="msg-1"):
+           rol=None, menciones=(), nivel=None, message_id=None):
+    message_id = message_id or f"msg-auto-{next(_IDS)}"
     autor_datos = {"uid": autor, "nickname": nick}
     if nivel is not None:
         autor_datos["level"] = nivel
@@ -104,10 +110,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         ranking.olvidar()
 
     def preparar(self, comunidad_id="", espera=3.0, staff_ids=frozenset(), formato=True,
-                 tarjetas=False):
+                 tarjetas=False, despedida=False):
         config = Config(email="", password="", device_id="0" * 82, comunidad_id=comunidad_id,
                         espera_comandos=espera, staff_ids=staff_ids, formato=formato,
-                        tarjetas=tarjetas)
+                        tarjetas=tarjetas, despedida=despedida)
         self.db = BaseDeDatos()
         self.addCleanup(self.db.cerrar)
         client = crear_cliente(config, self.db)
@@ -118,7 +124,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
 
     async def test_responde_comando_citando_el_mensaje(self):
         client, sub = self.preparar()
-        await client.call(evento("!ayuda"))
+        await client.call(evento("!ayuda", message_id="msg-1"))
         self.assertEqual(len(sub.enviados), 1)
         self.assertEqual(sub.enviados[0]["mensaje"], textos.AYUDA)
         self.assertEqual(sub.enviados[0]["replyId"], "msg-1")
@@ -364,12 +370,79 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         self.assertEqual(sub.enviados, [])
 
+    async def test_no_responde_dos_veces_al_mismo_mensaje(self):
+        client, sub = self.preparar()
+        await client.call(evento("!dado", message_id="repetido"))
+        await client.call(evento("!reglas", message_id="repetido"))
+        self.assertEqual(len(sub.enviados), 1)
+
+    async def test_ignora_mensajes_de_antes_de_encender(self):
+        client, sub = self.preparar()
+        viejo = evento("!reglas")
+        viejo["o"]["chatMessage"]["createdTime"] = "2020-01-01T10:00:00Z"
+        await client.call(viejo)
+        self.assertEqual(sub.enviados, [])
+        nuevo = evento("!reglas")
+        nuevo["o"]["chatMessage"]["createdTime"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        await client.call(nuevo)
+        self.assertEqual(len(sub.enviados), 1)
+
+    async def test_responder_a_un_mensaje_cuenta_como_mencion(self):
+        client, sub = self.preparar(espera=0)
+
+        def respondiendo(texto, a_quien):
+            datos = evento(texto)
+            datos["o"]["chatMessage"]["extensions"] = {
+                "replyMessage": {"messageId": "m-0", "author": {"uid": a_quien}}}
+            return datos
+
+        await client.call(respondiendo("!abrazar", "uid-alex"))
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
+        #responder a un mensaje de Bigotes no cuenta: pide que menciones a alguien
+        await client.call(respondiendo("!bola", UID_BOT))
+        self.assertEqual(sub.enviados[-1]["mensaje"], textos.ROLEPLAY_FORMATO.format(comando="bola"))
+
+    async def test_aviso_de_version_nueva(self):
+        versiones = [("26.3", "26.4-pre-2")]
+
+        async def falso():
+            return versiones[0]
+
+        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01), \
+             mock.patch("bot.eventos.INTERVALO_VERSIONES", 0), \
+             mock.patch("bot.externo.ultimas_versiones", falso):
+            client, sub = self.preparar()
+            self.db.guardar_ajuste("novedades_chat:123", "chat-avisos")
+            #la primera vuelta solo apunta las versiones que ya hay
+            await asyncio.sleep(0.05)
+            self.assertEqual(sub.enviados, [])
+            versiones[0] = ("26.3", "26.4-pre-3")
+            await asyncio.sleep(0.05)
+        avisos = [e for e in sub.enviados if "26.4-pre-3" in e["mensaje"]]
+        self.assertEqual(len(avisos), 1)
+        self.assertEqual(avisos[0]["chatId"], "chat-avisos")
+
+    async def test_despedida_solo_si_esta_activada(self):
+        client, sub = self.preparar()
+        await client.call(evento(tipo=102, autor="uid-alex", nick="Alex"))
+        self.assertEqual(sub.enviados, [])
+        client, sub = self.preparar(despedida=True)
+        await client.call(evento(tipo=102, autor="uid-alex", nick="Alex"))
+        self.assertEqual(sub.enviados[-1]["mensaje"], textos.DESPEDIDA.format(nombre="Alex"))
+
+    async def test_boda_entre_dos_mensajes(self):
+        client, sub = self.preparar()
+        await client.call(evento("!casarse @Alex", menciones=["uid-alex"], message_id="m-1"))
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
+        await client.call(evento("!aceptar", autor="uid-alex", nick="Alex", message_id="m-2"))
+        self.assertEqual(self.db.pareja("123", "uid-alex").pareja_id, "uid-usuario")
+
     async def test_perfil_como_tarjeta(self):
         client, sub = self.preparar(tarjetas=True)
         sub.perfiles["uid-usuario"] = {"level": 3, "reputation": 12, "icon": "https://ejemplo/foto.png"}
         sub.perfiles[UID_BOT] = {"icon": "https://ejemplo/bigotes.png"}
         with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
-            await client.call(evento("!perfil"))
+            await client.call(evento("!perfil", message_id="msg-1"))
         self.assertEqual(sub.enviados, [])
         mensaje = sub.imagenes[0]
         self.assertTrue(mensaje["ruta"].endswith("/s/chat/thread/chat-1/message"))

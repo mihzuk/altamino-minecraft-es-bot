@@ -15,6 +15,7 @@ from bot.estilo import (
     fila_menu,
     limpiar_nick,
     lista,
+    mencion,
     seccion,
     seccion_menu,
 )
@@ -35,18 +36,61 @@ SECCIONES_AYUDA = {
         (f"{P}cumple", "15/03: te felicito ese día"),
         (f"{P}cumples", "los de esta semana"),
         (f"{P}gracias", "@alguien: dale las gracias"),
+        (f"{P}unete", "enlace: llévame a otro chat"),
         (f"{P}top-gracias", "los más agradecidos"),
         (f"{P}top-rep", "los de más reputación"),
         (f"{P}top-actividad", "los más activos de la semana"),
         (f"{P}top-check", "los de más días de check-in"),
         (f"{P}top-quiz", "los mejores en los quizzes"),
     ]),
-    "juegos": ("Juegos", "trivia, dado y más", [
+    "juegos": ("Juegos", "trivia, ship, ruleta y más", [
         (f"{P}trivia", "una pregunta de Minecraft"),
         (f"{P}top-trivia", "los que más aciertan"),
+        (f"{P}ship", "@a @b: ¿hacen buena pareja?"),
+        (f"{P}8ball", "pregúntale a mi bola mágica"),
+        (f"{P}ruleta", "a ver qué te toca"),
+        (f"{P}server", "dirección: ¿está encendido?"),
         (f"{P}dado", "tiro un dado con la patita"),
         (f"{P}consejo", "un consejo de minero"),
         (f"{P}creeper", "...ssssss"),
+    ]),
+    "roleplay": ("Roleplay", "abrazos, regalos y más", [
+        (f"{P}abrazar", "@alguien: un abrazo"),
+        (f"{P}acariciar", "@alguien: como a un lobo"),
+        (f"{P}chocar", "@alguien: chocad esos cinco"),
+        (f"{P}saludar", "@alguien: hola desde una torre"),
+        (f"{P}regalar", "@alguien: un diamante o algo mejor"),
+        (f"{P}pastel", "@alguien: compartid un pastel"),
+        (f"{P}proteger", "@alguien: fuera, creepers"),
+        (f"{P}domesticar", "@alguien: un hueso y listo"),
+        (f"{P}golpear", "@alguien: con espada de madera"),
+        (f"{P}empujar", "@alguien: al lago, no a la lava"),
+        (f"{P}flecha", "@alguien: de juguete, tranquilo"),
+        (f"{P}bola", "@alguien: bola de nieve"),
+        (f"{P}bailar", "también llorar, dormir, comer..."),
+        (f"{P}casarse", "@alguien: pide matrimonio"),
+        (f"{P}bloquear", "@alguien: que no te haga roleplay"),
+    ]),
+    "economia": ("Economía", "esmeraldas, minar y vender", [
+        (f"{P}diario", "esmeraldas gratis cada día"),
+        (f"{P}minar", "piedra, hierro, diamantes..."),
+        (f"{P}pescar", "peces y alguna sorpresa"),
+        (f"{P}talar", "troncos y manzanas"),
+        (f"{P}inventario", "lo que llevas encima"),
+        (f"{P}vender", "diamante 2, o todo"),
+        (f"{P}recetas", "lo que se puede craftear"),
+        (f"{P}craftear", "pico de hierro, palos..."),
+        (f"{P}misiones", "tus misiones de hoy"),
+        (f"{P}esmeraldas", "tu saldo o el de @alguien"),
+        (f"{P}top-esmeraldas", "los más ricos"),
+    ]),
+    "tienda": ("Tienda y mercado", "títulos, mascotas y comercio", [
+        (f"{P}tienda", "títulos y mascotas a la venta"),
+        (f"{P}comprar", "lobo, leyenda..."),
+        (f"{P}titulo", "el título que se ve en tu perfil"),
+        (f"{P}mascota", "tu mascota hace algo"),
+        (f"{P}dar", "@alguien 50, o 3 diamante"),
+        (f"{P}mercado", "compra y vende a otros"),
     ]),
     "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
         (f"{P}encuesta", "pregunta / opción / opción"),
@@ -61,6 +105,8 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}borrados", "mensajes borrados del chat"),
     (f"{P}sorteo", "30m premio: abre un sorteo"),
     (f"{P}sortear", "termina el sorteo ya"),
+    (f"{P}salir", "me voy de este chat"),
+    (f"{P}novedades", "aquí: aviso de versiones nuevas"),
 ])
 
 #más detalles de cada comando, para !ayuda <comando>
@@ -86,6 +132,42 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",
+    "minar": f"Consigues materiales y luego hay que esperar 10 minutos. Igual con {P}pescar y "
+             f"{P}talar. Véndelos con {P}vender.",
+    "inventario": f"Tus esmeraldas y materiales, y lo que vale cada cosa. También {P}bolsa. "
+                  f"Con @alguien, el suyo.",
+    "recetas": f"Lo que se craftea y con qué. Las herramientas mejoran {P}minar, {P}pescar o "
+               f"{P}talar para siempre: dan más y mejores cosas.",
+    "craftear": f"{P}craftear palos (con 1 tronco), {P}craftear pico de hierro... Mira "
+                f"{P}recetas para ver qué necesitas.",
+    "misiones": "Tres misiones cada día, distintas para cada uno. Al completarlas ganas "
+                "esmeraldas sin hacer nada más.",
+    "comprar": f"{P}comprar lobo o {P}comprar leyenda. Lo que compras se pone solo; con {P}titulo "
+               f"y {P}mascota cambias entre los que tengas.",
+    "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "mascota": f"{P}mascota hace que tu mascota haga algo. {P}mascota lobo cambia a otra de las tuyas.",
+    "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. {P}dar @alguien 3 diamante le da materiales.",
+    "mercado": f"{P}mercado enseña las ofertas. {P}mercado vender diamante 3 100 pone 3 diamantes "
+               f"a la venta por 100 esmeraldas. {P}mercado comprar 2 compra la oferta #2 y "
+               f"{P}mercado quitar 2 retira la tuya. Hasta 3 ofertas por persona.",
+    "vender": f"{P}vender diamante 2, {P}vender carbón (todo el carbón) o {P}vender todo. "
+              f"Mira lo que vale cada cosa en {P}inventario.",
+    "server": f"{P}server mc.ejemplo.com dice si un servidor de Minecraft Java está encendido, "
+              "cuántos juegan y su versión.",
+    "novedades": f"{P}novedades aquí: aviso en este chat cuando sale una versión o snapshot de "
+                 f"Minecraft. {P}novedades no lo quita.",
+    "unete": f"{P}unete y el enlace de un chat público de la comunidad: entro y saludo. "
+             f"Para que me vaya de un chat, el staff o su anfitrión escribe allí {P}salir.",
+    "ship": f"{P}ship @a @b mira cuánto pegan dos personas. Con una sola mención, tú y esa "
+            "persona. El resultado de cada pareja es siempre el mismo, así que no vale repetir.",
+    "8ball": f"{P}8ball ¿Encontraré diamantes hoy? y la bola mágica de Bigotes te responde.",
+    "bailar": f"Acciones sin mención: {P}bailar, {P}llorar, {P}dormir, {P}comer, {P}saltar y "
+              f"{P}construir.",
+    "casarse": f"{P}casarse @alguien. Tiene 5 minutos para {P}aceptar o {P}rechazar. "
+               f"Sale en el perfil de los dos. {P}divorcio para separaros.",
+    "bloquear": f"{P}bloquear @alguien hace que no pueda usar el roleplay contigo. "
+                f"{P}desbloquear @alguien lo quita.",
     "gracias": f"{P}gracias @alguien le da un punto de agradecimiento (también vale {P}rep). "
                "Hasta 3 al día, a personas distintas. Salen en su perfil y en "
                f"{P}top-gracias.",
@@ -139,10 +221,15 @@ ETIQUETA_MENSAJES = "Mensajes"
 ETIQUETA_DESDE = "Le conozco desde"
 ETIQUETA_TRIVIA = "Aciertos en la trivia"
 ETIQUETA_GRACIAS = "Gracias recibidas"
+ETIQUETA_PAREJA = "Casado/a con"
+ETIQUETA_ESMERALDAS = "Esmeraldas"
+ETIQUETA_TITULO = "Título"
+ETIQUETA_MASCOTA = "Mascota"
 
 #tarjeta de perfil: la línea bajo el nombre y el texto corto que acompaña a la imagen
 TARJETA_DESDE = "Le conozco desde el {desde}"
 TARJETA_SIN_MENSAJES = "Aún no le he visto escribir por aquí"
+TARJETA_CASADO = "Casado/a con {pareja}"
 PIE_PERFIL = "[C]✦ ꜰɪᴄʜᴀ ᴅᴇ {nombre} ✦\n[CI]según mis bigotes"
 
 
@@ -296,6 +383,7 @@ TOP_SUBTITULOS = {
     "trivia": "aciertos en la trivia de Minecraft",
     "mensajes": "mensajes que les he visto escribir",
     "gracias": f"gracias recibidas con {P}gracias",
+    "esmeraldas": "los que más esmeraldas tienen",
 }
 #{valor} y {nivel} se rellenan con los datos de cada puesto
 TOP_FILA_NATIVA = "{valor} de reputación · nivel {nivel}"
@@ -308,6 +396,7 @@ PIE_TOP = "[C]✦ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ✦\n[CI]{sub
 TOP_FILA_TRIVIA = "{valor} aciertos"
 TOP_FILA_MENSAJES = "{valor} mensajes"
 TOP_FILA_GRACIAS = "{valor} gracias"
+TOP_FILA_ESMERALDAS = "{valor} esmeraldas"
 
 TOP_AYUDA = bloque(
     seccion("Rankings disponibles"),
@@ -320,6 +409,7 @@ TOP_AYUDA = bloque(
         (f"{P}top-trivia", "aciertos en la trivia de Bigotes"),
         (f"{P}top-mensajes", "mensajes que he visto"),
         (f"{P}top-gracias", "gracias recibidas de otros miembros"),
+        (f"{P}top-esmeraldas", "los más ricos de la comunidad"),
     ]),
 )
 TOP_VACIO = "Todavía no hay nadie en este ranking. ¡Sé el primero!"
@@ -452,7 +542,7 @@ def sorteo_resultado(premio: str, ganadores: list[str], participantes: int) -> s
     return bloque(
         encabezado(titulo, premio),
         "",
-        *(f"[CB]@{nombre}" for nombre in ganadores),
+        *(f"[CB]{mencion(nombre)}" for nombre in ganadores),
         "",
         centrado(f"Entre {participantes} participantes. ¡Enhorabuena!"),
         cierre(),
@@ -485,7 +575,7 @@ def recordatorios(filas: list[tuple[str, str]]) -> str:
 def recordatorio(nombre: str, texto: str) -> str:
     return bloque(
         "[CB]✦ ʀᴇᴄᴏʀᴅᴀᴛᴏʀɪᴏ ✦",
-        centrado(f"@{nombre}, me pediste que te recordara:"),
+        centrado(f"{mencion(nombre)}, me pediste que te recordara:"),
         "[CB]" + texto,
         cierre(),
     )
@@ -519,7 +609,7 @@ def felicitacion(nombre: str) -> str:
     return bloque(
         encabezado("¡Feliz cumpleaños!", "de parte de toda la comunidad"),
         "",
-        f"[CB]@{nombre}",
+        f"[CB]{mencion(nombre)}",
         "",
         centrado("Que tengas un día lleno de diamantes y sin creepers"),
         centrado("Te traigo un pescado de regalo, no preguntes de dónde"),
@@ -537,3 +627,285 @@ GRACIAS_OK = bloque(
     "[CB]✦ ¡{de} le da las gracias a {para}! ✦",
     centrado("Ya tiene {total} {puntos} de agradecimiento"),
 )
+
+
+#roleplay
+ROLEPLAY_FORMATO = f"Menciona a alguien: {P}{{comando}} @alguien"
+ROLEPLAY_A_TI_MISMO = "Hacerte eso a ti mismo es raro hasta para un gato. Menciona a otra persona."
+ROLEPLAY_BLOQUEADO = "Esa persona prefiere que no. Bigotes respeta sus deseos."
+BLOQUEAR_FORMATO = f"Menciona a quien quieres bloquear: {P}bloquear @alguien"
+BLOQUEAR_OK = (f"Hecho: {{nombre}} ya no puede usar el roleplay contigo. Para quitarlo: "
+               f"{P}desbloquear @{{nombre}}")
+DESBLOQUEAR_FORMATO = f"Menciona a quien quieres desbloquear: {P}desbloquear @alguien"
+DESBLOQUEAR_OK = "Hecho: {nombre} ya puede volver a usar el roleplay contigo."
+DESBLOQUEAR_NO = "No tenías bloqueado a {nombre}."
+
+
+def roleplay(frase: str) -> str:
+    return centrado(f"✦ {frase} ✦")
+
+
+#juegos rápidos
+BOLA_FORMATO = f"Hazme una pregunta: {P}8ball ¿Encontraré diamantes hoy?"
+
+
+def bola_magica(pregunta: str, respuesta: str) -> str:
+    return bloque(
+        "[CB]✦ ʟᴀ ʙᴏʟᴀ ᴍᴀɢɪᴄᴀ ✦",
+        "[CI]" + pregunta,
+        "",
+        centrado(respuesta),
+    )
+
+
+def ruleta(nombre: str, premio: str) -> str:
+    return bloque(
+        "[CB]✦ ʀᴜʟᴇᴛᴀ ᴅᴇ ʙɪɢᴏᴛᴇꜱ ✦",
+        centrado(f"{nombre} gira la ruleta y le toca..."),
+        "[CB]" + premio,
+    )
+
+
+SHIP_FORMATO = f"Menciona a dos personas ({P}ship @a @b) o a una para mirarla contigo."
+SHIP_MISMO = "Quererse a uno mismo está muy bien, pero para el ship hacen falta dos."
+SHIP_BIGOTES = "Con Bigotes cualquiera hace buena pareja. Es un hecho científico"
+PIE_SHIP = "[C]✦ {a} + {b}: {porcentaje}% ✦"
+
+
+def ship(a: str, b: str, porcentaje: int, barra: str, pareja: str, frase: str) -> str:
+    return bloque(
+        encabezado(f"{a} + {b}", pareja),
+        "",
+        f"[CB]{porcentaje}%",
+        centrado(barra),
+        centrado(frase),
+    )
+
+
+#matrimonio
+CASARSE_FORMATO = f"¿Con quién te quieres casar? Menciónalo: {P}casarse @alguien"
+CASARSE_MISMO = "Quererse a uno mismo está muy bien, pero para casarse hacen falta dos."
+CASARSE_BIGOTES = "Me halagas, pero estoy casado con mi trabajo: vigilar la comunidad. ¡Miau!"
+CASARSE_YA_CASADO = f"Ya estás casado/a. Si quieres separarte: {P}divorcio"
+CASARSE_OTRO_CASADO = "{nombre} ya está casado/a con otra persona."
+CASARSE_LLEGO_TARDE = "Demasiado tarde: uno de los dos ya se ha casado con otra persona."
+SIN_PROPUESTA = "Nadie te ha pedido matrimonio (o ya pasaron los 5 minutos)."
+RECHAZO = "{para} ha rechazado la propuesta de {de}. Bigotes le trae un pescado para consolarle."
+DIVORCIO_NO = "No estás casado/a con nadie."
+DIVORCIO_OK = "Hecho. Ya no estás casado/a con {pareja}. Bigotes se queda con el gato."
+
+
+def propuesta(de: str, para: str) -> str:
+    return bloque(
+        "[CB]✦ ᴘʀᴏᴘᴜᴇꜱᴛᴀ ᴅᴇ ᴍᴀᴛʀɪᴍᴏɴɪᴏ ✦",
+        centrado(f"{mencion(para)}, {de} se arrodilla con un anillo de diamante"),
+        centrado(f"Tienes 5 minutos para escribir {P}aceptar o {P}rechazar"),
+    )
+
+
+def boda(de: str, para: str) -> str:
+    return bloque(
+        encabezado("¡Vivan los novios!", f"{de} y {para}"),
+        "",
+        centrado(f"{mencion(de)}, ¡{para} ha dicho que sí!"),
+        centrado("Bigotes lanza pétalos de amapola y se come el pastel"),
+        cierre(),
+    )
+
+
+#llevar a Bigotes a otros chats
+UNETE_FORMATO = (f"Pásame el enlace del chat: {P}unete y el enlace. "
+                 "Lo sacas en el chat, con Compartir.")
+UNETE_NO_ES_CHAT = "Ese enlace no es de un chat, o no lo entiendo. Cópialo con Compartir en el chat."
+UNETE_OTRA_COMUNIDAD = "Ese chat es de otra comunidad. Solo voy a chats de esta."
+UNETE_NO_PUBLICO = "Solo puedo entrar en chats públicos."
+UNETE_YA_ESTOY = "¡Ya estoy en ese chat! Los gatos no pueden estar en dos sitios a la vez... ¿o sí?"
+UNETE_LLENO = (f"Ya estoy en {{maximo}} chats, no doy para más. El staff puede sacarme de alguno "
+               f"con {P}salir.")
+UNETE_ERROR = "No he podido entrar en ese chat ahora mismo. Prueba en un rato."
+UNETE_OK = "¡Hecho! Ya estoy en «{titulo}». Allá voy, con los bigotes bien peinados."
+SALUDO_UNETE = bloque(
+    "[CB]✦ ¡Hola a todos! ✦",
+    centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
+    centrado("Me ha traído {nombre}"),
+    centrado(f"Escribe {P}ayuda para conocerme"),
+)
+SALIR_NO = "Solo el staff o el anfitrión del chat pueden pedirme que me vaya."
+SALIR_ERROR = "No he podido salir del chat. Prueba otra vez en un rato."
+DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrarme. ᓚᘏᗢ"
+
+
+#servicios de fuera
+SERVER_FORMATO = f"Dime la dirección del servidor: {P}server mc.ejemplo.com"
+SERVER_ERROR = "No he podido preguntar por ese servidor ahora mismo. Prueba en un rato."
+SERVER_APAGADO = "El servidor {direccion} está apagado o no responde. Igual está durmiendo la siesta."
+
+
+def servidor(direccion: str, filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        seccion("Servidor de Minecraft"),
+        f"[B]{direccion} ● encendido",
+        lista(filas, etiquetas_versalitas=True),
+    )
+
+
+NOVEDADES_FORMATO = (f"Con {P}novedades aquí aviso en este chat cuando sale una versión nueva "
+                     f"de Minecraft. {P}novedades no lo quita.")
+NOVEDADES_OK = "Hecho: avisaré aquí cuando salga una versión o snapshot nueva de Minecraft."
+NOVEDADES_QUITADAS = "Hecho: ya no aviso de las versiones nuevas."
+NOVEDADES_AQUI = f"Ya aviso aquí de las versiones nuevas. Para quitarlo: {P}novedades no"
+
+
+def version_nueva(tipo: str, version: str) -> str:
+    if tipo == "estable":
+        titulo, detalle = "¡Nueva versión de Minecraft!", "ya se puede jugar"
+    else:
+        titulo, detalle = "Nueva snapshot de Minecraft", "versión de prueba, para curiosos"
+    return bloque(
+        encabezado(titulo, detalle),
+        "",
+        f"[CB]{version}",
+        cierre(),
+    )
+
+
+#economía
+DIARIO_YA = "Ya has cobrado hoy. Vuelve mañana, que los aldeanos no regalan esmeraldas dos veces."
+
+
+def diario(esmeraldas: int, racha: int, total: int) -> str:
+    racha_texto = f"Racha de {racha} días seguidos" if racha > 1 else "Vuelve mañana para empezar una racha"
+    return bloque(
+        "[CB]✦ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ✦",
+        centrado(f"+{esmeraldas} esmeraldas"),
+        centrado(racha_texto),
+        centrado(f"Ahora tienes {total}"),
+    )
+
+
+ESPERA_ACCION = f"Aún estás descansando. Podrás {P}{{accion}} otra vez en {{cuando}}."
+
+
+def accion_economia(frase: str, espera: str, herramienta: str | None = None) -> str:
+    con = f" · con {herramienta}" if herramienta else ""
+    return bloque(
+        centrado(f"✦ {frase} ✦"),
+        f"[CI]Véndelo con {P}vender · otra vez en {espera}{con}",
+    )
+
+
+def inventario(nombre: str, esmeraldas: str, filas: list[tuple[str, str]],
+               herramientas: list[str] | None = None) -> str:
+    return bloque(
+        seccion(f"Inventario de {nombre}"),
+        f"[B]Esmeraldas: {esmeraldas}",
+        *([f"[I]Herramientas: {', '.join(herramientas)}"] if herramientas else []),
+        lista(filas) if filas else f"Vacío. Prueba con {P}minar, {P}pescar o {P}talar.",
+    )
+
+
+ESMERALDAS_TUYAS = "Tienes {cantidad} esmeraldas."
+ESMERALDAS_DE = "{nombre} tiene {cantidad} esmeraldas."
+VENDER_FORMATO = f"¿Qué vendes? {P}vender diamante 2, {P}vender carbón o {P}vender todo"
+VENDER_NADA = f"No tienes nada que vender. Prueba con {P}minar, {P}pescar o {P}talar."
+VENDER_NO_TIENES = "No tienes tantos. De {material} tienes {tienes}."
+VENDER_OK = "Vendido: {cosas}. Ganas {ganado} esmeraldas y ahora tienes {total}."
+
+
+#cuando alguien se va de un chat (solo si BOT_DESPEDIDA=si)
+DESPEDIDA = "{nombre} se ha ido del chat. ¡Hasta pronto! Bigotes le guarda el sitio. ᓚᘏᗢ"
+VENDER_SIN_PRECIO = "{material} no se puede vender: sirve para craftear."
+MISION_COMPLETA = "[CB]✦ ¡Misión cumplida! {mision}: +{premio} esmeraldas ✦"
+
+
+def recetas(filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        seccion("Mesa de crafteo"),
+        lista(filas),
+        "",
+        f"Craftea con {P}craftear y el nombre",
+    )
+
+
+CRAFTEAR_FORMATO = f"¿Qué quieres craftear? Por ejemplo: {P}craftear palos. Mira {P}recetas."
+CRAFTEAR_FALTA = "Te falta material para {cosa}. Necesitas: {necesitas}."
+CRAFTEAR_YA_LA_TIENES = "Ya tienes {herramienta}. Las herramientas de Bigotes no se rompen."
+CRAFTEAR_OK = "Crafteado: {cosa} (gastas {gasto})."
+CRAFTEAR_HERRAMIENTA = f"¡Has crafteado {{herramienta}}! Desde ahora te irá mejor al usar {P}{{accion}}."
+
+DAR_FORMATO = f"Escribe a quién y cuánto: {P}dar @alguien 50 o {P}dar @alguien 3 diamante"
+DAR_A_TI_MISMO = "Darte cosas a ti mismo no cambia nada. Bigotes lo ha comprobado."
+DAR_A_BIGOTES = "Gracias, pero los gatos no usan esmeraldas. Con un pescado me apaño."
+DAR_NO_TIENES = "No tienes tantas: {cosa}."
+DAR_OK = "{de} le da {cosa} a {para}. ¡Qué generosidad!"
+
+
+def tienda(titulos, mascotas, tienes: str) -> str:
+    """Cada fila: (clave, nombre, precio, si ya lo tiene)."""
+
+    def filas(articulos):
+        return lista([(f"{nombre} ({clave})", "ya lo tienes" if comprado else f"{precio} esmeraldas")
+                      for clave, nombre, precio, comprado in articulos])
+
+    return bloque(
+        seccion("Tienda de Bigotes"),
+        "[B]Títulos (salen en tu perfil)",
+        filas(titulos),
+        "",
+        "[B]Mascotas",
+        filas(mascotas),
+        "",
+        f"Tienes {tienes} esmeraldas. Compra con {P}comprar y lo de entre paréntesis",
+    )
+
+
+COMPRAR_FORMATO = f"¿Qué quieres comprar? Mira la {P}tienda y escribe {P}comprar lobo"
+COMPRAR_YA = "Ya tienes {nombre}."
+COMPRAR_POBRE = "{nombre} cuesta {precio} esmeraldas y tienes {tienes}. ¡A minar!"
+COMPRAR_TITULO = "¡Comprado! Desde ahora en tu perfil pone «{nombre}»."
+COMPRAR_MASCOTA = f"¡Comprado! Tu nueva mascota: {{nombre}}. Llámala con {P}mascota."
+QUITADO = "Hecho, quitado de tu perfil."
+NO_LO_TIENES = f"No tienes eso. Mira lo que hay en la {P}tienda."
+PUESTO = "Hecho: ahora llevas «{nombre}»."
+SIN_MASCOTA = f"No tienes mascota. Hay varias en la {P}tienda."
+
+
+def mis_titulos(titulos: list[str]) -> str:
+    if not titulos:
+        return f"No tienes títulos. Se compran en la {P}tienda."
+    return bloque(
+        seccion("Tus títulos"),
+        *(f"{VIÑETA} {t}" for t in titulos),
+        "",
+        f"Ponte uno con {P}titulo y su nombre, o {P}titulo quitar",
+    )
+
+
+MERCADO_FORMATO = (f"Así: {P}mercado vender diamante 3 100 (3 diamantes por 100 esmeraldas), "
+                   f"{P}mercado comprar 2 o {P}mercado quitar 2")
+MERCADO_CARO = "Como mucho {maximo} esmeraldas por oferta."
+MERCADO_LIMITE = f"Ya tienes {{maximo}} ofertas. Quita alguna con {P}mercado quitar y su número."
+MERCADO_PUESTA = "Oferta #{numero} puesta: {cosa} por {precio} esmeraldas. Te aviso si alguien la compra."
+MERCADO_NO_EXISTE = f"Esa oferta ya no está. Mira las que hay con {P}mercado"
+MERCADO_NO_ES_TUYA = "Esa oferta no es tuya."
+MERCADO_QUITADA = "Oferta retirada. Recuperas {cosa}."
+MERCADO_PROPIA = "No puedes comprar tu propia oferta. Para retirarla: !mercado quitar y su número."
+MERCADO_VENDIDA = "{comprador} compra {cosa} a {vendedor} por {precio} esmeraldas. ¡Trato hecho!"
+
+
+def mercado(filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        seccion("Mercado"),
+        lista(filas) if filas else "No hay nada a la venta ahora mismo.",
+        "",
+        f"Compra con {P}mercado comprar y el número. Vende con {P}mercado vender",
+    )
+
+
+def misiones(filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        seccion("Misiones de hoy"),
+        lista(filas),
+        "",
+        "Se cumplen solas al hacerlas. Mañana, otras",
+    )

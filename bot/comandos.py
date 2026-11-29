@@ -6,14 +6,15 @@ import time
 from dataclasses import dataclass, field
 from datetime import date
 
-from bot import cumpleanos, ranking, textos
+from bot import cumpleanos, economia, externo, juegos, ranking, roleplay, textos
 from bot.borrados import RegistroBorrados, historial
 from bot.db import BaseDeDatos
 from bot.encuestas import DURACION as DURACION_ENCUESTA
 from bot.encuestas import GestorEncuestas, separar_encuesta
 from bot.fotos import descargar_varias
+from bot.matrimonio import GestorPropuestas
 from bot.sorteos import leer_sorteo, resolver
-from bot.tarjetas import DatosPerfil, FilaTop, tarjeta_perfil, tarjeta_top
+from bot.tarjetas import DatosPerfil, DatosShip, FilaTop, tarjeta_perfil, tarjeta_ship, tarjeta_top
 from bot.tiempo import escribir_duracion, leer_duracion
 from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
@@ -48,6 +49,11 @@ class Contexto:
     tarjetas: bool = False
     #enlace de la foto de perfil de Bigotes en AltAmino, para firmar las tarjetas
     foto_bot: str | None = None
+    #propuestas de matrimonio pendientes (solo en memoria)
+    propuestas: GestorPropuestas | None = None
+    #el cliente general de AltAmino (para leer enlaces) y una función para escribir en otro chat
+    cliente: object | None = None
+    enviar_a: object | None = None
 
 
 @dataclass(frozen=True)
@@ -206,7 +212,7 @@ async def _perfil(ctx: Contexto):
     nativo = ctx.perfil_nativo
     if usuario is None and nativo is None:
         return textos.PERFIL_DESCONOCIDO
-    texto = _perfil_texto(usuario, nativo)
+    texto = _perfil_texto(usuario, nativo, ctx.db.pareja(ctx.com_id, user_id))
     #!perfil texto: la versión escrita aunque las tarjetas estén activadas
     if not ctx.tarjetas or "texto" in (a.lower() for a in ctx.args):
         return texto
@@ -223,6 +229,13 @@ async def _perfil(ctx: Contexto):
             datos.append(("gracias", _miles(usuario.gracias)))
     subtitulo = (textos.TARJETA_DESDE.format(desde=_fecha(usuario.primera_vez)) if usuario
                  else textos.TARJETA_SIN_MENSAJES)
+    pareja = ctx.db.pareja(ctx.com_id, user_id)
+    if pareja is not None:
+        subtitulo = textos.TARJETA_CASADO.format(pareja=textos.nombre(pareja.pareja_nick))
+    #el título comprado en la tienda va delante
+    titulo = economia.TIENDA.get(usuario.titulo) if usuario and usuario.titulo else None
+    if titulo is not None:
+        subtitulo = f"«{titulo.nombre}» · {subtitulo}"
     try:
         foto, logo, fondo = await descargar_varias(
             [getattr(nativo, "icon", None), ctx.foto_bot, fondo_de_perfil(nativo)])
@@ -252,7 +265,7 @@ def fondo_de_perfil(nativo) -> str | None:
             or _primera_imagen(getattr(nativo, "media_list", None)))
 
 
-def _perfil_texto(usuario, nativo) -> str:
+def _perfil_texto(usuario, nativo, pareja=None) -> str:
     """La ficha escrita, como antes de las tarjetas."""
     filas = []
     #nivel y reputación de AltAmino, si se pudieron consultar
@@ -268,6 +281,15 @@ def _perfil_texto(usuario, nativo) -> str:
             filas.append((textos.ETIQUETA_TRIVIA, str(usuario.aciertos_trivia)))
         if usuario.gracias:
             filas.append((textos.ETIQUETA_GRACIAS, str(usuario.gracias)))
+        if usuario.esmeraldas:
+            filas.append((textos.ETIQUETA_ESMERALDAS, _miles(usuario.esmeraldas)))
+        if usuario.titulo in economia.TIENDA:
+            filas.insert(0, (textos.ETIQUETA_TITULO, economia.TIENDA[usuario.titulo].nombre))
+        if usuario.mascota in economia.TIENDA:
+            filas.append((textos.ETIQUETA_MASCOTA, economia.TIENDA[usuario.mascota].nombre))
+    if pareja is not None:
+        filas.append((textos.ETIQUETA_PAREJA, textos.nombre(pareja.pareja_nick)
+                      + " desde el " + _fecha(pareja.desde)))
 
     nombre = (usuario and usuario.nickname) or getattr(nativo, "nickname", None)
     return textos.perfil(textos.nombre(nombre), filas)
@@ -372,6 +394,7 @@ async def _top(ctx: Contexto, tipo: str):
         columna, plantilla, unidad = {
             "trivia": ("aciertos_trivia", textos.TOP_FILA_TRIVIA, "aciertos"),
             "gracias": ("gracias", textos.TOP_FILA_GRACIAS, "gracias"),
+            "esmeraldas": ("esmeraldas", textos.TOP_FILA_ESMERALDAS, "esmeraldas"),
         }.get(tipo, ("mensajes", textos.TOP_FILA_MENSAJES, "mensajes"))
         for u in ctx.db.mejores(ctx.com_id, columna, ranking.PUESTOS):
             valor = _valor(getattr(u, columna))
@@ -550,6 +573,19 @@ def aviso_recordatorio(recordatorio) -> Respuesta:
     )
 
 
+async def _nick_de(ctx: Contexto, user_id: str) -> str | None:
+    """El nick de alguien: el que conozco, o se lo pregunto a AltAmino."""
+    conocido = ctx.db.usuario(ctx.com_id, user_id)
+    if conocido and conocido.nickname:
+        return conocido.nickname
+    if ctx.sub_client is None:
+        return None
+    try:
+        return getattr(await ctx.sub_client.get_user_info(user_id), "nickname", None)
+    except Exception:
+        return None
+
+
 #agradecimientos entre miembros
 MAX_GRACIAS_AL_DIA = 3
 
@@ -569,14 +605,7 @@ async def _gracias(ctx: Contexto) -> str:
         return textos.GRACIAS_REPETIDAS
     if len(dadas) >= MAX_GRACIAS_AL_DIA:
         return textos.GRACIAS_LIMITE.format(maximo=MAX_GRACIAS_AL_DIA)
-    #el nombre de quien las recibe: el que conozco, o se lo pregunto a AltAmino
-    conocido = ctx.db.usuario(ctx.com_id, para)
-    nick = conocido.nickname if conocido else None
-    if nick is None and ctx.sub_client is not None:
-        try:
-            nick = getattr(await ctx.sub_client.get_user_info(para), "nickname", None)
-        except Exception:
-            nick = None
+    nick = await _nick_de(ctx, para)
     total = ctx.db.dar_gracias(ctx.com_id, ctx.autor_id, para, nick, hoy)
     if total is None:
         return textos.GRACIAS_REPETIDAS
@@ -621,3 +650,293 @@ def _cumples(ctx: Contexto) -> str:
 def felicitacion(cumple) -> Respuesta:
     """El mensaje del día del cumpleaños, mencionando a quien cumple."""
     return Respuesta(textos.felicitacion(textos.nombre(cumple.nickname)), menciones=[cumple.user_id])
+
+
+#roleplay
+def _registrar_roleplay(nombre: str) -> None:
+    """Cada acción de bot/roleplay.py es un comando: !abrazar, !bailar..."""
+    con_mencion = nombre in roleplay.CON_MENCION
+
+    async def accion(ctx: Contexto):
+        de = textos.nombre(ctx.autor_nick)
+        if not con_mencion:
+            frase = random.choice(roleplay.SIN_MENCION[nombre][1])
+            return textos.roleplay(frase.format(de=de))
+        if not ctx.menciones:
+            return textos.ROLEPLAY_FORMATO.format(comando=nombre)
+        para = ctx.menciones[0]
+        if para == ctx.autor_id:
+            return textos.ROLEPLAY_A_TI_MISMO
+        if ctx.bot_id and para == ctx.bot_id:
+            return textos.roleplay(random.choice(roleplay.A_BIGOTES).format(de=de))
+        if ctx.db.roleplay_bloqueado(ctx.com_id, para, ctx.autor_id):
+            return textos.ROLEPLAY_BLOQUEADO
+        frase = random.choice(roleplay.CON_MENCION[nombre][1])
+        nombre_para = textos.nombre(await _nick_de(ctx, para))
+        texto = textos.roleplay(frase.format(de=de, para=textos.mencion(nombre_para)))
+        return Respuesta(texto, menciones=[para])
+
+    comando(nombre)(accion)
+
+
+for _nombre in roleplay.comandos():
+    _registrar_roleplay(_nombre)
+
+
+@comando("bloquear")
+async def _bloquear(ctx: Contexto) -> str:
+    if not ctx.menciones or ctx.menciones[0] in (ctx.autor_id, ctx.bot_id):
+        return textos.BLOQUEAR_FORMATO
+    nick = textos.nombre(await _nick_de(ctx, ctx.menciones[0]))
+    ctx.db.bloquear_roleplay(ctx.com_id, ctx.autor_id, ctx.menciones[0])
+    return textos.BLOQUEAR_OK.format(nombre=nick)
+
+
+@comando("desbloquear")
+async def _desbloquear(ctx: Contexto) -> str:
+    if not ctx.menciones:
+        return textos.DESBLOQUEAR_FORMATO
+    nick = textos.nombre(await _nick_de(ctx, ctx.menciones[0]))
+    if ctx.db.desbloquear_roleplay(ctx.com_id, ctx.autor_id, ctx.menciones[0]):
+        return textos.DESBLOQUEAR_OK.format(nombre=nick)
+    return textos.DESBLOQUEAR_NO.format(nombre=nick)
+
+
+#juegos rápidos
+@comando("8ball")
+def _bola_magica(ctx: Contexto) -> str:
+    if not ctx.args:
+        return textos.BOLA_FORMATO
+    return textos.bola_magica(" ".join(ctx.args), juegos.bola_magica())
+
+
+@comando("ruleta")
+def _ruleta(ctx: Contexto) -> str:
+    return textos.ruleta(textos.nombre(ctx.autor_nick), juegos.ruleta())
+
+
+async def _nick_y_foto(ctx: Contexto, user_id: str) -> tuple[str | None, str | None]:
+    """Nick y enlace de la foto de perfil de alguien, preguntando a AltAmino."""
+    conocido = ctx.db.usuario(ctx.com_id, user_id)
+    nick = conocido.nickname if conocido else None
+    foto = None
+    if ctx.sub_client is not None:
+        try:
+            perfil = await ctx.sub_client.get_user_info(user_id)
+            nick = getattr(perfil, "nickname", None) or nick
+            foto = getattr(perfil, "icon", None)
+        except Exception:
+            pass
+    return nick, foto
+
+
+@comando("ship")
+async def _ship(ctx: Contexto):
+    #con dos menciones, esa pareja; con una, quien escribe y el mencionado
+    if len(ctx.menciones) >= 2:
+        id_a, id_b = ctx.menciones[0], ctx.menciones[1]
+    elif len(ctx.menciones) == 1:
+        id_a, id_b = ctx.autor_id, ctx.menciones[0]
+    else:
+        return textos.SHIP_FORMATO
+    if id_a == id_b:
+        return textos.SHIP_MISMO
+    (nick_a, foto_a), (nick_b, foto_b) = await asyncio.gather(
+        _nick_y_foto(ctx, id_a), _nick_y_foto(ctx, id_b))
+    if id_a == ctx.autor_id:
+        nick_a = ctx.autor_nick or nick_a
+    nombre_a, nombre_b = textos.nombre(nick_a), textos.nombre(nick_b)
+    porcentaje = juegos.compatibilidad(id_a, id_b)
+    #con Bigotes la cosa está clara
+    if ctx.bot_id in (id_a, id_b):
+        porcentaje = 100
+    pareja = juegos.nombre_pareja(nombre_a, nombre_b)
+    frase = textos.SHIP_BIGOTES if porcentaje == 100 and ctx.bot_id in (id_a, id_b) \
+        else juegos.frase_ship(porcentaje)
+    texto = textos.ship(nombre_a, nombre_b, porcentaje, juegos.barra(porcentaje), pareja, frase)
+    if not ctx.tarjetas:
+        return texto
+    try:
+        foto_a, foto_b, logo = await descargar_varias([foto_a, foto_b, ctx.foto_bot])
+        imagen = await asyncio.to_thread(tarjeta_ship, DatosShip(
+            nombre_a, nombre_b, porcentaje, pareja, frase, foto_a, foto_b), logo)
+    except Exception:
+        return texto
+    return Respuesta(textos.PIE_SHIP.format(a=nombre_a, b=nombre_b, porcentaje=porcentaje),
+                     imagen=imagen, respaldo=texto)
+
+
+#matrimonio
+@comando("casarse")
+async def _casarse(ctx: Contexto):
+    if not ctx.menciones:
+        return textos.CASARSE_FORMATO
+    para = ctx.menciones[0]
+    if para == ctx.autor_id:
+        return textos.CASARSE_MISMO
+    if ctx.bot_id and para == ctx.bot_id:
+        return textos.CASARSE_BIGOTES
+    if ctx.db.pareja(ctx.com_id, ctx.autor_id) is not None:
+        return textos.CASARSE_YA_CASADO
+    para_nick = await _nick_de(ctx, para)
+    if ctx.db.pareja(ctx.com_id, para) is not None:
+        return textos.CASARSE_OTRO_CASADO.format(nombre=textos.nombre(para_nick))
+    if ctx.propuestas is None:
+        return None
+    ctx.propuestas.proponer(ctx.com_id, ctx.autor_id, ctx.autor_nick, para, para_nick)
+    return Respuesta(textos.propuesta(textos.nombre(ctx.autor_nick), textos.nombre(para_nick)),
+                     menciones=[para])
+
+
+@comando("aceptar")
+def _aceptar(ctx: Contexto):
+    propuesta = ctx.propuestas.quitar(ctx.com_id, ctx.autor_id) if ctx.propuestas else None
+    if propuesta is None:
+        return textos.SIN_PROPUESTA
+    de, para = textos.nombre(propuesta.de_nick), textos.nombre(ctx.autor_nick or propuesta.para_nick)
+    #puede que mientras tanto uno de los dos se haya casado con otra persona
+    if not ctx.db.casar(ctx.com_id, propuesta.de_id, propuesta.de_nick, ctx.autor_id,
+                        ctx.autor_nick or propuesta.para_nick):
+        return textos.CASARSE_LLEGO_TARDE
+    return Respuesta(textos.boda(de, para), menciones=[propuesta.de_id])
+
+
+@comando("rechazar")
+def _rechazar(ctx: Contexto):
+    propuesta = ctx.propuestas.quitar(ctx.com_id, ctx.autor_id) if ctx.propuestas else None
+    if propuesta is None:
+        return textos.SIN_PROPUESTA
+    return Respuesta(textos.RECHAZO.format(de=textos.mencion(textos.nombre(propuesta.de_nick)),
+                                           para=textos.nombre(ctx.autor_nick)),
+                     menciones=[propuesta.de_id])
+
+
+@comando("divorcio")
+def _divorcio(ctx: Contexto) -> str:
+    pareja = ctx.db.divorciar(ctx.com_id, ctx.autor_id)
+    if pareja is None:
+        return textos.DIVORCIO_NO
+    return textos.DIVORCIO_OK.format(pareja=textos.nombre(pareja.pareja_nick))
+
+
+#llevar a Bigotes a otros chats
+MAX_CHATS = 20
+#tipos de chat de AltAmino: 0 privado, 1 de grupo, 2 público
+CHAT_PUBLICO = 2
+#tipo de objeto de AltAmino que es un chat, en los enlaces
+OBJETO_CHAT = 12
+
+
+async def _mis_chats(ctx: Contexto) -> list[str]:
+    """IDs de los chats donde está Bigotes. get_my_chats de la librería falla (le falta un
+    await), así que lo pido yo al servidor."""
+    ruta = f"/x{ctx.com_id}/s/chat/thread?type=joined-me&start=0&size=100"
+    datos = await (await ctx.sub_client.req.make_async_request("GET", ruta)).json()
+    return [c.get("threadId") for c in datos.get("threadList", [])]
+
+
+@comando("unete")
+async def _unete(ctx: Contexto) -> str:
+    if not ctx.args:
+        return textos.UNETE_FORMATO
+    if ctx.cliente is None or ctx.sub_client is None:
+        return textos.UNETE_ERROR
+    enlace = ctx.args[0]
+    try:
+        info = await ctx.cliente.get_from_link(enlace)
+    except Exception:
+        return textos.UNETE_NO_ES_CHAT
+    if getattr(info, "objectType", None) != OBJETO_CHAT or not getattr(info, "objectId", None):
+        return textos.UNETE_NO_ES_CHAT
+    if str(getattr(info, "comId", "")) != str(ctx.com_id):
+        return textos.UNETE_OTRA_COMUNIDAD
+    chat_id = info.objectId
+    if chat_id == ctx.chat_id:
+        return textos.UNETE_YA_ESTOY
+    try:
+        chat = await ctx.sub_client.get_chat(chat_id)
+        if getattr(chat, "type", None) != CHAT_PUBLICO:
+            return textos.UNETE_NO_PUBLICO
+        mis_chats = await _mis_chats(ctx)
+        if chat_id in mis_chats:
+            return textos.UNETE_YA_ESTOY
+        if len(mis_chats) >= MAX_CHATS:
+            return textos.UNETE_LLENO.format(maximo=MAX_CHATS)
+        await ctx.sub_client.join_chat(chat_id)
+    except Exception:
+        return textos.UNETE_ERROR
+    titulo = getattr(chat, "title", None) or "ese chat"
+    if ctx.enviar_a is not None:
+        try:
+            await ctx.enviar_a(chat_id, textos.SALUDO_UNETE.format(nombre=textos.nombre(ctx.autor_nick)))
+        except Exception:
+            pass
+    return textos.UNETE_OK.format(titulo=titulo)
+
+
+@comando("salir", mira_staff=True)
+async def _salir(ctx: Contexto):
+    if ctx.sub_client is None:
+        return textos.UNETE_ERROR
+    #solo el staff o el anfitrión del chat
+    if not ctx.es_staff:
+        try:
+            chat = await ctx.sub_client.get_chat(ctx.chat_id)
+            anfitrion = getattr(getattr(chat, "author", None), "userId", None)
+        except Exception:
+            anfitrion = None
+        if anfitrion != ctx.autor_id:
+            return textos.SALIR_NO
+    if ctx.enviar_a is not None:
+        try:
+            await ctx.enviar_a(ctx.chat_id, textos.DESPEDIDA_SALIR)
+        except Exception:
+            pass
+    try:
+        await ctx.sub_client.leave_chat(ctx.chat_id)
+    except Exception:
+        return textos.SALIR_ERROR
+    return None
+
+
+#servicios de fuera
+@comando("server")
+async def _server(ctx: Contexto) -> str:
+    direccion = externo.leer_direccion(ctx.args[0]) if ctx.args else None
+    if direccion is None:
+        return textos.SERVER_FORMATO
+    try:
+        estado = await externo.estado_servidor(direccion)
+    except Exception:
+        return textos.SERVER_ERROR
+    if not estado.encendido:
+        return textos.SERVER_APAGADO.format(direccion=direccion)
+    filas = [("Jugadores", f"{_miles(estado.jugadores)} de {_miles(estado.maximo)}")]
+    if estado.version:
+        filas.append(("Versión", estado.version))
+    if estado.motd:
+        filas.append(("Mensaje", estado.motd))
+    return textos.servidor(direccion, filas)
+
+
+#clave de ajustes donde se guarda el chat de avisos de cada comunidad
+CLAVE_NOVEDADES = "novedades_chat:"
+
+
+@comando("novedades", solo_staff=True)
+def _novedades(ctx: Contexto) -> str:
+    clave = CLAVE_NOVEDADES + str(ctx.com_id)
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("aqui", "aquí"):
+        ctx.db.guardar_ajuste(clave, ctx.chat_id)
+        return textos.NOVEDADES_OK
+    if opcion in ("no", "quitar"):
+        ctx.db.guardar_ajuste(clave, None)
+        return textos.NOVEDADES_QUITADAS
+    if ctx.db.ajuste(clave) == ctx.chat_id:
+        return textos.NOVEDADES_AQUI
+    return textos.NOVEDADES_FORMATO
+
+
+#los comandos de la economía están en su propio archivo; al importarlo se registran
+from bot import comandos_economia  # noqa: E402, F401

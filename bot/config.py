@@ -49,6 +49,8 @@ class Config:
     tarjetas: bool = True
     #dar la bienvenida en el muro a quien entra en la comunidad
     bienvenida_muro: bool = True
+    #despedirse en el chat cuando alguien se va (apagado: en chats con mucho movimiento cansa)
+    despedida: bool = False
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -66,4 +68,5 @@ class Config:
             tarjetas=os.environ.get("BOT_TARJETAS", "si").strip().lower() not in ("no", "0", "false"),
             bienvenida_muro=os.environ.get("BOT_BIENVENIDA_MURO", "si").strip().lower()
             not in ("no", "0", "false"),
+            despedida=os.environ.get("BOT_DESPEDIDA", "no").strip().lower() in ("si", "sí", "1", "true"),
         )

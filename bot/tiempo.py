@@ -1,6 +1,7 @@
 """Leer y escribir duraciones: "30m", "2h", "1d", "1h30m"..."""
 
 import re
+from datetime import UTC, datetime
 
 SEGUNDOS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 #como mucho una semana
@@ -37,3 +38,16 @@ def escribir_duracion(segundos: float) -> str:
     if horas:
         return f"{horas} h {minutos} min" if minutos else f"{horas} h"
     return f"{max(minutos, 1)} min"
+
+
+def leer_fecha_iso(texto) -> float | None:
+    """Las fechas de AltAmino ("2026-11-29T10:00:00Z") en segundos. None si no se entiende."""
+    if not texto:
+        return None
+    try:
+        fecha = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if fecha.tzinfo is None:
+        fecha = fecha.replace(tzinfo=UTC)
+    return fecha.timestamp()
