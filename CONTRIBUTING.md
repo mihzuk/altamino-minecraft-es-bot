@@ -23,6 +23,23 @@ pip install -r requirements-dev.txt
    ```
 4. Abre un pull request. GitHub Actions ejecuta las mismas pruebas solo.
 
+Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni credenciales.
+
+## Estructura
+
+```
+main.py            Arranque del bot
+bot/
+├── config.py      Lectura de la configuración (.env)
+├── textos.py      Textos que envía el bot y el prefijo de los comandos
+├── comandos.py    Lógica de los comandos
+├── eventos.py     Qué hace el bot con cada evento del chat
+└── antispam.py    Límite de tiempo entre comandos
+tests/             Pruebas sin conexión
+docs/img/          Imágenes del README
+.github/           Pruebas automáticas y plantillas
+```
+
 ## Estilo
 
 - Textos y comentarios en español.

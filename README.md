@@ -1,85 +1,56 @@
-# altamino-minecraft-es-bot
+<h1 align="center">
+  <img src="docs/img/logo.svg" alt="" width="140">
+  <br>
+  Bot Minecraft ES
+</h1>
 
-[![Pruebas](https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml/badge.svg)](https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml)
+<p align="center">El bot de la comunidad <a href="https://altamino.top/c/MinecraftES">Minecraft ES</a> de <a href="https://altamino.top/">AltAmino</a>.</p>
 
-Bot para la comunidad de Minecraft en español de AltAmino, hecho con
-[altamino.py](https://github.com/altamino/altamino.py).
+<p align="center">
+  <a href="https://altamino.top/c/MinecraftES"><img src="https://img.shields.io/badge/%C3%BAnete%20a%20la%20comunidad-Minecraft%20ES-5fa53b?style=flat-square" alt="Únete a la comunidad Minecraft ES"></a>
+  <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml"><img src="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Pruebas"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
+  <a href="https://github.com/altamino/altamino.py"><img src="https://img.shields.io/badge/hecho%20con-altamino.py-8b5cf6?style=flat-square" alt="Hecho con altamino.py"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-5fa53b?style=flat-square" alt="Licencia MIT"></a>
+</p>
 
-Es un bot de la comunidad, no un proyecto oficial de AltAmino.
+---
+
+- **Útil**: reglas, consejos de Minecraft y bienvenida automática a quien entra al chat
+- **Sin spam**: cada usuario espera unos segundos entre comandos
+- **Estable**: se reconecta solo si se cae la conexión
+- **Fácil de ampliar**: añadir un comando es tocar dos archivos
+
+## Inicio rápido
+
+```powershell
+git clone https://github.com/mihzuk/altamino-minecraft-es-bot.git
+cd altamino-minecraft-es-bot
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+python main.py
+```
+
+Antes de arrancar, pon el correo y la contraseña de la cuenta del bot en `.env`. Las demás opciones están explicadas en [`.env.example`](.env.example).
+
+Necesitas Python 3.10 o superior y una cuenta de AltAmino para el bot, unida a los chats donde debe responder.
 
 ## Comandos
 
-| Comando | Respuesta |
+| Comando | Qué hace |
 |---|---|
 | `!ayuda` | Lista de comandos |
 | `!reglas` | Reglas de la comunidad |
 | `!consejo` | Un consejo aleatorio de Minecraft |
-| `!dado` | Un número del 1 al 6 |
-| `!creeper` | Una sorpresa |
-
-También da la bienvenida a quien entra a un chat (una vez cada 5 minutos por persona, por si entra y sale).
-
-Anti-spam: cada usuario tiene que esperar 3 segundos entre comandos en el mismo chat.
-Se cambia con `BOT_ESPERA_SEGUNDOS` en `.env`.
-
-## Requisitos
-
-- Python 3.10 o superior
-- Una cuenta de AltAmino para el bot, unida a la comunidad y a los chats donde debe responder
-
-## Instalación
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-## Configuración
-
-Copia `.env.example` como `.env` y rellena el correo y la contraseña de la cuenta del bot.
-La primera vez que arranque, el bot mostrará un Device ID: guárdalo en `.env` como `BOT_DEVICE_ID`.
-
-## Uso
-
-```bash
-python main.py
-```
-
-## Pruebas
-
-```bash
-pip install -r requirements-dev.txt
-python -m unittest
-ruff check .
-```
-
-GitHub Actions ejecuta lo mismo en cada push y en cada pull request,
-con Python 3.10 y 3.13 en Linux y con Python 3.13 en Windows.
-
-Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni credenciales.
-`tests/test_comandos.py` funciona incluso sin altamino instalado.
-
-## Estructura
-
-```
-main.py            Arranque del bot
-bot/config.py      Lectura de la configuración (.env)
-bot/textos.py      Textos que envía el bot y el prefijo de los comandos
-bot/comandos.py    Lógica de los comandos
-bot/eventos.py     Manejadores de eventos del websocket
-bot/antispam.py    Límite de tiempo entre comandos
-tests/             Pruebas sin conexión
-.github/           Pruebas automáticas, plantillas de issues y pull requests
-```
-
-Para añadir un comando, agrega su texto en `bot/textos.py` y una entrada en `COMANDOS` de `bot/comandos.py`.
+| `!dado` | Tira un dado del 1 al 6 |
+| `!creeper` | ...ssssss |
 
 ## Contribuir
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md). Para problemas de seguridad, mira [SECURITY.md](SECURITY.md).
+Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/new/choose). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Bot hecho por la comunidad: no es un proyecto oficial de AltAmino ni está afiliado a Mojang o Microsoft.
