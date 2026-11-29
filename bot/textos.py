@@ -4,15 +4,19 @@ Los mensajes largos usan las piezas de bot/estilo.py para que todos se vean igua
 """
 
 from bot.estilo import (
+    CIERRE_MENU,
+    LINEA_VACIA,
     SEPARADOR,
     VIÑETA,
     bloque,
     centrado,
     cierre,
     encabezado,
+    fila_menu,
     limpiar_nick,
     lista,
     seccion,
+    seccion_menu,
 )
 
 #el bot habla como Bigotes: un gato guardián, algo presumido, que espanta a los creepers
@@ -22,39 +26,71 @@ NOMBRE_BOT = "Bigotes"
 PREFIJO = "!"
 P = PREFIJO
 
-#la ayuda va en dos partes para que la del staff se pueda meter antes del cierre
+#el menú de ayuda, por secciones. Cada fila: (comando, descripción corta)
+SECCIONES_AYUDA = [
+    ("Comunidad", [
+        (f"{P}reglas", "las reglas de la comunidad"),
+        (f"{P}perfil", "tu ficha o la de otro"),
+        (f"{P}top", "los mejores de la comunidad"),
+    ]),
+    ("Juegos", [
+        (f"{P}trivia", "una pregunta de Minecraft"),
+        (f"{P}dado", "tiro un dado con la patita"),
+        (f"{P}consejo", "un consejo de minero"),
+        (f"{P}creeper", "...ssssss"),
+    ]),
+    ("Eventos", [
+        (f"{P}encuesta", "pregunta / opción / opción"),
+        (f"{P}votar", "vota en la encuesta del chat"),
+        (f"{P}participar", "apúntate al sorteo del chat"),
+        (f"{P}recordar", "30m regar el trigo"),
+    ]),
+]
+#solo la ven los líderes y curadores, antes del cierre
+SECCION_STAFF = ("Staff", [
+    (f"{P}estado", "cómo estoy funcionando"),
+    (f"{P}borrados", "mensajes borrados del chat"),
+    (f"{P}sorteo", "30m premio: abre un sorteo"),
+    (f"{P}sortear", "termina el sorteo ya"),
+])
+
+#más detalles de cada comando, para !ayuda <comando>
+DETALLES_AYUDA = {
+    "perfil": f"Con {P}perfil ves tu ficha. Con {P}perfil @alguien, la suya.",
+    "top": f"{P}top es la reputación total. También: {P}top dia, {P}top semana, "
+           f"{P}top trivia y {P}top mensajes.",
+    "trivia": "Responde con la letra (a, b, c, d) o con la respuesta. Solo vale tu primer "
+              "intento y hay 30 segundos.",
+    "encuesta": f"{P}encuesta ¿Mejor bioma? / Jungla / Desierto. De 2 a 6 opciones.",
+    "votar": f"{P}votar 2 o {P}votar desierto. {P}resultados para ver cómo va y {P}cerrar "
+             "para acabarla (quien la creó o el staff).",
+    "participar": f"Te apunta al sorteo abierto. {P}sorteo te dice el premio y cuánto falta.",
+    "recordar": f"{P}recordar 30m regar el trigo. {P}recordatorios para ver los tuyos y "
+                f"{P}olvidar 1 para quitar uno. El tiempo puede ser 30m, 2h, 1d o 1h30m.",
+    "sorteo": f"{P}sorteo 30m Un rango. Para varios ganadores: {P}sorteo 2h 3 Tres rangos.",
+    "borrados": f"{P}borrados muestra 5; {P}borrados 10, hasta 15. Solo la última hora.",
+}
+
+#la ayuda va en dos partes para que la sección del staff se pueda meter antes del cierre
 AYUDA_CUERPO = bloque(
     encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
-    "",
-    lista([
-        (f"{P}ayuda", "esta lista"),
-        (f"{P}reglas", "las reglas de la comunidad"),
-        (f"{P}consejo", "un consejo de Minecraft"),
-        (f"{P}dado", "tiro un dado con la patita"),
-        (f"{P}creeper", "llama a un creeper (yo te protejo)"),
-        (f"{P}perfil", "tu ficha, o la de otro si lo mencionas"),
-        (f"{P}trivia", "una pregunta de Minecraft, ¡a ver quién acierta!"),
-        (f"{P}top", "los mejores de la comunidad (también: dia, semana, trivia, mensajes)"),
-        (f"{P}encuesta", f"pregunta / opción / opción... Se vota con {P}votar, "
-                         f"{P}resultados para ver cómo va y {P}cerrar para acabarla"),
-        (f"{P}participar", f"apúntate al sorteo del chat ({P}sorteo para ver cómo va)"),
-        (f"{P}recordar", f"30m regar el trigo: te aviso cuando toque ({P}recordatorios para "
-                         f"ver los tuyos, {P}olvidar para quitar uno)"),
-    ]),
+    *(bloque(LINEA_VACIA, seccion_menu(titulo, filas)) for titulo, filas in SECCIONES_AYUDA),
 )
-AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
+AYUDA_CIERRE = bloque(
+    LINEA_VACIA,
+    centrado(f"Más detalles: {P}ayuda y el comando"),
+    CIERRE_MENU,
+)
 AYUDA = bloque(AYUDA_CUERPO, AYUDA_CIERRE)
+AYUDA_STAFF = bloque(LINEA_VACIA, seccion_menu(*SECCION_STAFF))
 
-#solo lo ven los líderes y curadores al pedir la ayuda, debajo de la normal
-AYUDA_STAFF = bloque(
-    "",
-    seccion("Para el staff"),
-    lista([
-        (f"{P}estado", "cómo estoy funcionando"),
-        (f"{P}borrados", "los últimos mensajes borrados de este chat"),
-        (f"{P}sorteo", f"30m premio abre un sorteo; {P}sortear lo termina ya"),
-    ]),
-)
+
+def ayuda_comando(fila: tuple[str, str], detalle: str | None) -> str:
+    """La ayuda de un solo comando: !ayuda trivia."""
+    return bloque(
+        fila_menu(*fila),
+        *([LINEA_VACIA, centrado(detalle)] if detalle else []),
+    )
 
 SOLO_STAFF = "Ese comando es solo para el staff. Buen intento, pero a este gato no se le engaña."
 

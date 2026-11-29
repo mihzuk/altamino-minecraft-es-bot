@@ -76,10 +76,36 @@ class TestComandos(unittest.TestCase):
         self.assertIsNone(comandos.separar("perfil"))
 
     def test_la_ayuda_lista_todos_los_comandos(self):
-        #si añado un comando y me olvido de ponerlo en la ayuda, esta prueba falla
+        #si añado un comando y me olvido de ponerlo en la ayuda, esta prueba falla.
+        #Cada comando tiene que salir en el menú o en los detalles de !ayuda <comando>
+        detalles = "\n".join(textos.DETALLES_AYUDA.values())
         for nombre, cmd in comandos.COMANDOS.items():
-            ayuda = textos.AYUDA_STAFF if cmd.solo_staff else textos.AYUDA
-            self.assertIn(textos.PREFIJO + nombre, ayuda)
+            ayuda = textos.AYUDA_STAFF if cmd.solo_staff else textos.AYUDA + detalles
+            self.assertIn(textos.PREFIJO + nombre, ayuda, nombre)
+
+    def test_ayuda_de_un_comando(self):
+        respuesta = responder("!ayuda trivia")
+        self.assertIn("𓏲 !trivia ── una pregunta de Minecraft", respuesta)
+        self.assertIn("primer intento", respuesta)
+        #con el ! delante y en mayúsculas también
+        self.assertEqual(responder("!ayuda !TRIVIA"), respuesta)
+        #un comando sin detalles enseña solo su línea
+        self.assertEqual(responder("!ayuda dado"), "[C]𓏲 !dado ── tiro un dado con la patita")
+
+    def test_la_ayuda_del_staff_solo_para_el_staff(self):
+        self.assertEqual(responder("!ayuda sortear"), textos.AYUDA)
+        self.assertIn("termina el sorteo ya", responder("!ayuda sortear", es_staff=True))
+
+    def test_menu_por_secciones(self):
+        self.assertIn("[C]୨ ᴊ ᴜ ᴇ ɢ ᴏ ꜱ ୧", textos.AYUDA)
+        self.assertIn("[C]𓏲 !reglas ── las reglas de la comunidad", textos.AYUDA)
+        #la sección del staff va antes del cierre
+        staff = responder("!ayuda", es_staff=True)
+        self.assertLess(staff.index("ꜱ ᴛ ᴀ ꜰ ꜰ"), staff.index(estilo.CIERRE_MENU))
+        self.assertNotIn("ꜱ ᴛ ᴀ ꜰ ꜰ", textos.AYUDA)
+
+    def test_titulo_de_seccion_con_varias_palabras(self):
+        self.assertEqual(estilo.titulo_seccion("Para todos"), "[C]୨ ᴘ ᴀ ʀ ᴀ   ᴛ ᴏ ᴅ ᴏ ꜱ ୧")
 
 
 class TestEstilo(unittest.TestCase):

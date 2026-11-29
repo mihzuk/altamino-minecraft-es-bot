@@ -71,6 +71,29 @@ def lista(filas: list[tuple[str, str]], etiquetas_versalitas: bool = False) -> s
     return "\n".join(lineas)
 
 
+#piezas del menú de ayuda, al estilo de los menús de bots de Amino
+PUNTOS = "[C]. . . . . . . . . . . . . . . . ."
+VIÑETA_MENU = "𓏲"
+CIERRE_MENU = f"[C]✧ ─────── {GATO} ─────── ✧"
+LINEA_VACIA = "[C]"
+
+
+def titulo_seccion(texto: str) -> str:
+    """"Juegos" -> "[C]୨ ᴊ ᴜ ᴇ ɢ ᴏ ꜱ ୧": versalitas con las letras separadas."""
+    palabras = versalitas(texto).split()
+    separadas = "   ".join(" ".join(palabra) for palabra in palabras)
+    return f"[C]୨ {separadas} ୧"
+
+
+def fila_menu(comando: str, descripcion: str) -> str:
+    return f"[C]{VIÑETA_MENU} {comando} ── {descripcion}"
+
+
+def seccion_menu(titulo: str, filas: list[tuple[str, str]]) -> str:
+    """Una sección del menú: título, línea de puntos y una fila por comando."""
+    return "\n".join([titulo_seccion(titulo), PUNTOS, *(fila_menu(c, d) for c, d in filas)])
+
+
 def limpiar_nick(nick: str | None, largo: int = 30) -> str:
     """Un nick en una sola línea y sin pasarse de largo.
 

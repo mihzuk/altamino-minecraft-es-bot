@@ -113,6 +113,16 @@ class Respuesta:
 
 @comando("ayuda")
 def _ayuda(ctx: Contexto) -> str:
+    #!ayuda trivia: solo la de ese comando (con o sin el !)
+    if ctx.args:
+        buscado = textos.PREFIJO + ctx.args[0].lower().lstrip(textos.PREFIJO)
+        secciones = list(textos.SECCIONES_AYUDA)
+        if ctx.es_staff:
+            secciones.append(textos.SECCION_STAFF)
+        for _, filas in secciones:
+            for fila in filas:
+                if fila[0] == buscado:
+                    return textos.ayuda_comando(fila, textos.DETALLES_AYUDA.get(buscado[1:]))
     if ctx.es_staff:
         return "\n".join((textos.AYUDA_CUERPO, textos.AYUDA_STAFF, textos.AYUDA_CIERRE))
     return textos.AYUDA
