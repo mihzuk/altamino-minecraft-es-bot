@@ -3,7 +3,7 @@
 Los mensajes largos usan las piezas de bot/estilo.py para que todos se vean igual.
 """
 
-from bot.estilo import SEPARADOR, bloque, centrado, cierre, encabezado, lista, seccion
+from bot.estilo import SEPARADOR, VIÑETA, bloque, centrado, cierre, encabezado, lista, seccion
 
 #el bot habla como Bigotes: un gato guardián, algo presumido, que espanta a los creepers
 NOMBRE_BOT = "Bigotes"
@@ -23,6 +23,7 @@ AYUDA_CUERPO = bloque(
         (f"{P}dado", "tiro un dado con la patita"),
         (f"{P}creeper", "llama a un creeper (yo te protejo)"),
         (f"{P}perfil", "tu ficha, o la de otro si lo mencionas"),
+        (f"{P}trivia", "una pregunta de Minecraft, ¡a ver quién acierta!"),
     ]),
 )
 AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
@@ -34,6 +35,7 @@ AYUDA_STAFF = bloque(
     seccion("Para el staff"),
     lista([
         (f"{P}estado", "cómo estoy funcionando"),
+        (f"{P}borrados", "los últimos mensajes borrados de este chat"),
     ]),
 )
 
@@ -45,6 +47,7 @@ ETIQUETA_NIVEL = "Nivel"
 ETIQUETA_REPUTACION = "Reputación"
 ETIQUETA_MENSAJES = "Mensajes"
 ETIQUETA_DESDE = "Le conozco desde"
+ETIQUETA_TRIVIA = "Aciertos en la trivia"
 
 
 def perfil(nombre: str, filas: list[tuple[str, str]]) -> str:
@@ -94,6 +97,7 @@ REGLAS = bloque(
     "2. Nada de spam ni publicidad.",
     "3. Publica contenido relacionado con Minecraft.",
     "4. Si tienes dudas, pregunta a un líder o curador.",
+    "5. Los mensajes borrados quedan a la vista del staff durante una hora, para moderar.",
     "",
     SEPARADOR,
 )
@@ -124,3 +128,49 @@ BIENVENIDA = bloque(
 )
 
 NOMBRE_POR_DEFECTO = "aventurero"
+
+
+#trivia de Minecraft
+TRIVIA_EN_MARCHA = "Ya hay una pregunta en marcha en este chat. ¡Responde esa primero!"
+
+
+def trivia_pregunta(pregunta: str, opciones: list[tuple[str, str]], segundos: int) -> str:
+    return bloque(
+        encabezado("Trivia de Minecraft", "responde con la letra o con la respuesta"),
+        "",
+        "[B]" + pregunta,
+        *(f"{VIÑETA} {letra}) {texto}" for letra, texto in opciones),
+        "",
+        centrado(f"Hay {segundos} segundos para responder. Solo vale el primer intento de cada uno"),
+    )
+
+
+#{nombre}, {letra}, {respuesta} y {total} se rellenan al acertar
+TRIVIA_ACIERTO = bloque(
+    "[CB]✦ ¡{nombre} ha acertado! ✦",
+    centrado("Era la {letra}) {respuesta}"),
+    centrado("Lleva {total} aciertos en la trivia"),
+    cierre(),
+)
+
+#cuando alguien falla; solo cuenta su primer intento, así que no puede volver a probar
+TRIVIA_FALLO = "Esa no es, {nombre}. Solo valía tu primer intento, ¡suerte en la próxima!"
+
+TRIVIA_TIEMPO = bloque(
+    "[CB]✦ ¡Se acabó el tiempo! ✦",
+    centrado("La respuesta era la {letra}) {respuesta}"),
+    cierre("a la próxima será"),
+)
+
+#mensajes borrados (solo para el staff)
+BORRADOS_VACIO = "No he visto borrar ningún mensaje en este chat en la última hora."
+#se añade al autor cuando el mensaje lo quitó el staff o AltAmino, no su autor
+MARCA_MODERACION = " (quitado por moderación)"
+
+
+def borrados(cantidad: int, filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        encabezado("Mensajes borrados", f"los últimos {cantidad} de este chat"),
+        "",
+        lista(filas),
+    )

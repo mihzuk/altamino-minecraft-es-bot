@@ -1,12 +1,15 @@
 """Manejadores de eventos del websocket de AltAmino."""
 
+import asyncio
 import logging
 import time
 
 from altamino.objects.args import wsEvent
 
 from bot import comandos, estilo, textos
+from bot import trivia as trivia_mod
 from bot.antispam import Limitador
+from bot.borrados import RegistroBorrados
 from bot.config import Config
 from bot.db import BaseDeDatos
 
@@ -17,6 +20,17 @@ ESPERA_BIENVENIDA = 300
 
 #si los mensajes no traen el nivel del autor, cada cuántos segundos como mucho lo consulto por persona
 ESPERA_CONSULTA_NIVEL = 600
+
+#segundos para responder a la trivia (las pruebas lo acortan)
+TIEMPO_TRIVIA = trivia_mod.TIEMPO
+
+#eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
+EVENTOS_BORRADO = {
+    wsEvent.on_delete_message: False,
+    wsEvent.on_text_message_force_removed: True,
+    wsEvent.on_chat_removed_message: True,
+    wsEvent.on_text_message_removed_by_admin: True,
+}
 
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
@@ -37,6 +51,8 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
     limite_consultas = Limitador(ESPERA_CONSULTA_NIVEL)
     estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
+    registro_borrados = RegistroBorrados()
+    trivia = trivia_mod.GestorTrivia()
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
@@ -90,6 +106,29 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         #cuento todos los mensajes, sean comandos o no
         db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
         await revisar_nivel(event, autor)
+        #lo recuerdo un rato por si lo borran (solo en memoria)
+        registro_borrados.guardar(msg.chatId, msg.messageId,
+                                  autor.nickname or textos.NOMBRE_POR_DEFECTO, msg.content)
+
+        #¿es la respuesta a una trivia en marcha?
+        partida = trivia.activa(msg.chatId)
+        resultado = trivia.responder(msg.chatId, autor.userId, msg.content)
+        if partida is not None:
+            log.info("Trivia en %s: %s escribió %r (correcta: %s) -> %s", msg.chatId,
+                     autor.nickname, msg.content, partida.letra_correcta, resultado)
+        if resultado is True:
+            if partida.tarea:
+                partida.tarea.cancel()
+            total = db.sumar_acierto_trivia(event.comId, autor.userId, autor.nickname)
+            await enviar(event.sub_client, msg.chatId, textos.TRIVIA_ACIERTO.format(
+                nombre=autor.nickname or textos.NOMBRE_POR_DEFECTO, letra=partida.letra_correcta.upper(),
+                respuesta=partida.correcta, total=total))
+            return
+        if resultado is False:
+            #aviso del fallo, para que se sepa que su respuesta contó
+            await enviar(event.sub_client, msg.chatId, textos.TRIVIA_FALLO.format(
+                nombre=autor.nickname or textos.NOMBRE_POR_DEFECTO), replyId=msg.messageId)
+            return
 
         #solo los comandos que existen gastan el límite anti-spam
         separado = comandos.separar(msg.content)
@@ -117,6 +156,9 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             bot_id=client.userId,
             encendido_desde=estado["encendido_desde"],
             comandos_respondidos=estado["comandos_respondidos"],
+            chat_id=msg.chatId,
+            borrados=registro_borrados,
+            trivia=trivia,
         )
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
@@ -128,6 +170,28 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             return
         estado["comandos_respondidos"] += 1
         await enviar(event.sub_client, msg.chatId, respuesta, replyId=msg.messageId)
+        #si el comando ha empezado una trivia, programo el final por tiempo
+        partida = trivia.activa(msg.chatId)
+        if partida is not None and partida.tarea is None:
+            partida.tarea = asyncio.create_task(fin_trivia(event.sub_client, msg.chatId, partida))
+
+    async def fin_trivia(sub_client, chat_id: str, partida) -> None:
+        await asyncio.sleep(TIEMPO_TRIVIA)
+        if trivia.terminar(chat_id, partida):
+            await enviar(sub_client, chat_id, textos.TRIVIA_TIEMPO.format(
+                letra=partida.letra_correcta.upper(), respuesta=partida.correcta))
+
+    def al_borrarse(por_moderacion: bool):
+        async def manejador(event):
+            if config.comunidad_id and str(event.comId) != str(config.comunidad_id):
+                return
+            msg = event.message
+            message_id = msg.messageId or (msg.data or {}).get("deletedMessageId")
+            registro_borrados.marcar_borrado(msg.chatId, message_id, por_moderacion)
+        return manejador
+
+    for tipo_evento, por_moderacion in EVENTOS_BORRADO.items():
+        client.event(tipo_evento)(al_borrarse(por_moderacion))
 
     @client.event(wsEvent.on_group_member_join)
     async def al_entrar_alguien(event):

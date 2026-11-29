@@ -36,6 +36,9 @@ bot/
 ├── comandos.py    Lógica de los comandos
 ├── eventos.py     Qué hace el bot con cada evento del chat
 ├── antispam.py    Límite de tiempo entre comandos
+├── estilo.py      Piezas de estilo de los mensajes ([C], [B], marcos, viñetas)
+├── trivia.py      Preguntas y partidas de la trivia de Minecraft
+├── borrados.py    Mensajes borrados recientes, solo en memoria
 └── db.py          Base de datos SQLite (se guarda en datos/, que no se sube)
 tests/             Pruebas sin conexión
 docs/img/          Imágenes del README

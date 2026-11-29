@@ -3,6 +3,7 @@
 Necesitan altamino instalado (pip install -r requirements.txt).
 """
 
+import asyncio
 import unittest
 from unittest import mock
 
@@ -39,14 +40,14 @@ class SubClientFalso:
 
 
 def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
-           rol=None, menciones=(), nivel=None):
+           rol=None, menciones=(), nivel=None, message_id="msg-1"):
     autor_datos = {"uid": autor, "nickname": nick}
     if nivel is not None:
         autor_datos["level"] = nivel
     if rol is not None:
         autor_datos["role"] = rol
     mensaje = {"type": tipo, "mediaType": 0, "content": texto, "threadId": chat,
-               "messageId": "msg-1", "author": autor_datos}
+               "messageId": message_id, "author": autor_datos}
     if menciones:
         mensaje["extensions"] = {"mentionedArray": [{"uid": m} for m in menciones]}
     return {"t": 1000, "o": {"ndcId": comId, "chatMessage": mensaje}}
@@ -178,6 +179,44 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         mensaje = sub.enviados[0]["mensaje"]
         self.assertIn("ɴɪᴠᴇʟ — 12", mensaje)
         self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 4.380", mensaje)
+
+    async def test_borrados_para_el_staff(self):
+        client, sub = self.preparar()
+        await client.call(evento("algo feo", nick="Alex", message_id="m-1"))
+        await client.call(evento(tipo=100, message_id="m-1"))
+        await client.call(evento("spam", nick="Steve", message_id="m-2"))
+        await client.call(evento(tipo=119, message_id="m-2"))
+        await client.call(evento("!borrados", autor="uid-lider", rol=100, message_id="m-3"))
+        mensaje = sub.enviados[-1]["mensaje"]
+        self.assertIn("Alex — algo feo", mensaje)
+        self.assertIn("Steve" + textos.MARCA_MODERACION + " — spam", mensaje)
+
+    async def test_trivia_gana_el_primero_que_acierta(self):
+        from bot.trivia import PREGUNTAS
+        #sin barajar, la respuesta correcta queda en la a
+        with mock.patch("bot.trivia.random.Random.choice", lambda self, s: PREGUNTAS[0]), \
+             mock.patch("bot.trivia.random.Random.shuffle", lambda self, s: None):
+            client, sub = self.preparar()
+            await client.call(evento("!trivia"))
+        self.assertIn(PREGUNTAS[0][0], sub.enviados[0]["mensaje"])
+        await client.call(evento("c", autor="uid-1", nick="Steve"))
+        #el fallo se avisa
+        self.assertEqual(sub.enviados[-1]["mensaje"], textos.TRIVIA_FALLO.format(nombre="Steve"))
+        #y su segundo intento ya no cuenta, aunque sea el bueno
+        enviados_antes = len(sub.enviados)
+        await client.call(evento("a", autor="uid-1", nick="Steve"))
+        self.assertEqual(len(sub.enviados), enviados_antes)
+        await client.call(evento("a", autor="uid-2", nick="Alex"))
+        self.assertIn("¡Alex ha acertado!", sub.enviados[-1]["mensaje"])
+        self.assertEqual(self.db.usuario("123", "uid-2").aciertos_trivia, 1)
+        self.assertEqual(self.db.usuario("123", "uid-1").aciertos_trivia, 0)
+
+    async def test_trivia_se_acaba_el_tiempo(self):
+        with mock.patch("bot.eventos.TIEMPO_TRIVIA", 0.01):
+            client, sub = self.preparar()
+            await client.call(evento("!trivia"))
+            await asyncio.sleep(0.05)
+        self.assertIn("¡Se acabó el tiempo!", sub.enviados[-1]["mensaje"])
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

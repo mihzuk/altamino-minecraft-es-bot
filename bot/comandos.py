@@ -5,7 +5,9 @@ import time
 from dataclasses import dataclass, field
 
 from bot import textos
+from bot.borrados import RegistroBorrados
 from bot.db import BaseDeDatos
+from bot.trivia import LETRAS, TIEMPO, GestorTrivia
 
 
 @dataclass
@@ -26,6 +28,11 @@ class Contexto:
     comandos_respondidos: int = 0
     #perfil de AltAmino (nivel, reputación) de la persona que se consulta, si el comando lo pide
     perfil_nativo: object | None = None
+    #el chat donde se escribió el comando
+    chat_id: str = ""
+    #mensajes borrados recientes (solo en memoria) y partidas de trivia
+    borrados: RegistroBorrados | None = None
+    trivia: GestorTrivia | None = None
 
 
 @dataclass(frozen=True)
@@ -150,6 +157,8 @@ def _perfil(ctx: Contexto) -> str:
     if usuario is not None:
         filas.append((textos.ETIQUETA_MENSAJES, str(usuario.mensajes)))
         filas.append((textos.ETIQUETA_DESDE, "el " + _fecha(usuario.primera_vez)))
+        if usuario.aciertos_trivia:
+            filas.append((textos.ETIQUETA_TRIVIA, str(usuario.aciertos_trivia)))
 
     nombre = (usuario and usuario.nickname) or getattr(nativo, "nickname", None)
     return textos.perfil(nombre or textos.NOMBRE_POR_DEFECTO, filas)
@@ -162,3 +171,29 @@ def _estado(ctx: Contexto) -> str:
         comandos=ctx.comandos_respondidos,
         usuarios=ctx.db.contar_usuarios(ctx.com_id),
     )
+
+
+@comando("trivia")
+def _trivia(ctx: Contexto) -> str:
+    partida = ctx.trivia.empezar(ctx.chat_id)
+    if partida is None:
+        return textos.TRIVIA_EN_MARCHA
+    opciones = [(LETRAS[i].upper(), texto) for i, texto in enumerate(partida.opciones)]
+    return textos.trivia_pregunta(partida.pregunta, opciones, TIEMPO)
+
+
+@comando("borrados", solo_staff=True)
+def _borrados(ctx: Contexto) -> str:
+    #!borrados 10 muestra 10; sin número, 5; como mucho 15
+    cantidad = 5
+    if ctx.args and ctx.args[0].isdigit():
+        cantidad = max(1, min(int(ctx.args[0]), 15))
+    borrados = ctx.borrados.ultimos(ctx.chat_id, cantidad) if ctx.borrados else []
+    if not borrados:
+        return textos.BORRADOS_VACIO
+    filas = []
+    for b in borrados:
+        hora = time.strftime("%H:%M", time.localtime(b.hora))
+        marca = textos.MARCA_MODERACION if b.por_moderacion else ""
+        filas.append((f"{hora} {b.autor}{marca}", b.texto))
+    return textos.borrados(len(filas), filas)

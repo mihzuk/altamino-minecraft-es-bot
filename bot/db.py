@@ -20,6 +20,8 @@ MIGRACIONES = [
     """,
     #2: el último nivel nativo de AltAmino que vio el bot, para anunciar cuando alguien sube
     "ALTER TABLE usuarios ADD COLUMN nivel INTEGER;",
+    #3: aciertos en la trivia de Minecraft
+    "ALTER TABLE usuarios ADD COLUMN aciertos_trivia INTEGER NOT NULL DEFAULT 0;",
 ]
 
 
@@ -32,6 +34,7 @@ class Usuario:
     ultimo_mensaje: int
     mensajes: int
     nivel: int | None = None
+    aciertos_trivia: int = 0
 
 
 class BaseDeDatos:
@@ -84,6 +87,22 @@ class BaseDeDatos:
                 (nivel, str(com_id), user_id),
             )
         return fila["nivel"] if fila else None
+
+    def sumar_acierto_trivia(self, com_id, user_id: str, nickname: str | None) -> int:
+        """Suma un acierto y devuelve el total del usuario."""
+        ahora = int(self._reloj())
+        with self._con:
+            self._con.execute(
+                """
+                INSERT INTO usuarios (com_id, user_id, nickname, primera_vez, ultimo_mensaje,
+                                      mensajes, aciertos_trivia)
+                VALUES (?, ?, ?, ?, ?, 0, 1)
+                ON CONFLICT (com_id, user_id) DO UPDATE SET
+                    aciertos_trivia = usuarios.aciertos_trivia + 1
+                """,
+                (str(com_id), user_id, nickname, ahora, ahora),
+            )
+        return self.usuario(com_id, user_id).aciertos_trivia
 
     def usuario(self, com_id, user_id: str) -> Usuario | None:
         fila = self._con.execute(
