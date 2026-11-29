@@ -18,6 +18,14 @@ from main import crear_cliente, iniciar_sesion
 UID_BOT = "uid-del-bot"
 
 
+class RespuestaJson:
+    def __init__(self, datos):
+        self._datos = datos
+
+    async def json(self):
+        return self._datos
+
+
 async def sin_fotos(enlaces):
     """En las pruebas no se descarga nada de internet: todas las fotos faltan."""
     return [None] * len(enlaces)
@@ -43,8 +51,15 @@ class SubClientFalso:
         #mensajes con imagen que manda el bot directamente al servidor
         self.imagenes = []
         self.falla_imagen = False
+        #miembros recientes de la comunidad y comentarios que deja el bot en los muros
+        self.recientes = []
+        self.comentarios = []
 
     async def make_async_request(self, metodo, ruta, datos_enviados=None):
+        if metodo == "POST" and ruta.endswith("/comment"):
+            self.comentarios.append({"ruta": ruta, **datos_enviados})
+        if "type=recent" in ruta:
+            return RespuestaJson({"userProfileList": self.recientes})
         if metodo == "POST" and ruta.endswith("/message"):
             if self.falla_imagen:
                 raise ConnectionError("502")
@@ -355,6 +370,28 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!top"))
         self.assertEqual(len(sub.imagenes), 1)
         self.assertIn("ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ", sub.imagenes[0]["content"])
+
+    async def test_bienvenida_en_el_muro_a_quien_entra(self):
+        from datetime import datetime, timezone
+
+        def miembro(uid, nick):
+            ahora = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return {"uid": uid, "nickname": nick, "createdTime": ahora}
+
+        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01), \
+             mock.patch("bot.eventos.INTERVALO_MIEMBROS", 0):
+            client, sub = self.preparar()
+            sub.recientes = [miembro("uid-viejo", "Viejo")]
+            #un mensaje cualquiera: así el bot sabe en qué comunidad está
+            await client.call(evento("hola"))
+            await asyncio.sleep(0.05)
+            #la primera vuelta solo apunta a los que ya estaban
+            self.assertEqual(sub.comentarios, [])
+            sub.recientes = [miembro("uid-alex", "Alex"), miembro("uid-viejo", "Viejo")]
+            await asyncio.sleep(0.05)
+        self.assertEqual(len(sub.comentarios), 1)
+        self.assertTrue(sub.comentarios[0]["ruta"].endswith("/s/user-profile/uid-alex/comment"))
+        self.assertIn("ʙɪᴇɴᴠᴇɴɪᴅᴏ/ᴀ, Alex", sub.comentarios[0]["content"])
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

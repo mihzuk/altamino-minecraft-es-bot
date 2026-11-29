@@ -47,6 +47,8 @@ class Config:
     formato: bool = True
     #responder a !perfil y !top con una tarjeta como imagen (si no, con texto)
     tarjetas: bool = True
+    #dar la bienvenida en el muro a quien entra en la comunidad
+    bienvenida_muro: bool = True
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -62,4 +64,6 @@ class Config:
             ruta_db=os.environ.get("BOT_DB", "").strip() or "datos/bot.db",
             formato=os.environ.get("BOT_FORMATO", "si").strip().lower() not in ("no", "0", "false"),
             tarjetas=os.environ.get("BOT_TARJETAS", "si").strip().lower() not in ("no", "0", "false"),
+            bienvenida_muro=os.environ.get("BOT_BIENVENIDA_MURO", "si").strip().lower()
+            not in ("no", "0", "false"),
         )

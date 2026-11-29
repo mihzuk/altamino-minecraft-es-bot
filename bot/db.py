@@ -54,6 +54,15 @@ MIGRACIONES = [
         enviado INTEGER NOT NULL DEFAULT 0
     );
     """,
+    #6: miembros de la comunidad que ya se han visto, para dar la bienvenida solo a los nuevos
+    """
+    CREATE TABLE miembros_vistos (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        visto INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
 ]
 
 
@@ -275,6 +284,33 @@ class BaseDeDatos:
                 (recordatorio_id, user_id),
             )
         return cursor.rowcount == 1
+
+    #miembros vistos (para la bienvenida en el muro)
+
+    def comunidad_vista(self, com_id) -> bool:
+        """True si ya se ha mirado alguna vez la lista de miembros de esta comunidad."""
+        fila = self._con.execute(
+            "SELECT 1 FROM miembros_vistos WHERE com_id = ? LIMIT 1", (str(com_id),)
+        ).fetchone()
+        return fila is not None
+
+    def miembros_no_vistos(self, com_id, user_ids: list[str]) -> set[str]:
+        if not user_ids:
+            return set()
+        marcas = ",".join("?" * len(user_ids))
+        filas = self._con.execute(
+            f"SELECT user_id FROM miembros_vistos WHERE com_id = ? AND user_id IN ({marcas})",
+            (str(com_id), *user_ids),
+        ).fetchall()
+        return set(user_ids) - {f["user_id"] for f in filas}
+
+    def marcar_miembros_vistos(self, com_id, user_ids: list[str]) -> None:
+        ahora = int(self._reloj())
+        with self._con:
+            self._con.executemany(
+                "INSERT OR IGNORE INTO miembros_vistos (com_id, user_id, visto) VALUES (?, ?, ?)",
+                [(str(com_id), uid, ahora) for uid in user_ids],
+            )
 
     def contar_usuarios(self, com_id) -> int:
         fila = self._con.execute(

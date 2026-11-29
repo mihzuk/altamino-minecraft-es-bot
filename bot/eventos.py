@@ -8,6 +8,7 @@ import time
 
 from altamino.objects.args import wsEvent
 
+from bot import bienvenidas as bienvenidas_mod
 from bot import comandos, estilo, fotos, textos
 from bot import encuestas as encuestas_mod
 from bot import sorteos as sorteos_mod
@@ -32,6 +33,8 @@ DURACION_ENCUESTA = encuestas_mod.DURACION
 #cada cuántos segundos se mira si algún sorteo ha terminado o toca algún recordatorio
 #(las pruebas lo acortan)
 INTERVALO_VIGILANCIA = 15
+#cada cuántos segundos se mira si ha entrado alguien nuevo en la comunidad
+INTERVALO_MIEMBROS = 300
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -92,12 +95,38 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
             except Exception as error:
                 log.error("No pude mandar el recordatorio %s: %s", recordatorio.id, error)
 
+    #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
+    #por última vez su lista de miembros
+    comunidades: set[str] = {str(config.comunidad_id)} if config.comunidad_id else set()
+    ultima_revision_miembros: dict[str, float] = {}
+
+    async def revisar_bienvenidas() -> None:
+        """Da la bienvenida en el muro a quien ha entrado en la comunidad desde la última vez."""
+        if not config.bienvenida_muro:
+            return
+        ahora = time.time()
+        for com_id in list(comunidades):
+            if ahora - ultima_revision_miembros.get(com_id, 0) < INTERVALO_MIEMBROS:
+                continue
+            ultima_revision_miembros[com_id] = ahora
+            sub_client = client.get_community_client(int(com_id))
+            perfiles = await bienvenidas_mod.miembros_recientes(sub_client, com_id)
+            for user_id, nick in bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora):
+                try:
+                    texto = textos.BIENVENIDA_MURO.format(nombre=textos.nombre(nick))
+                    if not config.formato:
+                        texto = estilo.quitar_formato(texto)
+                    await bienvenidas_mod.comentar_en_muro(sub_client, com_id, user_id, texto)
+                    log.info("Bienvenida en el muro de %s", textos.nombre(nick))
+                except Exception as error:
+                    log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
+
     async def vigilar() -> None:
         #sorteos y recordatorios están en la base de datos, así que esto sigue funcionando
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
-            for revisar in (revisar_sorteos, revisar_recordatorios):
+            for revisar in (revisar_sorteos, revisar_recordatorios, revisar_bienvenidas):
                 try:
                     await revisar()
                 except Exception as error:
@@ -201,6 +230,7 @@ def registrar(client, config: Config, db: BaseDeDatos) -> None:
         autor = msg.author
         #cuento todos los mensajes, sean comandos o no
         db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
+        comunidades.add(str(event.comId))
         await revisar_nivel(event, autor)
         #lo recuerdo un rato por si lo borran (solo en memoria)
         registro_borrados.guardar(msg.chatId, msg.messageId,

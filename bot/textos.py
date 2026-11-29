@@ -213,6 +213,15 @@ BIENVENIDA = bloque(
 
 NOMBRE_POR_DEFECTO = "aventurero"
 
+#bienvenida en el muro de quien entra en la comunidad ({nombre} se rellena con su nick)
+BIENVENIDA_MURO = bloque(
+    encabezado("¡Bienvenido/a, {nombre}!", "a la comunidad"),
+    centrado("Soy " + NOMBRE_BOT + ", el gato guardián de por aquí"),
+    centrado("Lee las reglas y pásate por el chat general"),
+    centrado("Allí escribe " + P + "ayuda para conocerme"),
+    cierre(),
+)
+
 
 def nombre(nick: str | None) -> str:
     """El nick listo para ponerlo en un mensaje: en una línea, no muy largo, y con nombre si no tiene."""

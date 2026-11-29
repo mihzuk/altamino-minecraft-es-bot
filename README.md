@@ -65,6 +65,8 @@ Necesitas Python 3.10 o superior y una cuenta de AltAmino para el bot, unida a l
 
 Líderes y curadores tienen su propia ayuda, `!ayuda-staff`, y además `!estado`, para ver cómo está funcionando el bot; `!borrados`, para ver los mensajes borrados de la última hora en ese chat, y `!sorteo 30m premio` para abrir un sorteo (`!sortear` lo termina antes de tiempo). Los mensajes borrados solo se guardan en memoria y nunca se escriben en disco.
 
+Cuando alguien entra en la comunidad, Bigotes le deja un comentario de bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `BOT_BIENVENIDA_MURO=no` en `.env`.
+
 ## Contribuir
 
 Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/new/choose). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
