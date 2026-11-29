@@ -1,0 +1,83 @@
+"""Base de datos del bot (SQLite). Guarda lo que el bot necesita recordar entre arranques."""
+
+import os
+import sqlite3
+import time
+from dataclasses import dataclass
+
+#cada vez que cambie la estructura de las tablas, se añade un paso aquí y nunca se borran los viejos
+MIGRACIONES = [
+    """
+    CREATE TABLE usuarios (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        primera_vez INTEGER NOT NULL,
+        ultimo_mensaje INTEGER NOT NULL,
+        mensajes INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+]
+
+
+@dataclass(frozen=True)
+class Usuario:
+    com_id: str
+    user_id: str
+    nickname: str | None
+    primera_vez: int
+    ultimo_mensaje: int
+    mensajes: int
+
+
+class BaseDeDatos:
+    def __init__(self, ruta: str = ":memory:", reloj=None):
+        if ruta != ":memory:":
+            carpeta = os.path.dirname(ruta)
+            if carpeta:
+                os.makedirs(carpeta, exist_ok=True)
+        self._con = sqlite3.connect(ruta)
+        self._con.row_factory = sqlite3.Row
+        #el reloj se puede cambiar en las pruebas
+        self._reloj = reloj or time.time
+        self._migrar()
+
+    def _migrar(self) -> None:
+        #user_version guarda cuántas migraciones se han aplicado ya
+        version = self._con.execute("PRAGMA user_version").fetchone()[0]
+        for numero, sql in enumerate(MIGRACIONES[version:], start=version + 1):
+            with self._con:
+                self._con.executescript(sql)
+                self._con.execute(f"PRAGMA user_version = {numero}")
+
+    def cerrar(self) -> None:
+        self._con.close()
+
+    def registrar_mensaje(self, com_id, user_id: str, nickname: str | None) -> None:
+        """Cuenta un mensaje del usuario y actualiza su nick."""
+        ahora = int(self._reloj())
+        with self._con:
+            self._con.execute(
+                """
+                INSERT INTO usuarios (com_id, user_id, nickname, primera_vez, ultimo_mensaje, mensajes)
+                VALUES (?, ?, ?, ?, ?, 1)
+                ON CONFLICT (com_id, user_id) DO UPDATE SET
+                    nickname = COALESCE(excluded.nickname, usuarios.nickname),
+                    ultimo_mensaje = excluded.ultimo_mensaje,
+                    mensajes = usuarios.mensajes + 1
+                """,
+                (str(com_id), user_id, nickname, ahora, ahora),
+            )
+
+    def usuario(self, com_id, user_id: str) -> Usuario | None:
+        fila = self._con.execute(
+            "SELECT * FROM usuarios WHERE com_id = ? AND user_id = ?", (str(com_id), user_id)
+        ).fetchone()
+        return Usuario(**dict(fila)) if fila else None
+
+    def contar_usuarios(self, com_id) -> int:
+        fila = self._con.execute(
+            "SELECT COUNT(*) FROM usuarios WHERE com_id = ?", (str(com_id),)
+        ).fetchone()
+        return fila[0]

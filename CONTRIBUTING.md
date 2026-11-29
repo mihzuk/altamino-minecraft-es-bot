@@ -15,7 +15,8 @@ pip install -r requirements-dev.txt
 
 1. Crea una rama desde `main`: `git switch -c mi-cambio`.
 2. Haz el cambio. Para añadir un comando, pon su texto en `bot/textos.py`,
-   una entrada en `COMANDOS` de `bot/comandos.py` y una línea en la ayuda.
+   una función con `@comando("nombre")` en `bot/comandos.py` y una línea en la ayuda.
+   Si es solo para el staff, usa `@comando("nombre", solo_staff=True)` y ponlo en `AYUDA_STAFF`.
 3. Comprueba que todo pasa:
    ```bash
    python -m unittest
@@ -34,7 +35,8 @@ bot/
 ├── textos.py      Textos que envía el bot y el prefijo de los comandos
 ├── comandos.py    Lógica de los comandos
 ├── eventos.py     Qué hace el bot con cada evento del chat
-└── antispam.py    Límite de tiempo entre comandos
+├── antispam.py    Límite de tiempo entre comandos
+└── db.py          Base de datos SQLite (se guarda en datos/, que no se sube)
 tests/             Pruebas sin conexión
 docs/img/          Imágenes del README
 .github/           Pruebas automáticas y plantillas

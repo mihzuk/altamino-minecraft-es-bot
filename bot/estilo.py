@@ -1,0 +1,81 @@
+"""Piezas de estilo para los mensajes, con los códigos de formato de Amino.
+
+Los códigos van al principio de cada línea y afectan a la línea entera:
+[C] centrado, [B] negrita, [I] cursiva, [U] subrayado, [S] tachado. Se combinan: [CB], [CBI]...
+"""
+
+import re
+import unicodedata
+
+#marco redondeado para los títulos, como en los blogs de Amino
+MARCO_ARRIBA = "[C]╭─────── ✦ ───────╮"
+MARCO_ABAJO = "[C]╰─────── ✦ ───────╯"
+SEPARADOR = "[C]┈┈┈┈┈┈ ⋆ ┈┈┈┈┈┈"
+VIÑETA = "◦"
+#el gatito de Bigotes
+GATO = "ᓚᘏᗢ"
+
+#letras versalitas, la "fuente" típica de los blogs de Amino. Solo para títulos y etiquetas:
+#los comandos se dejan en letra normal para que se puedan escribir
+_VERSALITAS = str.maketrans(
+    "abcdefghijklmnopqrstuvwxyz",
+    "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ",
+)
+
+#reconoce los códigos de formato al principio de cada línea
+_CODIGOS = re.compile(r"^\[[CBIUS]+\]", re.MULTILINE)
+#lo que va entre llaves ({nombre}) se rellena después y no se toca
+_HUECOS = re.compile(r"(\{[^}]*\})")
+
+
+def versalitas(texto: str) -> str:
+    def convertir(trozo: str) -> str:
+        #quito las tildes porque las versalitas no las tienen (á -> a -> ᴀ)
+        sin_tildes = "".join(
+            c for c in unicodedata.normalize("NFD", trozo) if unicodedata.category(c) != "Mn"
+        )
+        return sin_tildes.lower().translate(_VERSALITAS)
+
+    partes = _HUECOS.split(texto)
+    return "".join(p if _HUECOS.fullmatch(p) else convertir(p) for p in partes)
+
+
+def encabezado(titulo: str, subtitulo: str | None = None) -> str:
+    """Título dentro del marco, con un subtítulo opcional en cursiva."""
+    lineas = [MARCO_ARRIBA, f"[CB]{versalitas(titulo)}"]
+    if subtitulo:
+        lineas.append(f"[CI]{subtitulo}")
+    lineas.append(MARCO_ABAJO)
+    return "\n".join(lineas)
+
+
+def seccion(texto: str) -> str:
+    return f"[B]✦ {versalitas(texto)}"
+
+
+def centrado(texto: str) -> str:
+    return f"[C]{texto}"
+
+
+def cierre(texto: str = "¡miau!") -> str:
+    return f"[C]{GATO} {texto}"
+
+
+def lista(filas: list[tuple[str, str]], etiquetas_versalitas: bool = False) -> str:
+    """Una fila por elemento: ◦ nombre — descripción."""
+    lineas = []
+    for nombre, descripcion in filas:
+        if etiquetas_versalitas:
+            nombre = versalitas(nombre)
+        lineas.append(f"{VIÑETA} {nombre} — {descripcion}")
+    return "\n".join(lineas)
+
+
+def bloque(*partes: str) -> str:
+    """Une las partes de un mensaje, una debajo de otra."""
+    return "\n".join(partes)
+
+
+def quitar_formato(texto: str) -> str:
+    """Quita los códigos, por si el formato está desactivado en .env."""
+    return _CODIGOS.sub("", texto)

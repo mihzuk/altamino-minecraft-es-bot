@@ -39,14 +39,24 @@ class Config:
     comunidad_id: str
     #segundos que tiene que esperar cada usuario entre comandos
     espera_comandos: float = 3.0
+    #IDs de usuario con permisos de staff aunque no sean líderes ni curadores
+    staff_ids: frozenset[str] = frozenset()
+    #dónde se guarda la base de datos
+    ruta_db: str = "datos/bot.db"
+    #usar los códigos de formato de Amino ([C], [B]...) en los mensajes
+    formato: bool = True
 
     @classmethod
     def desde_entorno(cls) -> "Config":
         cargar_env()
+        staff = os.environ.get("BOT_STAFF_IDS", "")
         return cls(
             email=os.environ.get("BOT_EMAIL", ""),
             password=os.environ.get("BOT_PASSWORD", ""),
             device_id=os.environ.get("BOT_DEVICE_ID") or None,
             comunidad_id=os.environ.get("BOT_COMUNIDAD_ID", ""),
             espera_comandos=_numero("BOT_ESPERA_SEGUNDOS", 3.0),
+            staff_ids=frozenset(s.strip() for s in staff.split(",") if s.strip()),
+            ruta_db=os.environ.get("BOT_DB", "").strip() or "datos/bot.db",
+            formato=os.environ.get("BOT_FORMATO", "si").strip().lower() not in ("no", "0", "false"),
         )

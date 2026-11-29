@@ -6,32 +6,51 @@ Necesitan altamino instalado (pip install -r requirements.txt).
 import unittest
 from unittest import mock
 
+from altamino.utils import exceptions
+
 from bot import textos
 from bot.config import Config
-from main import crear_cliente
+from bot.db import BaseDeDatos
+from main import crear_cliente, iniciar_sesion
 
 UID_BOT = "uid-del-bot"
+#primera línea del informe de !estado
+INFORME = textos.ESTADO.split("\n")[0]
 
 
 class SubClientFalso:
     def __init__(self):
         self.enviados = []
+        #roles que devuelve get_user_info, por si el mensaje no trae el rol
+        self.roles = {}
+
+    async def get_user_info(self, userId):
+        from altamino.objects.resp import UserProfile
+        return UserProfile({"uid": userId, "role": self.roles.get(userId, 0)})
 
     async def send_message(self, chatId, message, replyId=None, mentionUserIds=None):
         self.enviados.append({"chatId": chatId, "mensaje": message, "replyId": replyId})
 
 
-def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1"):
-    return {"t": 1000, "o": {"ndcId": comId, "chatMessage": {
-        "type": tipo, "mediaType": 0, "content": texto, "threadId": chat,
-        "messageId": "msg-1", "author": {"uid": autor, "nickname": nick}}}}
+def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
+           rol=None, menciones=()):
+    autor_datos = {"uid": autor, "nickname": nick}
+    if rol is not None:
+        autor_datos["role"] = rol
+    mensaje = {"type": tipo, "mediaType": 0, "content": texto, "threadId": chat,
+               "messageId": "msg-1", "author": autor_datos}
+    if menciones:
+        mensaje["extensions"] = {"mentionedArray": [{"uid": m} for m in menciones]}
+    return {"t": 1000, "o": {"ndcId": comId, "chatMessage": mensaje}}
 
 
 class TestEventos(unittest.IsolatedAsyncioTestCase):
-    def preparar(self, comunidad_id="", espera=3.0):
-        config = Config(email="", password="", device_id="0" * 82,
-                        comunidad_id=comunidad_id, espera_comandos=espera)
-        client = crear_cliente(config)
+    def preparar(self, comunidad_id="", espera=3.0, staff_ids=frozenset(), formato=True):
+        config = Config(email="", password="", device_id="0" * 82, comunidad_id=comunidad_id,
+                        espera_comandos=espera, staff_ids=staff_ids, formato=formato)
+        self.db = BaseDeDatos()
+        self.addCleanup(self.db.cerrar)
+        client = crear_cliente(config, self.db)
         client.set_userId(UID_BOT)
         sub = SubClientFalso()
         client.get_community_client = lambda comId=None, aminoId=None: sub
@@ -45,6 +64,13 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados[0]["replyId"], "msg-1")
         self.assertEqual(sub.enviados[0]["chatId"], "chat-1")
 
+    async def test_sin_formato_quita_los_codigos(self):
+        client, sub = self.preparar(formato=False)
+        await client.call(evento("!ayuda"))
+        mensaje = sub.enviados[0]["mensaje"]
+        self.assertNotIn("[C", mensaje)
+        self.assertIn("!reglas", mensaje)
+
     async def test_ignora_texto_normal(self):
         client, sub = self.preparar()
         await client.call(evento("hola a todos"))
@@ -54,6 +80,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         await client.call(evento("!ayuda", autor=UID_BOT))
         self.assertEqual(sub.enviados, [])
+        #y tampoco se cuenta a sí mismo
+        self.assertIsNone(self.db.usuario("123", UID_BOT))
 
     async def test_bienvenida(self):
         client, sub = self.preparar()
@@ -86,10 +114,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!dado"))
         self.assertEqual(len(sub.enviados), 2)
 
-    async def test_texto_normal_no_gasta_el_limite(self):
-        #hablar normal no cuenta, solo los comandos
+    async def test_texto_normal_y_comandos_inventados_no_gastan_el_limite(self):
         client, sub = self.preparar()
         await client.call(evento("hola"))
+        await client.call(evento("!noexiste"))
         await client.call(evento("!ayuda"))
         self.assertEqual(len(sub.enviados), 1)
 
@@ -98,6 +126,55 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento(tipo=101, nick="Alex"))
         await client.call(evento(tipo=101, nick="Alex"))
         self.assertEqual(len(sub.enviados), 1)
+
+    async def test_cuenta_los_mensajes(self):
+        client, sub = self.preparar()
+        await client.call(evento("hola"))
+        await client.call(evento("¿qué tal?"))
+        self.assertEqual(self.db.usuario("123", "uid-usuario").mensajes, 2)
+
+    async def test_perfil_con_mencion(self):
+        client, sub = self.preparar()
+        await client.call(evento("buenas", autor="uid-alex", nick="Alex"))
+        await client.call(evento("!perfil @Alex", menciones=["uid-alex"]))
+        self.assertIn("Alex", sub.enviados[0]["mensaje"])
+
+    async def test_perfil_del_propio_bot(self):
+        client, sub = self.preparar()
+        await client.call(evento("!perfil @Bigotes", menciones=[UID_BOT]))
+        self.assertEqual(sub.enviados[0]["mensaje"], textos.PERFIL_YO)
+
+    async def test_staff_por_rol(self):
+        client, sub = self.preparar()
+        await client.call(evento("!estado", rol=0))
+        await client.call(evento("!estado", autor="uid-lider", rol=100))
+        self.assertEqual(sub.enviados[0]["mensaje"], textos.SOLO_STAFF)
+        self.assertIn(INFORME, sub.enviados[1]["mensaje"])
+
+    async def test_staff_sin_rol_en_el_mensaje_lo_consulta(self):
+        client, sub = self.preparar()
+        sub.roles["uid-curador"] = 101
+        await client.call(evento("!estado", autor="uid-curador"))
+        await client.call(evento("!estado", autor="uid-miembro"))
+        self.assertIn(INFORME, sub.enviados[0]["mensaje"])
+        self.assertEqual(sub.enviados[1]["mensaje"], textos.SOLO_STAFF)
+
+    async def test_staff_por_lista(self):
+        client, sub = self.preparar(staff_ids=frozenset({"uid-amigo"}))
+        await client.call(evento("!estado", autor="uid-amigo"))
+        self.assertIn(INFORME, sub.enviados[0]["mensaje"])
+
+
+class TestLogin(unittest.IsolatedAsyncioTestCase):
+    async def test_contrasena_mal_da_un_mensaje_claro(self):
+        class ClienteFalso:
+            async def login(self, email, password):
+                raise exceptions.InvalidAccountOrPassword({})
+
+        config = Config(email="a@b.c", password="mal", device_id=None, comunidad_id="")
+        with self.assertRaises(SystemExit) as error:
+            await iniciar_sesion(ClienteFalso(), config)
+        self.assertIn("Correo o contraseña incorrectos", str(error.exception))
 
 
 if __name__ == "__main__":

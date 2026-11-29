@@ -1,4 +1,9 @@
-"""Textos que envía el bot. Edítalos aquí sin tocar la lógica."""
+"""Textos que envía el bot. Edítalos aquí sin tocar la lógica.
+
+Los mensajes largos usan las piezas de bot/estilo.py para que todos se vean igual.
+"""
+
+from bot.estilo import SEPARADOR, bloque, centrado, cierre, encabezado, lista, seccion
 
 #el bot habla como Bigotes: un gato guardián, algo presumido, que espanta a los creepers
 NOMBRE_BOT = "Bigotes"
@@ -7,22 +12,81 @@ NOMBRE_BOT = "Bigotes"
 PREFIJO = "!"
 P = PREFIJO
 
-AYUDA = (
-    f"¡Miau! Soy {NOMBRE_BOT}, el gato guardián de la comunidad. Esto es lo que sé hacer:\n"
-    f"{P}ayuda: esta lista\n"
-    f"{P}reglas: las reglas de la comunidad\n"
-    f"{P}consejo: un consejo de Minecraft\n"
-    f"{P}dado: tiro un dado con la patita\n"
-    f"{P}creeper: llama a un creeper (tranquilo, yo te protejo)"
+#la ayuda va en dos partes para que la del staff se pueda meter antes del cierre
+AYUDA_CUERPO = bloque(
+    encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
+    "",
+    lista([
+        (f"{P}ayuda", "esta lista"),
+        (f"{P}reglas", "las reglas de la comunidad"),
+        (f"{P}consejo", "un consejo de Minecraft"),
+        (f"{P}dado", "tiro un dado con la patita"),
+        (f"{P}creeper", "llama a un creeper (yo te protejo)"),
+        (f"{P}perfil", "tu ficha, o la de otro si lo mencionas"),
+    ]),
+)
+AYUDA_CIERRE = bloque("", SEPARADOR, cierre())
+AYUDA = bloque(AYUDA_CUERPO, AYUDA_CIERRE)
+
+#solo lo ven los líderes y curadores al pedir la ayuda, debajo de la normal
+AYUDA_STAFF = bloque(
+    "",
+    seccion("Para el staff"),
+    lista([
+        (f"{P}estado", "cómo estoy funcionando"),
+    ]),
 )
 
-REGLAS = (
-    "Las reglas de la casa, que yo vigilo desde el tejado:\n"
-    "1. Respeta a todos los miembros.\n"
-    "2. Nada de spam ni publicidad.\n"
-    "3. Publica contenido relacionado con Minecraft.\n"
-    "4. Si tienes dudas, pregunta a un líder o curador."
+SOLO_STAFF = "Ese comando es solo para el staff. Buen intento, pero a este gato no se le engaña."
+
+#{nombre}, {mensajes} y {desde} se rellenan con los datos guardados
+PERFIL = bloque(
+    encabezado("Ficha de {nombre}", "según mis bigotes"),
+    "",
+    lista([
+        ("Mensajes", "{mensajes}"),
+        ("Le conozco desde", "el {desde}"),
+    ], etiquetas_versalitas=True),
 )
+
+#easter egg: cuando piden el perfil del propio bot
+PERFIL_YO = bloque(
+    encabezado("¡Oye, pero ese soy yo!", "bueno, ahí va mi ficha"),
+    "",
+    lista([
+        ("Vidas", "9 (de momento)"),
+        ("Creepers que han pasado", "0"),
+        ("Siestas al día", "todas las que puedo"),
+    ], etiquetas_versalitas=True),
+    "",
+    cierre(),
+)
+
+PERFIL_DESCONOCIDO = "Mmm, a esa persona todavía no la he olido por aquí. Que escriba algo y la apunto."
+
+ESTADO = bloque(
+    encabezado("Informe del gato guardián"),
+    "",
+    lista([
+        ("Despierto desde hace", "{tiempo}"),
+        ("Comandos respondidos", "{comandos}"),
+        ("Miembros que conozco", "{usuarios}"),
+    ], etiquetas_versalitas=True),
+)
+
+REGLAS = bloque(
+    encabezado("Reglas de la casa", "las vigilo desde el tejado"),
+    "",
+    "1. Respeta a todos los miembros.",
+    "2. Nada de spam ni publicidad.",
+    "3. Publica contenido relacionado con Minecraft.",
+    "4. Si tienes dudas, pregunta a un líder o curador.",
+    "",
+    SEPARADOR,
+)
+
+#el consejo elegido se pone debajo de este título
+TITULO_CONSEJO = seccion("Consejo de Bigotes")
 
 CONSEJOS = [
     "Nunca caves hacia abajo en línea recta, podrías caer en lava. Los gatos caemos de pie, tú no.",
@@ -38,9 +102,12 @@ DADO = "Empujo el dado con la patita y... ¡te salió un {numero}!"
 CREEPER = "¿Un creeper? ¡Fffff! Conmigo cerca no se atreve a acercarse. ¡Miau!"
 
 #{nombre} se cambia por el nick de quien entra
-BIENVENIDA = (
-    "¡Miau! Bienvenido/a, {nombre}. Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad. "
-    "Escribe " + P + "ayuda para ver lo que sé hacer."
+BIENVENIDA = bloque(
+    encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
+    "",
+    centrado("Escribe " + P + "ayuda para ver lo que sé hacer"),
+    "",
+    cierre(),
 )
 
 NOMBRE_POR_DEFECTO = "aventurero"

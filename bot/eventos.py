@@ -1,23 +1,44 @@
 """Manejadores de eventos del websocket de AltAmino."""
 
 import logging
+import time
 
 from altamino.objects.args import wsEvent
 
-from bot import comandos, textos
+from bot import comandos, estilo, textos
 from bot.antispam import Limitador
 from bot.config import Config
+from bot.db import BaseDeDatos
 
 log = logging.getLogger("bot")
 
 #tiempo mínimo entre dos bienvenidas a la misma persona en el mismo chat (por si entra y sale)
 ESPERA_BIENVENIDA = 300
 
+#roles de AltAmino que cuentan como staff: líder, curador y agente
+ROLES_STAFF = {100, 101, 102}
 
-def registrar(client, config: Config) -> None:
+
+def es_staff(autor, config: Config) -> bool:
+    if autor.userId in config.staff_ids:
+        return True
+    try:
+        return int(autor.role or 0) in ROLES_STAFF
+    except (TypeError, ValueError):
+        return False
+
+
+def registrar(client, config: Config, db: BaseDeDatos) -> None:
     """Registra los manejadores de eventos en el cliente."""
     limite_comandos = Limitador(config.espera_comandos)
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
+    estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
+
+    async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
+        #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
+        if not config.formato:
+            texto = estilo.quitar_formato(texto)
+        await sub_client.send_message(chat_id, texto, **opciones)
 
     def debe_ignorar(event) -> bool:
         #ignoro mis propios mensajes (para no responderme en bucle), los de otras comunidades
@@ -32,15 +53,43 @@ def registrar(client, config: Config) -> None:
     async def al_recibir_mensaje(event):
         if debe_ignorar(event):
             return
-        respuesta = comandos.responder(event.message.content)
-        if not respuesta:
+        msg = event.message
+        autor = msg.author
+        #cuento todos los mensajes, sean comandos o no
+        db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
+
+        #solo los comandos que existen gastan el límite anti-spam
+        separado = comandos.separar(msg.content)
+        if separado is None or separado[0] not in comandos.COMANDOS:
             return
         #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
-        if not limite_comandos.permitir(event.message.chatId, event.message.author.userId):
+        if not limite_comandos.permitir(msg.chatId, autor.userId):
             return
-        await event.sub_client.send_message(
-            event.message.chatId, respuesta, replyId=event.message.messageId
+        staff = es_staff(autor, config)
+        #si el mensaje no trae el rol del autor, lo miro en su perfil (solo para comandos de staff)
+        if not staff and autor.role is None and comandos.COMANDOS[separado[0]].solo_staff:
+            try:
+                perfil = await event.sub_client.get_user_info(autor.userId)
+                staff = es_staff(perfil, config)
+            except Exception as error:
+                log.warning("No pude ver el rol de %s: %s", autor.userId, error)
+        ctx = comandos.Contexto(
+            args=[],
+            autor_id=autor.userId,
+            autor_nick=autor.nickname,
+            com_id=str(event.comId),
+            db=db,
+            es_staff=staff,
+            menciones=list(msg.mentionUserIds or []),
+            bot_id=client.userId,
+            encendido_desde=estado["encendido_desde"],
+            comandos_respondidos=estado["comandos_respondidos"],
         )
+        respuesta = comandos.responder(msg.content, ctx)
+        if not respuesta:
+            return
+        estado["comandos_respondidos"] += 1
+        await enviar(event.sub_client, msg.chatId, respuesta, replyId=msg.messageId)
 
     @client.event(wsEvent.on_group_member_join)
     async def al_entrar_alguien(event):
@@ -49,9 +98,7 @@ def registrar(client, config: Config) -> None:
         if not limite_bienvenidas.permitir(event.message.chatId, event.message.author.userId):
             return
         nombre = event.message.author.nickname or textos.NOMBRE_POR_DEFECTO
-        await event.sub_client.send_message(
-            event.message.chatId, textos.BIENVENIDA.format(nombre=nombre)
-        )
+        await enviar(event.sub_client, event.message.chatId, textos.BIENVENIDA.format(nombre=nombre))
 
     @client.error_handler()
     async def al_fallar(error, event):
