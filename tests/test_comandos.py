@@ -5,6 +5,7 @@ Ejecutar desde la raíz del proyecto:
 """
 
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -23,7 +24,7 @@ class TestComandos(unittest.TestCase):
 
     def test_dado_entre_1_y_6(self):
         for _ in range(50):
-            numero = int(comandos.responder("!dado").split()[-1])
+            numero = int(re.search(r"\d+",comandos.responder("!dado")).group())
             self.assertTrue(1 <= numero <= 6)
 
     def test_mayusculas_y_argumentos(self):

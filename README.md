@@ -21,6 +21,16 @@
 - **Estable**: se reconecta solo si se cae la conexión
 - **Fácil de ampliar**: añadir un comando es tocar dos archivos
 
+## Conoce a Bigotes
+
+<img src="docs/img/bigotes.svg" alt="Bigotes, el gato guardián" width="120" align="right">
+
+Bigotes es el gato guardián de la comunidad. Da la bienvenida a quien llega, recuerda las reglas, reparte consejos de Minecraft y, como buen gato, mantiene a los creepers bien lejos.
+
+En AltAmino lo encontrarás como **Bigotes Bot**. Salúdalo con `!ayuda`.
+
+<br clear="right">
+
 ## Inicio rápido
 
 ```powershell
@@ -45,7 +55,7 @@ Necesitas Python 3.10 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!reglas` | Reglas de la comunidad |
 | `!consejo` | Un consejo aleatorio de Minecraft |
 | `!dado` | Tira un dado del 1 al 6 |
-| `!creeper` | ...ssssss |
+| `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
 
 ## Contribuir
 
