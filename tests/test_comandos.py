@@ -15,7 +15,7 @@ from datetime import UTC
 from types import SimpleNamespace
 from unittest import mock
 
-from bot import comandos, estilo, ranking, tarjetas, textos, tiempo
+from bot import comandos, estilo, normas, ranking, tarjetas, textos, tiempo
 from bot.antispam import Limitador
 from bot.borrados import DURACION, MAX_LARGO, RegistroBorrados
 from bot.config import cargar_env
@@ -54,7 +54,7 @@ def responder(texto, **datos):
 class TestComandos(unittest.TestCase):
     def test_comandos_conocidos(self):
         self.assertEqual(responder("!ayuda"), textos.AYUDA)
-        self.assertEqual(responder("!reglas"), textos.REGLAS)
+        self.assertEqual(responder("!reglas"), textos.reglas(normas.lista(nueva_db())))
         consejo = responder("!consejo")
         self.assertTrue(consejo.startswith(textos.TITULO_CONSEJO))
         self.assertIn(consejo.split("\n", 1)[1], textos.CONSEJOS)
@@ -120,7 +120,8 @@ class TestComandos(unittest.TestCase):
     def test_la_seccion_del_staff_solo_para_el_staff(self):
         self.assertEqual(responder("!ayuda-staff"), textos.SOLO_STAFF)
         self.assertIn("!borrados", responder("!ayuda-staff", es_staff=True))
-        self.assertEqual(responder("!ayuda staff"), textos.AYUDA)
+        #sin ser staff, "!ayuda staff" explica el comando !staff (quién es el staff)
+        self.assertIn("quién es el staff", responder("!ayuda staff"))
 
     def test_ayuda_de_comandos_que_no_salen_en_el_menu(self):
         self.assertIn("!top-dia", responder("!ayuda top"))
@@ -144,7 +145,7 @@ class TestEstilo(unittest.TestCase):
         self.assertIn("!perfil", textos.AYUDA_SECCIONES["comunidad"])
 
     def test_los_mensajes_largos_usan_formato(self):
-        for texto in (textos.AYUDA, textos.REGLAS, textos.BIENVENIDA):
+        for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex", ["Respeta"], "", [], [])):
             self.assertTrue(texto.startswith(estilo.MARCO_ARRIBA))
 
 
@@ -944,8 +945,8 @@ class TestRoleplay(unittest.TestCase):
         return asyncio.run(comandos.responder(texto, ctx))
 
     def test_no_pisa_otros_comandos(self):
-        from bot import roleplay
-        nombres = roleplay.comandos()
+        from bot.comandos import roleplay
+        nombres = roleplay.acciones()
         self.assertEqual(len(nombres), len(set(nombres)))
         for nombre in nombres:
             self.assertIn(nombre, comandos.COMANDOS)
@@ -967,7 +968,7 @@ class TestRoleplay(unittest.TestCase):
         self.assertEqual(self.rp("!abrazar"), textos.ROLEPLAY_FORMATO.format(comando="abrazar"))
         self.assertIn("Alex", self.rp("!bailar"))
         self.assertEqual(self.rp("!abrazar @Alex", ["uid-1"]), textos.ROLEPLAY_A_TI_MISMO)
-        from bot.roleplay import A_BIGOTES
+        from bot.comandos.roleplay import A_BIGOTES
         respuesta = self.rp("!acariciar @Bigotes", ["uid-bot"])
         self.assertTrue(any(f.format(de="Alex") in respuesta for f in A_BIGOTES))
 
@@ -1037,7 +1038,7 @@ class TestEconomia(unittest.TestCase):
         self.db = nueva_db()
         ranking.olvidar()
         #sin misiones del día, para que los premios no cambien las cuentas
-        sin_misiones = mock.patch("bot.economia.misiones_del_dia", return_value=[])
+        sin_misiones = mock.patch("bot.reglas_economia.misiones_del_dia", return_value=[])
         sin_misiones.start()
         self.addCleanup(sin_misiones.stop)
 
@@ -1049,7 +1050,7 @@ class TestEconomia(unittest.TestCase):
         return respuesta
 
     def test_diario_y_racha(self):
-        from bot.economia import esmeraldas_diario
+        from bot.reglas_economia import esmeraldas_diario
         self.assertIn("+50 esmeraldas", self.e("!diario"))
         self.assertEqual(self.e("!diario"), textos.DIARIO_YA)
         self.assertEqual(self.db.esmeraldas("123", "uid-1"), 50)
@@ -1079,7 +1080,7 @@ class TestEconomia(unittest.TestCase):
     def test_botin_valido(self):
         import random as azar_mod
 
-        from bot.economia import ACCIONES, MATERIALES, botin
+        from bot.reglas_economia import ACCIONES, MATERIALES, botin
         azar = azar_mod.Random(1)
         for accion in ACCIONES:
             for _ in range(50):
@@ -1088,7 +1089,7 @@ class TestEconomia(unittest.TestCase):
                     self.assertGreater(cantidad, 0)
 
     def test_leer_materiales(self):
-        from bot.economia import leer_material
+        from bot.reglas_economia import leer_material
         self.assertEqual(leer_material("Diamantes"), "diamante")
         self.assertEqual(leer_material("carbon"), "carbon")
         self.assertEqual(leer_material("CARBÓN"), "carbon")
@@ -1142,7 +1143,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
         self.db = nueva_db()
         for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve")):
             self.db.registrar_mensaje("123", uid, nick)
-        sin_misiones = mock.patch("bot.economia.misiones_del_dia", return_value=[])
+        sin_misiones = mock.patch("bot.reglas_economia.misiones_del_dia", return_value=[])
         sin_misiones.start()
         self.addCleanup(sin_misiones.stop)
 
@@ -1179,7 +1180,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
     def test_las_herramientas_mejoran_el_botin(self):
         import random as azar_mod
 
-        from bot.economia import botin, mejor_herramienta
+        from bot.reglas_economia import botin, mejor_herramienta
         self.assertEqual(mejor_herramienta("minar", {"pico_piedra", "pico_diamante", "cana"}), "pico_diamante")
         self.assertIsNone(mejor_herramienta("talar", {"pico_piedra"}))
 
@@ -1254,7 +1255,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
 
 class TestMisiones(unittest.TestCase):
     def test_siempre_las_mismas_el_mismo_dia(self):
-        from bot.economia import MISIONES_AL_DIA, misiones_del_dia
+        from bot.reglas_economia import MISIONES_AL_DIA, misiones_del_dia
         hoy = misiones_del_dia("uid-1", "2026-11-29")
         self.assertEqual(hoy, misiones_del_dia("uid-1", "2026-11-29"))
         self.assertEqual(len(hoy), MISIONES_AL_DIA)
@@ -1262,7 +1263,7 @@ class TestMisiones(unittest.TestCase):
     def test_completar_una_mision_da_el_premio(self):
         db = nueva_db()
         mision = [("minar", "Mina {meta} veces", 2, 40)]
-        with mock.patch("bot.economia.misiones_del_dia", return_value=mision):
+        with mock.patch("bot.reglas_economia.misiones_del_dia", return_value=mision):
             def minar():
                 db.poner_espera("123", "uid-1", "minar", 0)
                 return responder("!minar", db=db, autor_id="uid-1")
@@ -1551,32 +1552,32 @@ class TestJuegosRapidos(unittest.TestCase):
         return respuesta
 
     def test_8ball(self):
-        from bot.juegos import RESPUESTAS_8BALL
+        from bot.azar import RESPUESTAS_8BALL
         self.assertEqual(self.j("!8ball"), textos.BOLA_FORMATO)
         texto = self.j("!8ball ¿lloverá?")
         self.assertIn("¿lloverá?", texto)
         self.assertTrue(any(r in texto for r in RESPUESTAS_8BALL))
 
     def test_ruleta(self):
-        from bot.juegos import PREMIOS_RULETA
+        from bot.azar import PREMIOS_RULETA
         texto = self.j("!ruleta")
         self.assertIn("Alex", texto)
         self.assertTrue(any(p in texto for p, _ in PREMIOS_RULETA))
 
     def test_la_compatibilidad_no_cambia(self):
-        from bot.juegos import compatibilidad
+        from bot.azar import compatibilidad
         valores = {compatibilidad("a", "b") for _ in range(5)} | {compatibilidad("b", "a")}
         self.assertEqual(len(valores), 1)
         for i in range(50):
             self.assertTrue(0 <= compatibilidad(f"u{i}", "x") <= 100)
 
     def test_nombre_de_pareja(self):
-        from bot.juegos import nombre_pareja
+        from bot.azar import nombre_pareja
         self.assertEqual(nombre_pareja("Alex", "Steve"), "Aleve")
         self.assertEqual(nombre_pareja("A", "B"), "AB")
 
     def test_ship_en_texto(self):
-        from bot.juegos import compatibilidad
+        from bot.azar import compatibilidad
         self.assertEqual(self.j("!ship"), textos.SHIP_FORMATO)
         self.assertEqual(self.j("!ship @a @a", ["uid-2", "uid-2"]), textos.SHIP_MISMO)
         texto = self.j("!ship @Steve", ["uid-2"])
@@ -1823,6 +1824,139 @@ class TestAjustes(unittest.TestCase):
         for clave in ("formato", "tarjetas", "espera", "zona-horaria", "normas"):
             self.assertIn(clave, lista)
         self.assertEqual(self.c("!config tarjetas si", staff=False), textos.SOLO_STAFF)
+
+
+class TestNormasYStaff(unittest.TestCase):
+    def setUp(self):
+        from bot import equipo
+        equipo.olvidar()
+        self.db = nueva_db()
+
+    def test_normas_editables(self):
+        originales = normas.lista(self.db)
+        self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db), textos.SOLO_STAFF)
+        self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db, es_staff=True),
+                         textos.REGLA_ANADIDA.format(total=len(originales) + 1))
+        self.assertIn("No pidas rangos", responder("!reglas", db=self.db))
+        self.assertEqual(responder("!regla quitar 1", db=self.db, es_staff=True),
+                         textos.REGLA_QUITADA.format(texto=originales[0]))
+        self.assertEqual(responder("!regla quitar 99", db=self.db, es_staff=True), textos.REGLA_NO_EXISTE)
+        self.assertEqual(responder("!regla añadir " + "x" * 201, db=self.db, es_staff=True),
+                         textos.REGLA_NO_ANADIDA)
+        responder("!regla restaurar", db=self.db, es_staff=True)
+        self.assertEqual(normas.lista(self.db), originales)
+
+    def test_reglas_con_enlace(self):
+        from bot.ajustes import Ajustes
+        ajustes = Ajustes(self.db)
+        ajustes.poner("normas", "https://altamino.top/blog/normas")
+        self.assertIn("Todas las normas: https://altamino.top/blog/normas",
+                      responder("!reglas", db=self.db, ajustes=ajustes))
+
+    def test_staff(self):
+        class Staff:
+            def __init__(self):
+                self.req = self
+
+            async def make_async_request(self, metodo, ruta, datos=None):
+                lista = {"leaders": [{"nickname": "Mihzuk"}], "curators": [{"nickname": "Steve"}]}
+                tipo = ruta.split("type=")[1].split("&")[0]
+
+                class Json:
+                    async def json(self):
+                        return {"userProfileList": lista.get(tipo, [])}
+
+                return Json()
+
+        texto = asyncio.run(comandos.responder("!staff", contexto(sub_client=Staff())))
+        self.assertIn("Líderes: Mihzuk", texto)
+        self.assertIn("Curadores: Steve", texto)
+
+    def test_bienvenida_completa(self):
+        texto = textos.bienvenida("Alex", ["Respeta", "Sin spam", "Minecraft", "Cuarta"],
+                                  "https://ejemplo/normas", ["Mihzuk"], [])
+        self.assertIn("1. Respeta", texto)
+        self.assertNotIn("Cuarta", texto)
+        self.assertIn("Todas las normas: https://ejemplo/normas", texto)
+        self.assertIn("Líderes: Mihzuk", texto)
+        self.assertNotIn("Curadores", texto)
+
+
+class TestAgenda(unittest.TestCase):
+    def setUp(self):
+        tiempo.usar_zona("America/Bogota")
+        #el reloj de la base de datos empieza en la hora real (las fechas de !evento son reales)
+        #y se puede mover para probar los avisos
+        self.ahora = [int(time.time())]
+        self.db = nueva_db(reloj=lambda: self.ahora[0])
+
+    def e(self, texto, autor="uid-1", nick="Alex", staff=False, chat="c"):
+        return responder(texto, db=self.db, autor_id=autor, autor_nick=nick, es_staff=staff, chat_id=chat)
+
+    def test_leer_cuando(self):
+        from datetime import datetime
+
+        from bot import agenda
+        from bot.tiempo import _zona as zona
+        ahora = datetime(2026, 11, 29, 12, 0, tzinfo=zona)
+        cuando = agenda.leer_cuando("5/12", "18:00", ahora)
+        self.assertEqual((cuando.day, cuando.month, cuando.year, cuando.hour), (5, 12, 2026, 18))
+        #una fecha que ya pasó este año es la del año que viene
+        self.assertEqual(agenda.leer_cuando("1/1", "10:00", ahora).year, 2027)
+        for fecha, hora in [("31/2", "10:00"), ("5/12", "25:00"), ("ayer", "10:00"), ("1/1/2020", "10:00")]:
+            self.assertIsNone(agenda.leer_cuando(fecha, hora, ahora), (fecha, hora))
+
+    def test_niveles_de_aviso(self):
+        from bot import agenda
+        self.assertEqual(agenda.nivel_de_aviso(100_000, 0), 0)
+        self.assertEqual(agenda.nivel_de_aviso(86_400, 0), agenda.AVISO_DIA)
+        self.assertEqual(agenda.nivel_de_aviso(3_000, 0), agenda.AVISO_HORA)
+        self.assertEqual(agenda.nivel_de_aviso(0, 0), agenda.AVISO_EMPIEZA)
+
+    def test_crear_apuntarse_y_avisos(self):
+        from bot import agenda
+        cuando = self.ahora[0] + 3 * 86400
+        evento = agenda.crear(self.db, "123", "c", "Torneo", cuando, "uid-staff")
+        self.assertTrue(self.e("!voy").startswith("¡Apuntado/a a Torneo!"))
+        self.assertEqual(self.e("!voy"), textos.VOY_YA.format(titulo="Torneo"))
+        self.e("!voy 1", autor="uid-2", nick="Steve")
+        self.assertEqual(len(agenda.asistentes(self.db, evento.id)), 2)
+        self.assertEqual(agenda.avisos_pendientes(self.db), [])
+        #un día antes
+        self.ahora[0] = cuando - 86400 + 5
+        [(avisado, nivel)] = agenda.avisos_pendientes(self.db)
+        self.assertEqual((avisado.id, nivel), (evento.id, agenda.AVISO_DIA))
+        respuesta = comandos.aviso_evento(self.db, avisado, nivel)
+        self.assertEqual(respuesta.menciones, ["uid-1", "uid-2"])
+        self.assertIn(estilo.mencion("Steve"), respuesta.texto)
+        #no se repite
+        self.assertEqual(agenda.avisos_pendientes(self.db), [])
+        #si el bot estuvo apagado hasta que empezó, solo va el aviso de empezar
+        self.ahora[0] = cuando + 60
+        self.assertEqual([n for _, n in agenda.avisos_pendientes(self.db)], [agenda.AVISO_EMPIEZA])
+
+    def test_un_evento_muy_cercano_no_avisa_de_lo_que_ya_paso(self):
+        from bot import agenda
+        agenda.crear(self.db, "123", "c", "Ya casi", self.ahora[0] + 1800, "uid-staff")
+        self.assertEqual(agenda.avisos_pendientes(self.db), [])
+
+    def test_comandos_de_staff_y_cancelar(self):
+        self.assertEqual(self.e("!evento 5/12 18:00 Torneo"), textos.SOLO_STAFF)
+        self.assertIn("Torneo de construcción", self.e("!evento 5/12 18:00 Torneo de construcción", staff=True))
+        self.assertEqual(self.e("!evento mañana Torneo", staff=True), textos.EVENTO_FORMATO)
+        self.assertIn("Torneo de construcción", self.e("!eventos"))
+        self.e("!voy 1")
+        cancelado = self.e("!evento borrar 1", staff=True)
+        self.assertEqual(cancelado.menciones, ["uid-1"])
+        self.assertEqual(self.e("!eventos"), textos.EVENTOS_VACIO)
+        self.assertEqual(self.e("!voy 1"), textos.VOY_CUAL)
+
+    def test_novoy(self):
+        from bot import agenda
+        agenda.crear(self.db, "123", "c", "Torneo", self.ahora[0] + 86400 * 2, "uid-staff")
+        self.assertEqual(self.e("!novoy"), textos.NOVOY_NO.format(titulo="Torneo"))
+        self.e("!voy")
+        self.assertEqual(self.e("!novoy"), textos.NOVOY_OK.format(titulo="Torneo"))
 
 
 class TestCopias(unittest.TestCase):

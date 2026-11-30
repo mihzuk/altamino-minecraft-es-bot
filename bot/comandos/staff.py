@@ -6,6 +6,7 @@ import time
 from bot import (
     amino,
     mantenimiento,
+    normas,
     textos,
     tiempo,
 )
@@ -142,3 +143,22 @@ def _config(ctx: Contexto) -> str:
     if clave == "zona-horaria":
         tiempo.usar_zona(ctx.ajustes.valor(clave))
     return textos.CONFIG_OK.format(clave=clave, valor=nuevo or "(sin poner)")
+
+
+@comando("regla", solo_staff=True)
+def _regla(ctx: Contexto) -> str:
+    """!regla añadir texto, !regla quitar 2 o !regla restaurar."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("añadir", "anadir", "poner", "nueva"):
+        if not normas.anadir(ctx.db, " ".join(ctx.args[1:])):
+            return textos.REGLA_NO_ANADIDA
+        return textos.REGLA_ANADIDA.format(total=len(normas.lista(ctx.db)))
+    if opcion in ("quitar", "borrar"):
+        if len(ctx.args) < 2 or not ctx.args[1].isdigit():
+            return textos.REGLA_FORMATO
+        quitada = normas.quitar(ctx.db, int(ctx.args[1]))
+        return textos.REGLA_QUITADA.format(texto=quitada) if quitada else textos.REGLA_NO_EXISTE
+    if opcion == "restaurar":
+        normas.restaurar(ctx.db)
+        return textos.REGLAS_RESTAURADAS
+    return textos.REGLA_FORMATO

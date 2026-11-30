@@ -3,7 +3,9 @@
 import time
 
 from bot import (
+    agenda,
     textos,
+    tiempo,
 )
 from bot.comandos.base import (
     Contexto,
@@ -159,3 +161,79 @@ def aviso_recordatorio(recordatorio) -> Respuesta:
         textos.recordatorio(textos.nombre(recordatorio.nickname), recordatorio.texto),
         menciones=[recordatorio.user_id],
     )
+
+
+#eventos de la comunidad
+def _evento_elegido(ctx: Contexto) -> agenda.Evento | None:
+    """!voy 3 elige el evento 3; !voy solo, el próximo de este chat (o el único de la comunidad)."""
+    if ctx.args and ctx.args[0].isdigit():
+        evento = agenda.obtener(ctx.db, ctx.com_id, int(ctx.args[0]))
+        return evento if evento and not evento.cancelado and evento.cuando > ctx.db.ahora() else None
+    proximos = agenda.proximos(ctx.db, ctx.com_id)
+    del_chat = [e for e in proximos if e.chat_id == ctx.chat_id]
+    if del_chat:
+        return del_chat[0]
+    return proximos[0] if len(proximos) == 1 else None
+
+
+@comando("evento", solo_staff=True)
+def _evento(ctx: Contexto):
+    #!evento borrar 3
+    if ctx.args and ctx.args[0].lower() in ("borrar", "cancelar"):
+        if len(ctx.args) < 2 or not ctx.args[1].isdigit():
+            return textos.EVENTO_FORMATO
+        evento = agenda.cancelar(ctx.db, ctx.com_id, int(ctx.args[1]))
+        if evento is None:
+            return textos.EVENTO_NO_EXISTE
+        apuntados = agenda.asistentes(ctx.db, evento.id)[:agenda.MAX_MENCIONES]
+        return Respuesta(textos.evento_cancelado(evento.titulo, [textos.nombre(n) for _, n in apuntados]),
+                         menciones=[u for u, _ in apuntados])
+    #!evento 5/12 18:00 Torneo de construcción
+    if len(ctx.args) < 3:
+        return textos.EVENTO_FORMATO
+    cuando = agenda.leer_cuando(ctx.args[0], ctx.args[1])
+    titulo = " ".join(ctx.args[2:]).strip()
+    if cuando is None or not titulo or len(titulo) > agenda.MAX_TITULO:
+        return textos.EVENTO_FORMATO
+    if len(agenda.proximos(ctx.db, ctx.com_id)) >= agenda.MAX_EVENTOS:
+        return textos.EVENTO_LLENO.format(maximo=agenda.MAX_EVENTOS)
+    evento = agenda.crear(ctx.db, ctx.com_id, ctx.chat_id, titulo, int(cuando.timestamp()), ctx.autor_id)
+    return textos.evento_creado(evento.id, evento.titulo, tiempo.fecha_larga(evento.cuando))
+
+
+@comando("eventos")
+def _eventos(ctx: Contexto) -> str:
+    proximos = agenda.proximos(ctx.db, ctx.com_id)
+    if not proximos:
+        return textos.EVENTOS_VACIO
+    return textos.lista_eventos([(e.id, e.titulo, tiempo.fecha_larga(e.cuando), len(agenda.asistentes(ctx.db, e.id)))
+                                 for e in proximos])
+
+
+@comando("voy")
+def _voy(ctx: Contexto) -> str:
+    evento = _evento_elegido(ctx)
+    if evento is None:
+        return textos.VOY_CUAL
+    if not agenda.apuntar(ctx.db, evento.id, ctx.autor_id, ctx.autor_nick):
+        return textos.VOY_YA.format(titulo=evento.titulo)
+    return textos.VOY_OK.format(titulo=evento.titulo, cuando=tiempo.fecha_larga(evento.cuando),
+                                total=len(agenda.asistentes(ctx.db, evento.id)))
+
+
+@comando("novoy")
+def _novoy(ctx: Contexto) -> str:
+    evento = _evento_elegido(ctx)
+    if evento is None:
+        return textos.VOY_CUAL
+    if not agenda.desapuntar(ctx.db, evento.id, ctx.autor_id):
+        return textos.NOVOY_NO.format(titulo=evento.titulo)
+    return textos.NOVOY_OK.format(titulo=evento.titulo)
+
+
+def aviso_evento(db, evento: agenda.Evento, nivel: int) -> Respuesta:
+    """El aviso del día antes, de la hora antes o de empezar, mencionando a los apuntados."""
+    apuntados = agenda.asistentes(db, evento.id)[:agenda.MAX_MENCIONES]
+    return Respuesta(textos.aviso_evento(nivel, evento.id, evento.titulo, tiempo.fecha_larga(evento.cuando),
+                                         [textos.nombre(n) for _, n in apuntados]),
+                     menciones=[u for u, _ in apuntados])

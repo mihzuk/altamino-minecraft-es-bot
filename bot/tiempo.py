@@ -78,3 +78,15 @@ def leer_fecha_iso(texto) -> float | None:
     if fecha.tzinfo is None:
         fecha = fecha.replace(tzinfo=UTC)
     return fecha.timestamp()
+
+
+DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+         "octubre", "noviembre", "diciembre"]
+
+
+def fecha_larga(segundos: float) -> str:
+    """1764982800 -> "viernes 5 de diciembre a las 20:00", con la hora de la comunidad."""
+    momento = datetime.fromtimestamp(segundos, _zona)
+    return (f"{DIAS_SEMANA[momento.weekday()]} {momento.day} de {MESES[momento.month - 1]} "
+            f"a las {momento:%H:%M}")

@@ -2,10 +2,7 @@
 
 import random
 
-from bot import (
-    roleplay,
-    textos,
-)
+from bot import datos, textos
 from bot.comandos.base import (
     Contexto,
     Respuesta,
@@ -13,16 +10,29 @@ from bot.comandos.base import (
     nick_de,
 )
 
+#las frases están en bot/datos/roleplay.json. {de} es quien escribe el comando y {para} la
+#mención de la otra persona (ya con su @); cada acción tiene varias frases y se elige una al azar
+_DATOS = datos.cargar("roleplay")
+#acciones con otra persona: !abrazar @alguien
+CON_MENCION = {k: (v["descripcion"], v["frases"]) for k, v in _DATOS["con_mencion"].items()}
+#acciones de uno mismo: !bailar (!minar y !pescar se guardan para la economía)
+SIN_MENCION = {k: (v["descripcion"], v["frases"]) for k, v in _DATOS["sin_mencion"].items()}
+#lo que dice Bigotes si le hacen roleplay a él
+A_BIGOTES = _DATOS["a_bigotes"]
 
-#roleplay
+
+def acciones() -> list[str]:
+    return [*CON_MENCION, *SIN_MENCION]
+
+
 def _registrar_roleplay(nombre: str) -> None:
-    """Cada acción de bot/roleplay.py es un comando: !abrazar, !bailar..."""
-    con_mencion = nombre in roleplay.CON_MENCION
+    """Cada acción de bot/datos/roleplay.json es un comando: !abrazar, !bailar..."""
+    con_mencion = nombre in CON_MENCION
 
     async def accion(ctx: Contexto):
         de = textos.nombre(ctx.autor_nick)
         if not con_mencion:
-            frase = random.choice(roleplay.SIN_MENCION[nombre][1])
+            frase = random.choice(SIN_MENCION[nombre][1])
             return textos.roleplay(frase.format(de=de))
         if not ctx.menciones:
             return textos.ROLEPLAY_FORMATO.format(comando=nombre)
@@ -30,10 +40,10 @@ def _registrar_roleplay(nombre: str) -> None:
         if para == ctx.autor_id:
             return textos.ROLEPLAY_A_TI_MISMO
         if ctx.bot_id and para == ctx.bot_id:
-            return textos.roleplay(random.choice(roleplay.A_BIGOTES).format(de=de))
+            return textos.roleplay(random.choice(A_BIGOTES).format(de=de))
         if ctx.db.roleplay_bloqueado(ctx.com_id, para, ctx.autor_id):
             return textos.ROLEPLAY_BLOQUEADO
-        frase = random.choice(roleplay.CON_MENCION[nombre][1])
+        frase = random.choice(CON_MENCION[nombre][1])
         nombre_para = textos.nombre(await nick_de(ctx, para))
         texto = textos.roleplay(frase.format(de=de, para=textos.mencion(nombre_para)))
         return Respuesta(texto, menciones=[para])
@@ -41,7 +51,7 @@ def _registrar_roleplay(nombre: str) -> None:
     comando(nombre)(accion)
 
 
-for _nombre in roleplay.comandos():
+for _nombre in acciones():
     _registrar_roleplay(_nombre)
 
 

@@ -19,6 +19,7 @@ from bot.estilo import (
     mencion,
     seccion,
     seccion_menu,
+    versalitas,
 )
 
 #el bot habla como Bigotes: un gato guardián, algo presumido, que espanta a los creepers
@@ -33,6 +34,7 @@ P = PREFIJO
 SECCIONES_AYUDA = {
     "comunidad": ("Comunidad", "reglas, perfiles, cumpleaños y rankings", [
         (f"{P}reglas", "las reglas de la comunidad"),
+        (f"{P}staff", "quién es el staff"),
         (f"{P}perfil", "tu ficha o la de otro"),
         (f"{P}cumple", "15/03: te felicito ese día"),
         (f"{P}cumples", "los de esta semana"),
@@ -98,6 +100,8 @@ SECCIONES_AYUDA = {
         (f"{P}votar", "vota en la encuesta del chat"),
         (f"{P}participar", "apúntate al sorteo del chat"),
         (f"{P}recordar", "30m regar el trigo"),
+        (f"{P}eventos", "lo que viene en la comunidad"),
+        (f"{P}voy", "apúntate al próximo evento"),
     ]),
 }
 #solo para líderes y curadores
@@ -110,6 +114,8 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
     (f"{P}config", "mis ajustes"),
+    (f"{P}regla", "añadir o quitar normas"),
+    (f"{P}evento", "5/12 18:00 título: crea un evento"),
 ])
 
 #más detalles de cada comando, para !ayuda <comando>
@@ -135,6 +141,15 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "eventos": f"Los próximos eventos con su número. Apúntate con {P}voy y el número, o {P}voy solo "
+               f"para el próximo de este chat. {P}novoy para borrarte. Te aviso un día antes, una hora "
+               "antes y al empezar.",
+    "voy": f"{P}voy 3 te apunta al evento 3; {P}voy solo, al próximo de este chat. {P}novoy para borrarte.",
+    "evento": f"{P}evento 5/12 18:00 Torneo de construcción crea un evento en este chat (con la hora de "
+              f"la comunidad). {P}evento borrar 3 lo cancela y avisa a los apuntados.",
+    "regla": f"{P}regla añadir texto pone una norma nueva, {P}regla quitar 2 quita la segunda y "
+             f"{P}regla restaurar vuelve a las de siempre. Salen en {P}reglas y en la bienvenida. El "
+             f"enlace al blog de normas se pone con {P}config normas.",
     "config": f"{P}config enseña los ajustes. {P}config tarjetas no cambia uno y {P}config tarjetas "
               "quitar lo deja como estaba.",
     "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
@@ -280,17 +295,56 @@ ESTADO = bloque(
     ], etiquetas_versalitas=True),
 )
 
-REGLAS = bloque(
-    encabezado("Reglas de la casa", "las vigilo desde el tejado"),
-    "",
-    "1. Respeta a todos los miembros.",
-    "2. Nada de spam ni publicidad.",
-    "3. Publica contenido relacionado con Minecraft.",
-    "4. Si tienes dudas, pregunta a un líder o curador.",
-    "5. Los mensajes borrados quedan a la vista del staff durante una hora, para moderar.",
-    "",
-    SEPARADOR,
-)
+#las normas están en bot/datos/reglas.json y el staff las cambia con !regla
+def reglas(normas: list[str], enlace: str = "") -> str:
+    return bloque(
+        encabezado("Reglas de la casa", "las vigilo desde el tejado"),
+        "",
+        *(f"{i}. {norma}" for i, norma in enumerate(normas, start=1)),
+        *(["", f"[I]Todas las normas: {enlace}"] if enlace else []),
+        "",
+        SEPARADOR,
+    )
+
+
+#cuántas normas salen en la bienvenida (las primeras)
+NORMAS_EN_BIENVENIDA = 3
+
+
+def _resumen_normas(normas: list[str], enlace: str) -> list[str]:
+    lineas = [f"{i}. {norma}" for i, norma in enumerate(normas[:NORMAS_EN_BIENVENIDA], start=1)]
+    lineas.append(f"[I]Todas las normas: {enlace}" if enlace else f"[I]Todas las normas: {P}reglas")
+    return lineas
+
+
+def _lineas_staff(lideres: list[str], curadores: list[str]) -> list[str]:
+    lineas = []
+    if lideres:
+        lineas.append(f"{VIÑETA} Líderes: " + ", ".join(nombre(n) for n in lideres))
+    if curadores:
+        lineas.append(f"{VIÑETA} Curadores: " + ", ".join(nombre(n) for n in curadores))
+    return lineas
+
+
+def staff_actual(lideres: list[str], curadores: list[str]) -> str:
+    if not lideres and not curadores:
+        return STAFF_DESCONOCIDO
+    return bloque(
+        seccion("El staff de la comunidad"),
+        *_lineas_staff(lideres, curadores),
+        "",
+        "Si tienes un problema o una duda, escríbeles",
+    )
+
+
+STAFF_DESCONOCIDO = "Ahora mismo no puedo ver quién es el staff. Prueba en un rato."
+REGLA_FORMATO = (f"Así: {P}regla añadir texto, {P}regla quitar 2 o {P}regla restaurar "
+                 "(vuelve a las de siempre)")
+REGLA_ANADIDA = "Hecho, norma añadida. Ya hay {total}."
+REGLA_NO_ANADIDA = "No he podido añadirla: como mucho 15 normas de 200 letras cada una."
+REGLA_QUITADA = "Hecho, quitada la norma: {texto}"
+REGLA_NO_EXISTE = f"No hay norma con ese número. Mira la lista con {P}reglas"
+REGLAS_RESTAURADAS = "Hecho, vuelven a estar las normas de siempre."
 
 #el consejo elegido se pone debajo de este título
 TITULO_CONSEJO = seccion("Consejo de Bigotes")
@@ -303,24 +357,39 @@ DADO = "Empujo el dado con la patita y... ¡te salió un {numero}!"
 CREEPER = "¿Un creeper? ¡Fffff! Conmigo cerca no se atreve a acercarse. ¡Miau!"
 
 #{nombre} se cambia por el nick de quien entra
-BIENVENIDA = bloque(
-    encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
-    "",
-    centrado("Escribe " + P + "ayuda para ver lo que sé hacer"),
-    "",
-    cierre(),
-)
+def bienvenida(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
+               curadores: list[str]) -> str:
+    """Bienvenida en el chat a quien entra: las normas más importantes, el staff y por dónde empezar."""
+    staff = _lineas_staff(lideres, curadores)
+    return bloque(
+        encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de la comunidad")
+        .replace("{nombre}", nombre_nuevo),
+        "",
+        seccion("Lo más importante"),
+        *_resumen_normas(normas, enlace),
+        *(["", seccion("El staff"), *staff] if staff else []),
+        "",
+        centrado(f"Para empezar: {P}ayuda, {P}perfil y {P}diario"),
+        cierre(),
+    )
 
 NOMBRE_POR_DEFECTO = "aventurero"
 
-#bienvenida en el muro de quien entra en la comunidad ({nombre} se rellena con su nick)
-BIENVENIDA_MURO = bloque(
-    encabezado("¡Bienvenido/a, {nombre}!", "a la comunidad"),
-    centrado("Soy " + NOMBRE_BOT + ", el gato guardián de por aquí"),
-    centrado("Lee las reglas y pásate por el chat general"),
-    centrado("Allí escribe " + P + "ayuda para conocerme"),
-    cierre(),
-)
+def bienvenida_muro(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
+                    curadores: list[str]) -> str:
+    """Bienvenida en el muro de quien entra en la comunidad."""
+    staff = _lineas_staff(lideres, curadores)
+    return bloque(
+        encabezado("¡Bienvenido/a, {nombre}!", "a la comunidad").replace("{nombre}", nombre_nuevo),
+        centrado("Soy " + NOMBRE_BOT + ", el gato guardián de por aquí"),
+        "",
+        seccion("Lo más importante"),
+        *_resumen_normas(normas, enlace),
+        *(["", seccion("El staff"), *staff] if staff else []),
+        "",
+        centrado("Pásate por el chat general y escribe " + P + "ayuda para conocerme"),
+        cierre(),
+    )
 
 
 def nombre(nick: str | None) -> str:
@@ -953,4 +1022,63 @@ def config_lista(filas: list[tuple[str, str, str]]) -> str:
         *(f"{VIÑETA} {clave}: {valor}\n[I]   {descripcion}" for clave, valor, descripcion in filas),
         "",
         f"Cambia uno con {P}config y su nombre: {P}config despedida si",
+    )
+
+
+#eventos de la comunidad
+EVENTO_FORMATO = (f"Así: {P}evento 5/12 18:00 Torneo de construcción (fecha, hora y título; "
+                  f"hasta 80 letras). Para cancelarlo: {P}evento borrar y su número")
+EVENTO_NO_EXISTE = f"No encuentro ese evento. Mira los números con {P}eventos"
+EVENTO_LLENO = "Ya hay {maximo} eventos por delante. Cancela alguno antes de crear otro."
+EVENTOS_VACIO = "No hay eventos a la vista. ¡Pídele al staff que organice uno!"
+VOY_CUAL = f"¿A qué evento? Mira los números con {P}eventos y escribe {P}voy y el número"
+VOY_YA = "Ya estabas apuntado/a a {titulo}."
+VOY_OK = "¡Apuntado/a a {titulo}! Es el {cuando}. Ya vais {total}. Te aviso antes de que empiece."
+NOVOY_NO = "No estabas apuntado/a a {titulo}."
+NOVOY_OK = "Hecho, ya no estás en {titulo}."
+
+
+def evento_creado(numero: int, titulo: str, cuando: str) -> str:
+    return bloque(
+        encabezado("¡Nuevo evento!", cuando),
+        "",
+        f"[CB]{titulo}",
+        "",
+        centrado(f"Apúntate con {P}voy {numero}"),
+        centrado("Avisaré un día antes, una hora antes y al empezar"),
+        cierre(),
+    )
+
+
+def lista_eventos(filas: list[tuple[int, str, str, int]]) -> str:
+    """(número, título, cuándo, apuntados) de cada evento."""
+    return bloque(
+        seccion("Próximos eventos"),
+        *(f"{VIÑETA} #{n} {titulo}\n[I]   {cuando} · {apuntados} apuntados" for n, titulo, cuando, apuntados in filas),
+        "",
+        f"Apúntate con {P}voy y el número",
+    )
+
+
+def _menciones(nombres: list[str]) -> str:
+    return " ".join(mencion(n) for n in nombres)
+
+
+def aviso_evento(nivel: int, numero: int, titulo: str, cuando: str, nombres: list[str]) -> str:
+    cabeceras = {1: "Mañana hay evento", 2: "¡En una hora empieza!", 3: "¡Empieza ya!"}
+    return bloque(
+        f"[CB]✦ {versalitas(cabeceras[nivel])} ✦",
+        f"[CB]{titulo}",
+        centrado(cuando) if nivel < 3 else centrado("¡Todos al evento!"),
+        *(["", centrado(_menciones(nombres))] if nombres else []),
+        *([centrado(f"¿Te apuntas? {P}voy {numero}")] if nivel < 3 else []),
+    )
+
+
+def evento_cancelado(titulo: str, nombres: list[str]) -> str:
+    return bloque(
+        f"[CB]✦ {versalitas('Evento cancelado')} ✦",
+        f"[C]{titulo}",
+        *([centrado(_menciones(nombres))] if nombres else []),
+        centrado("Lo siento, otra vez será. Bigotes se queda con el pastel."),
     )

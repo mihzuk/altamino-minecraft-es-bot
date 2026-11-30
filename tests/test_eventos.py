@@ -12,7 +12,7 @@ from unittest import mock
 
 from altamino.utils import exceptions
 
-from bot import ranking, textos
+from bot import equipo, normas, ranking, textos
 from bot.config import Config
 from bot.db import BaseDeDatos
 from main import crear_cliente, iniciar_sesion
@@ -108,6 +108,7 @@ def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat=
 class TestEventos(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         ranking.olvidar()
+        equipo.olvidar()
 
     def preparar(self, comunidad_id="", espera=3.0, staff_ids=frozenset(), formato=True,
                  tarjetas=False, despedida=False):
@@ -152,7 +153,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_bienvenida(self):
         client, sub = self.preparar()
         await client.call(evento(tipo=101, nick="Alex"))
-        self.assertEqual(sub.enviados[0]["mensaje"], textos.BIENVENIDA.format(nombre="Alex"))
+        self.assertEqual(sub.enviados[0]["mensaje"],
+                         textos.bienvenida("Alex", normas.lista(self.db), "", [], []))
 
     async def test_filtra_por_comunidad(self):
         client, sub = self.preparar(comunidad_id="999")
@@ -488,6 +490,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(sub.comentarios), 1)
         self.assertTrue(sub.comentarios[0]["ruta"].endswith("/s/user-profile/uid-alex/comment"))
         self.assertIn("ʙɪᴇɴᴠᴇɴɪᴅᴏ/ᴀ, Alex", sub.comentarios[0]["content"])
+        self.assertIn("Todas las normas", sub.comentarios[0]["content"])
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

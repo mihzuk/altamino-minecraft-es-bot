@@ -177,6 +177,26 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id, dia, clave)
     );
     """,
+    #14: eventos de la comunidad (!evento) y quién va (!voy). avisos: 0 ninguno, 1 el del día
+    #antes, 2 el de la hora antes, 3 el de empezar
+    """
+    CREATE TABLE eventos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        titulo TEXT NOT NULL,
+        cuando INTEGER NOT NULL,
+        creador_id TEXT NOT NULL,
+        avisos INTEGER NOT NULL DEFAULT 0,
+        cancelado INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE eventos_asistentes (
+        evento_id INTEGER NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        PRIMARY KEY (evento_id, user_id)
+    );
+    """,
 ]
 
 
@@ -278,6 +298,23 @@ class BaseDeDatos:
 
     def cerrar(self) -> None:
         self._con.close()
+
+    #consultas genéricas, para que cada función nueva lleve sus consultas en su propio módulo
+    #(como bot/agenda.py) en vez de hacer crecer este archivo
+
+    def ahora(self) -> int:
+        return int(self._reloj())
+
+    def fila(self, sql: str, parametros: tuple = ()) -> sqlite3.Row | None:
+        return self._con.execute(sql, parametros).fetchone()
+
+    def filas(self, sql: str, parametros: tuple = ()) -> list[sqlite3.Row]:
+        return self._con.execute(sql, parametros).fetchall()
+
+    def ejecutar(self, sql: str, parametros: tuple = ()) -> sqlite3.Cursor:
+        """Una escritura, guardada al momento."""
+        with self._con:
+            return self._con.execute(sql, parametros)
 
     def copiar_a(self, ruta: str) -> None:
         """Copia la base de datos entera a otro archivo, aunque se esté usando (copia en caliente)."""

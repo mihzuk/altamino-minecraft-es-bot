@@ -5,9 +5,11 @@ import asyncio
 from bot import (
     amino,
     cumpleanos,
-    economia,
+    equipo,
     fotos,
+    normas,
     ranking,
+    reglas_economia,
     textos,
     tiempo,
 )
@@ -27,7 +29,16 @@ from bot.tarjetas import DatosPerfil, FilaTop, tarjeta_perfil, tarjeta_top
 
 @comando("reglas")
 def _reglas(ctx: Contexto) -> str:
-    return textos.REGLAS
+    enlace = ctx.ajustes.valor("normas") if ctx.ajustes else ""
+    return textos.reglas(normas.lista(ctx.db), enlace)
+
+
+@comando("staff")
+async def _staff(ctx: Contexto) -> str:
+    if ctx.sub_client is None:
+        return textos.STAFF_DESCONOCIDO
+    actual = await equipo.actual(ctx.sub_client, ctx.com_id)
+    return textos.staff_actual(actual.lideres, actual.curadores)
 
 
 @comando("perfil", perfil_nativo=True)
@@ -61,7 +72,7 @@ async def _perfil(ctx: Contexto):
     if pareja is not None:
         subtitulo = textos.TARJETA_CASADO.format(pareja=textos.nombre(pareja.pareja_nick))
     #el título comprado en la tienda va delante
-    titulo = economia.TIENDA.get(usuario.titulo) if usuario and usuario.titulo else None
+    titulo = reglas_economia.TIENDA.get(usuario.titulo) if usuario and usuario.titulo else None
     if titulo is not None:
         subtitulo = f"«{titulo.nombre}» · {subtitulo}"
     try:
@@ -111,10 +122,10 @@ def _perfil_texto(usuario, nativo, pareja=None) -> str:
             filas.append((textos.ETIQUETA_GRACIAS, str(usuario.gracias)))
         if usuario.esmeraldas:
             filas.append((textos.ETIQUETA_ESMERALDAS, miles(usuario.esmeraldas)))
-        if usuario.titulo in economia.TIENDA:
-            filas.insert(0, (textos.ETIQUETA_TITULO, economia.TIENDA[usuario.titulo].nombre))
-        if usuario.mascota in economia.TIENDA:
-            filas.append((textos.ETIQUETA_MASCOTA, economia.TIENDA[usuario.mascota].nombre))
+        if usuario.titulo in reglas_economia.TIENDA:
+            filas.insert(0, (textos.ETIQUETA_TITULO, reglas_economia.TIENDA[usuario.titulo].nombre))
+        if usuario.mascota in reglas_economia.TIENDA:
+            filas.append((textos.ETIQUETA_MASCOTA, reglas_economia.TIENDA[usuario.mascota].nombre))
     if pareja is not None:
         filas.append((textos.ETIQUETA_PAREJA, textos.nombre(pareja.pareja_nick)
                       + " desde el " + fecha(pareja.desde)))

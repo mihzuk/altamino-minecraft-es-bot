@@ -8,7 +8,7 @@ from collections import deque
 
 from altamino.objects.args import wsEvent
 
-from bot import amino, comandos, copias, cumpleanos, estilo, externo, fotos, textos, tiempo
+from bot import agenda, amino, comandos, copias, cumpleanos, estilo, externo, fotos, textos, tiempo
 from bot import bienvenidas as bienvenidas_mod
 from bot import encuestas as encuestas_mod
 from bot import sorteos as sorteos_mod
@@ -137,6 +137,17 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.error("No pude felicitar el cumpleaños de %s: %s", cumple.user_id, error)
 
+    async def revisar_agenda() -> None:
+        """Los avisos de los eventos: un día antes, una hora antes y al empezar."""
+        for evento, nivel in agenda.avisos_pendientes(db):
+            respuesta = comandos.aviso_evento(db, evento, nivel)
+            try:
+                sub_client = client.get_community_client(int(evento.com_id))
+                await enviar(sub_client, evento.chat_id, respuesta.texto,
+                             mentionUserIds=respuesta.menciones or None)
+            except Exception as error:
+                log.error("No pude avisar del evento %s: %s", evento.id, error)
+
     async def hacer_copia() -> None:
         """Una copia de seguridad de la base de datos al día (solo si se guarda en un archivo)."""
         if config.ruta_db == ":memory:":
@@ -190,7 +201,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             perfiles = await amino.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
             for user_id, nick in bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora):
                 try:
-                    texto = textos.BIENVENIDA_MURO.format(nombre=textos.nombre(nick))
+                    texto = await bienvenidas_mod.mensaje(db, ajustes, sub_client, com_id, nick, en_muro=True)
                     if not ajustes.si("formato"):
                         texto = estilo.quitar_formato(texto)
                     await amino.comentar_en_muro(sub_client, com_id, user_id, texto)
@@ -204,7 +215,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
-                            revisar_bienvenidas, revisar_versiones, hacer_copia):
+                            revisar_bienvenidas, revisar_versiones, revisar_agenda, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -477,8 +488,9 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             return
         if not limite_bienvenidas.permitir(event.message.chatId, event.message.author.userId):
             return
-        nombre = textos.nombre(event.message.author.nickname)
-        await enviar(event.sub_client, event.message.chatId, textos.BIENVENIDA.format(nombre=nombre))
+        texto = await bienvenidas_mod.mensaje(db, ajustes, event.sub_client, event.comId,
+                                              event.message.author.nickname, en_muro=False)
+        await enviar(event.sub_client, event.message.chatId, texto)
 
     @client.event(wsEvent.on_group_member_leave)
     async def al_salir_alguien(event):

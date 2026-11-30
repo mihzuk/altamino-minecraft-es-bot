@@ -1,13 +1,13 @@
 """Comandos de la economía: esmeraldas, materiales, herramientas, tienda, mercado y misiones.
 
-Los números (precios, botín, recetas...) están en bot/economia.py.
+Los números (precios, botín, recetas...) están en bot/reglas_economia.py.
 """
 
 import random
 import time
 from datetime import timedelta
 
-from bot import economia, textos, tiempo
+from bot import reglas_economia, textos, tiempo
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, miles, nick_de
 from bot.tiempo import escribir_duracion
 
@@ -18,7 +18,7 @@ def _hoy() -> str:
 
 def _mision(ctx: Contexto, clave: str, cantidad: int) -> str:
     """Suma a la misión del día, si la tiene. Devuelve una línea si con esto la completa."""
-    for mision, texto, meta, premio in economia.misiones_del_dia(ctx.autor_id, _hoy()):
+    for mision, texto, meta, premio in reglas_economia.misiones_del_dia(ctx.autor_id, _hoy()):
         if mision == clave and ctx.db.avanzar_mision(ctx.com_id, ctx.autor_id, ctx.autor_nick, _hoy(),
                                                      clave, cantidad, meta, premio):
             return "\n" + textos.MISION_COMPLETA.format(mision=texto.format(meta=meta), premio=premio)
@@ -34,7 +34,7 @@ def _separar_cantidad(palabras: list[str]) -> tuple[list[str], list[int]]:
 def _material_al_final(palabras: list[str]) -> str | None:
     """El material escrito al final, aunque delante haya un nick: "@Steve pez globo" -> pez_globo."""
     for inicio in range(len(palabras)):
-        material = economia.leer_material(" ".join(palabras[inicio:]))
+        material = reglas_economia.leer_material(" ".join(palabras[inicio:]))
         if material is not None:
             return material
     return None
@@ -44,7 +44,7 @@ def _material_al_final(palabras: list[str]) -> str | None:
 def _diario(ctx: Contexto) -> str:
     hoy = tiempo.hoy()
     cobrado = ctx.db.cobrar_diario(ctx.com_id, ctx.autor_id, ctx.autor_nick, hoy.isoformat(),
-                                   (hoy - timedelta(days=1)).isoformat(), economia.esmeraldas_diario)
+                                   (hoy - timedelta(days=1)).isoformat(), reglas_economia.esmeraldas_diario)
     if cobrado is None:
         return textos.DIARIO_YA
     racha, esmeraldas = cobrado
@@ -53,26 +53,26 @@ def _diario(ctx: Contexto) -> str:
 
 def _registrar_accion(nombre: str) -> None:
     """!minar, !pescar y !talar: consiguen materiales y luego hay que esperar un rato."""
-    accion = economia.ACCIONES[nombre]
+    accion = reglas_economia.ACCIONES[nombre]
 
     def hacer(ctx: Contexto) -> str:
         ahora = int(time.time())
         hasta = ctx.db.espera(ctx.com_id, ctx.autor_id, nombre)
         if hasta > ahora:
             return textos.ESPERA_ACCION.format(accion=nombre, cuando=escribir_duracion(hasta - ahora))
-        herramienta = economia.mejor_herramienta(nombre, ctx.db.herramientas(ctx.com_id, ctx.autor_id))
-        cosas = economia.botin(nombre, herramienta=herramienta)
+        herramienta = reglas_economia.mejor_herramienta(nombre, ctx.db.herramientas(ctx.com_id, ctx.autor_id))
+        cosas = reglas_economia.botin(nombre, herramienta=herramienta)
         ctx.db.guardar_materiales(ctx.com_id, ctx.autor_id, cosas)
         ctx.db.poner_espera(ctx.com_id, ctx.autor_id, nombre, ahora + accion.espera)
         frase = random.choice(accion.frases).format(nombre=textos.nombre(ctx.autor_nick),
-                                                    cosas=economia.describir(cosas))
-        con = economia.HERRAMIENTAS[herramienta].nombre if herramienta else None
+                                                    cosas=reglas_economia.describir(cosas))
+        con = reglas_economia.HERRAMIENTAS[herramienta].nombre if herramienta else None
         return textos.accion_economia(frase, escribir_duracion(accion.espera), con) + _mision(ctx, nombre, 1)
 
     comando(nombre)(hacer)
 
 
-for _accion in economia.ACCIONES:
+for _accion in reglas_economia.ACCIONES:
     _registrar_accion(_accion)
 
 
@@ -84,12 +84,12 @@ async def _inventario(ctx: Contexto) -> str:
     esmeraldas = ctx.db.esmeraldas(ctx.com_id, user_id)
     filas = []
     for material, cantidad in cosas.items():
-        if material not in economia.MATERIALES:
+        if material not in reglas_economia.MATERIALES:
             continue
-        precio = economia.MATERIALES[material].precio
+        precio = reglas_economia.MATERIALES[material].precio
         valor = f"{cantidad} (vale {cantidad * precio})" if precio else str(cantidad)
-        filas.append((economia.MATERIALES[material].nombre, valor))
-    herramientas = [economia.HERRAMIENTAS[h].nombre for h in economia.HERRAMIENTAS
+        filas.append((reglas_economia.MATERIALES[material].nombre, valor))
+    herramientas = [reglas_economia.HERRAMIENTAS[h].nombre for h in reglas_economia.HERRAMIENTAS
                     if h in ctx.db.herramientas(ctx.com_id, user_id)]
     return textos.inventario(nombre, miles(esmeraldas), filas, herramientas)
 
@@ -113,8 +113,8 @@ def _vender(ctx: Contexto) -> str:
     cosas = ctx.db.inventario(ctx.com_id, ctx.autor_id)
     #!vender todo (lo que no tiene precio, como los palos, no se vende)
     if ctx.args[0].lower() == "todo":
-        ventas = {m: (c, economia.MATERIALES[m].precio) for m, c in cosas.items()
-                  if m in economia.MATERIALES and economia.MATERIALES[m].precio > 0}
+        ventas = {m: (c, reglas_economia.MATERIALES[m].precio) for m, c in cosas.items()
+                  if m in reglas_economia.MATERIALES and reglas_economia.MATERIALES[m].precio > 0}
         if not ventas:
             return textos.VENDER_NADA
     else:
@@ -124,20 +124,20 @@ def _vender(ctx: Contexto) -> str:
         if len(palabras) > 1 and (palabras[-1].isdigit() or palabras[-1].lower() == "todo"):
             ultima = palabras.pop()
             cantidad = int(ultima) if ultima.isdigit() else None
-        material = economia.leer_material(" ".join(palabras))
+        material = reglas_economia.leer_material(" ".join(palabras))
         if material is None:
             return textos.VENDER_FORMATO
-        if economia.MATERIALES[material].precio <= 0:
-            return textos.VENDER_SIN_PRECIO.format(material=economia.MATERIALES[material].nombre)
+        if reglas_economia.MATERIALES[material].precio <= 0:
+            return textos.VENDER_SIN_PRECIO.format(material=reglas_economia.MATERIALES[material].nombre)
         tengo = cosas.get(material, 0)
         cantidad = tengo if cantidad is None else cantidad
         if cantidad <= 0 or tengo < cantidad:
-            return textos.VENDER_NO_TIENES.format(material=economia.MATERIALES[material].nombre, tienes=tengo)
-        ventas = {material: (cantidad, economia.MATERIALES[material].precio)}
+            return textos.VENDER_NO_TIENES.format(material=reglas_economia.MATERIALES[material].nombre, tienes=tengo)
+        ventas = {material: (cantidad, reglas_economia.MATERIALES[material].precio)}
     ganado = ctx.db.vender(ctx.com_id, ctx.autor_id, ctx.autor_nick, ventas)
     if ganado is None:
         return textos.VENDER_NADA
-    vendido = economia.describir({m: c for m, (c, _) in ventas.items()})
+    vendido = reglas_economia.describir({m: c for m, (c, _) in ventas.items()})
     return textos.VENDER_OK.format(cosas=vendido, ganado=miles(ganado),
                                    total=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id))) \
         + _mision(ctx, "vender", ganado)
@@ -145,21 +145,21 @@ def _vender(ctx: Contexto) -> str:
 
 #craftear
 def _buscar_receta(texto: str) -> str | None:
-    if economia.leer_material(texto) == "palo":
+    if reglas_economia.leer_material(texto) == "palo":
         return "palo"
-    return economia.buscar(economia.HERRAMIENTAS, texto)
+    return reglas_economia.buscar(reglas_economia.HERRAMIENTAS, texto)
 
 
 def _nombre_receta(clave: str) -> str:
-    if clave in economia.HERRAMIENTAS:
-        return economia.HERRAMIENTAS[clave].nombre
+    if clave in reglas_economia.HERRAMIENTAS:
+        return reglas_economia.HERRAMIENTAS[clave].nombre
     return "4 Palos"
 
 
-def _ingredientes(receta: economia.Receta) -> str:
+def _ingredientes(receta: reglas_economia.Receta) -> str:
     partes = []
     for material, cantidad in receta.ingredientes.items():
-        nombre = "Tronco (cualquiera)" if material == "tronco" else economia.MATERIALES[material].nombre
+        nombre = "Tronco (cualquiera)" if material == "tronco" else reglas_economia.MATERIALES[material].nombre
         partes.append(f"{cantidad} {nombre}")
     return " + ".join(partes)
 
@@ -168,7 +168,7 @@ def _ingredientes(receta: economia.Receta) -> str:
 def _recetas(ctx: Contexto) -> str:
     tiene = ctx.db.herramientas(ctx.com_id, ctx.autor_id)
     filas = []
-    for clave, receta in economia.RECETAS.items():
+    for clave, receta in reglas_economia.RECETAS.items():
         nombre = _nombre_receta(clave)
         if receta.herramienta in tiene:
             nombre += " (ya la tienes)"
@@ -181,18 +181,18 @@ def _craftear(ctx: Contexto) -> str:
     clave = _buscar_receta(" ".join(ctx.args)) if ctx.args else None
     if clave is None:
         return textos.CRAFTEAR_FORMATO
-    receta = economia.RECETAS[clave]
+    receta = reglas_economia.RECETAS[clave]
     if receta.herramienta and receta.herramienta in ctx.db.herramientas(ctx.com_id, ctx.autor_id):
         return textos.CRAFTEAR_YA_LA_TIENES.format(herramienta=_nombre_receta(clave))
-    gasto = economia.ingredientes_reales(receta, ctx.db.inventario(ctx.com_id, ctx.autor_id))
+    gasto = reglas_economia.ingredientes_reales(receta, ctx.db.inventario(ctx.com_id, ctx.autor_id))
     if gasto is None or not ctx.db.craftear(ctx.com_id, ctx.autor_id, gasto, receta.da, receta.herramienta):
         return textos.CRAFTEAR_FALTA.format(cosa=_nombre_receta(clave), necesitas=_ingredientes(receta))
     if receta.herramienta:
-        mejora = economia.HERRAMIENTAS[receta.herramienta]
+        mejora = reglas_economia.HERRAMIENTAS[receta.herramienta]
         texto = textos.CRAFTEAR_HERRAMIENTA.format(herramienta=mejora.nombre, accion=mejora.accion)
     else:
-        texto = textos.CRAFTEAR_OK.format(cosa=economia.describir(receta.da),
-                                          gasto=economia.describir(gasto))
+        texto = textos.CRAFTEAR_OK.format(cosa=reglas_economia.describir(receta.da),
+                                          gasto=reglas_economia.describir(gasto))
     return texto + _mision(ctx, "craftear", 1)
 
 
@@ -217,8 +217,8 @@ async def _dar(ctx: Contexto) -> str:
         cosa = f"{miles(cantidad)} esmeraldas"
     else:
         if not ctx.db.dar_material(ctx.com_id, ctx.autor_id, para, material, cantidad):
-            return textos.DAR_NO_TIENES.format(cosa=economia.MATERIALES[material].nombre)
-        cosa = economia.describir({material: cantidad})
+            return textos.DAR_NO_TIENES.format(cosa=reglas_economia.MATERIALES[material].nombre)
+        cosa = reglas_economia.describir({material: cantidad})
     return Respuesta(textos.DAR_OK.format(de=textos.nombre(ctx.autor_nick), para=textos.mencion(nombre),
                                           cosa=cosa),
                      menciones=[para])
@@ -231,7 +231,7 @@ def _tienda(ctx: Contexto) -> str:
 
     def filas(tipo):
         return [(clave, a.nombre, miles(a.precio), clave in compradas)
-                for clave, a in economia.TIENDA.items() if a.tipo == tipo]
+                for clave, a in reglas_economia.TIENDA.items() if a.tipo == tipo]
 
     return textos.tienda(filas("titulo"), filas("mascota"),
                          miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
@@ -239,10 +239,10 @@ def _tienda(ctx: Contexto) -> str:
 
 @comando("comprar")
 def _comprar(ctx: Contexto) -> str:
-    clave = economia.buscar(economia.TIENDA, " ".join(ctx.args)) if ctx.args else None
+    clave = reglas_economia.buscar(reglas_economia.TIENDA, " ".join(ctx.args)) if ctx.args else None
     if clave is None:
         return textos.COMPRAR_FORMATO
-    articulo = economia.TIENDA[clave]
+    articulo = reglas_economia.TIENDA[clave]
     if clave in ctx.db.compras(ctx.com_id, ctx.autor_id):
         return textos.COMPRAR_YA.format(nombre=articulo.nombre)
     if not ctx.db.comprar(ctx.com_id, ctx.autor_id, clave, articulo.precio):
@@ -261,11 +261,11 @@ def _cambiar_puesto(ctx: Contexto, tipo: str) -> str | None:
     if ctx.args[0].lower() == "quitar":
         ctx.db.poner(ctx.com_id, ctx.autor_id, tipo, None)
         return textos.QUITADO
-    clave = economia.buscar(economia.TIENDA, " ".join(ctx.args))
-    if clave is None or economia.TIENDA[clave].tipo != tipo or clave not in ctx.db.compras(ctx.com_id, ctx.autor_id):
+    clave = reglas_economia.buscar(reglas_economia.TIENDA, " ".join(ctx.args))
+    if clave is None or reglas_economia.TIENDA[clave].tipo != tipo or clave not in ctx.db.compras(ctx.com_id, ctx.autor_id):
         return textos.NO_LO_TIENES
     ctx.db.poner(ctx.com_id, ctx.autor_id, tipo, clave)
-    return textos.PUESTO.format(nombre=economia.TIENDA[clave].nombre)
+    return textos.PUESTO.format(nombre=reglas_economia.TIENDA[clave].nombre)
 
 
 @comando("titulo")
@@ -273,8 +273,8 @@ def _titulo(ctx: Contexto) -> str:
     cambio = _cambiar_puesto(ctx, "titulo")
     if cambio is not None:
         return cambio
-    suyos = [economia.TIENDA[c].nombre for c in economia.TIENDA
-             if c in ctx.db.compras(ctx.com_id, ctx.autor_id) and economia.TIENDA[c].tipo == "titulo"]
+    suyos = [reglas_economia.TIENDA[c].nombre for c in reglas_economia.TIENDA
+             if c in ctx.db.compras(ctx.com_id, ctx.autor_id) and reglas_economia.TIENDA[c].tipo == "titulo"]
     return textos.mis_titulos(suyos)
 
 
@@ -285,10 +285,10 @@ def _mascota(ctx: Contexto) -> str:
         return cambio
     usuario = ctx.db.usuario(ctx.com_id, ctx.autor_id)
     clave = usuario.mascota if usuario else None
-    if clave not in economia.TIENDA:
+    if clave not in reglas_economia.TIENDA:
         return textos.SIN_MASCOTA
-    frase = random.choice(economia.ACCIONES_MASCOTA)
-    return textos.roleplay(frase.format(mascota="El " + economia.TIENDA[clave].nombre.lower(),
+    frase = random.choice(reglas_economia.ACCIONES_MASCOTA)
+    return textos.roleplay(frase.format(mascota="El " + reglas_economia.TIENDA[clave].nombre.lower(),
                                         nombre=textos.nombre(ctx.autor_nick)))
 
 
@@ -298,19 +298,19 @@ def _mercado(ctx: Contexto):
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion == "vender":
         palabras, numeros = _separar_cantidad(ctx.args[1:])
-        material = economia.leer_material(" ".join(palabras)) if palabras else None
+        material = reglas_economia.leer_material(" ".join(palabras)) if palabras else None
         if material is None or len(numeros) != 2 or min(numeros) <= 0:
             return textos.MERCADO_FORMATO
         cantidad, precio = numeros
-        if precio > economia.MAX_PRECIO:
-            return textos.MERCADO_CARO.format(maximo=miles(economia.MAX_PRECIO))
+        if precio > reglas_economia.MAX_PRECIO:
+            return textos.MERCADO_CARO.format(maximo=miles(reglas_economia.MAX_PRECIO))
         mias = [o for o in ctx.db.ofertas(ctx.com_id) if o.vendedor_id == ctx.autor_id]
-        if len(mias) >= economia.MAX_OFERTAS:
-            return textos.MERCADO_LIMITE.format(maximo=economia.MAX_OFERTAS)
+        if len(mias) >= reglas_economia.MAX_OFERTAS:
+            return textos.MERCADO_LIMITE.format(maximo=reglas_economia.MAX_OFERTAS)
         oferta = ctx.db.crear_oferta(ctx.com_id, ctx.autor_id, ctx.autor_nick, material, cantidad, precio)
         if oferta is None:
-            return textos.DAR_NO_TIENES.format(cosa=economia.MATERIALES[material].nombre)
-        return textos.MERCADO_PUESTA.format(numero=oferta.id, cosa=economia.describir({material: cantidad}),
+            return textos.DAR_NO_TIENES.format(cosa=reglas_economia.MATERIALES[material].nombre)
+        return textos.MERCADO_PUESTA.format(numero=oferta.id, cosa=reglas_economia.describir({material: cantidad}),
                                             precio=miles(precio))
     if opcion in ("comprar", "quitar"):
         if len(ctx.args) < 2 or not ctx.args[1].isdigit():
@@ -319,7 +319,7 @@ def _mercado(ctx: Contexto):
         oferta = ctx.db.oferta(ctx.com_id, numero)
         if oferta is None:
             return textos.MERCADO_NO_EXISTE
-        cosa = economia.describir({oferta.material: oferta.cantidad})
+        cosa = reglas_economia.describir({oferta.material: oferta.cantidad})
         if opcion == "quitar":
             if ctx.db.quitar_oferta(ctx.com_id, numero, ctx.autor_id) is None:
                 return textos.MERCADO_NO_ES_TUYA
@@ -333,7 +333,7 @@ def _mercado(ctx: Contexto):
             comprador=textos.nombre(ctx.autor_nick),
             vendedor=textos.mencion(textos.nombre(oferta.vendedor_nick)),
             cosa=cosa, precio=miles(oferta.precio)), menciones=[oferta.vendedor_id])
-    filas = [(f"#{o.id}", f"{economia.describir({o.material: o.cantidad})} por {miles(o.precio)} "
+    filas = [(f"#{o.id}", f"{reglas_economia.describir({o.material: o.cantidad})} por {miles(o.precio)} "
                           f"esmeraldas ({textos.nombre(o.vendedor_nick)})")
              for o in ctx.db.ofertas(ctx.com_id)[:15]]
     return textos.mercado(filas)
@@ -344,7 +344,7 @@ def _mercado(ctx: Contexto):
 def _misiones(ctx: Contexto) -> str:
     progreso = ctx.db.progreso_misiones(ctx.com_id, ctx.autor_id, _hoy())
     filas = []
-    for clave, texto, meta, premio in economia.misiones_del_dia(ctx.autor_id, _hoy()):
+    for clave, texto, meta, premio in reglas_economia.misiones_del_dia(ctx.autor_id, _hoy()):
         hecho, cobrada = progreso.get(clave, (0, False))
         estado = "hecha ✓" if cobrada else f"{min(hecho, meta)}/{meta} · {premio} esmeraldas"
         filas.append((texto.format(meta=meta), estado))

@@ -49,12 +49,11 @@ bot/
 ├── ranking.py     Rankings de !top (los de AltAmino y los propios)
 ├── sorteos.py     Sorteos (se guardan en la base de datos)
 ├── bienvenidas.py Bienvenida en el muro a quien entra en la comunidad
-├── roleplay.py    Frases del roleplay (!abrazar, !bailar...)
 ├── mantenimiento.py  Avisos de parada (!mantenimiento) y de vuelta, y la biografía
 ├── matrimonio.py  Propuestas de matrimonio pendientes, solo en memoria
-├── economia.py    Materiales, botín y precios de la economía de esmeraldas
+├── reglas_economia.py  Reglas de la economía: materiales, botín, precios, recetas, tienda
 ├── externo.py     Estado de servidores de Minecraft y versiones nuevas del juego
-├── juegos.py      Juegos rápidos: !8ball, !ship y !ruleta
+├── azar.py        Reglas de los juegos de azar: !8ball, !ship y !ruleta
 ├── cumpleanos.py  Fechas de cumpleaños y a quién felicitar hoy
 ├── tiempo.py      Leer y escribir duraciones como 30m o 1h30m
 ├── tarjetas.py    Tarjetas como imagen de !perfil y !top, con aire de Minecraft (Pillow)

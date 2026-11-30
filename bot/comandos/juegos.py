@@ -4,9 +4,9 @@ import asyncio
 import random
 
 from bot import (
+    azar,
     externo,
     fotos,
-    juegos,
     textos,
 )
 from bot.comandos.base import (
@@ -49,12 +49,12 @@ def _trivia(ctx: Contexto) -> str:
 def _bola_magica(ctx: Contexto) -> str:
     if not ctx.args:
         return textos.BOLA_FORMATO
-    return textos.bola_magica(" ".join(ctx.args), juegos.bola_magica())
+    return textos.bola_magica(" ".join(ctx.args), azar.bola_magica())
 
 
 @comando("ruleta")
 def _ruleta(ctx: Contexto) -> str:
-    return textos.ruleta(textos.nombre(ctx.autor_nick), juegos.ruleta())
+    return textos.ruleta(textos.nombre(ctx.autor_nick), azar.ruleta())
 
 
 @comando("ship")
@@ -73,14 +73,14 @@ async def _ship(ctx: Contexto):
     if id_a == ctx.autor_id:
         nick_a = ctx.autor_nick or nick_a
     nombre_a, nombre_b = textos.nombre(nick_a), textos.nombre(nick_b)
-    porcentaje = juegos.compatibilidad(id_a, id_b)
+    porcentaje = azar.compatibilidad(id_a, id_b)
     #con Bigotes la cosa está clara
     if ctx.bot_id in (id_a, id_b):
         porcentaje = 100
-    pareja = juegos.nombre_pareja(nombre_a, nombre_b)
+    pareja = azar.nombre_pareja(nombre_a, nombre_b)
     frase = textos.SHIP_BIGOTES if porcentaje == 100 and ctx.bot_id in (id_a, id_b) \
-        else juegos.frase_ship(porcentaje)
-    texto = textos.ship(nombre_a, nombre_b, porcentaje, juegos.barra(porcentaje), pareja, frase)
+        else azar.frase_ship(porcentaje)
+    texto = textos.ship(nombre_a, nombre_b, porcentaje, azar.barra(porcentaje), pareja, frase)
     if not ctx.tarjetas:
         return texto
     try:

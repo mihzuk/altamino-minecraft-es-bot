@@ -5,6 +5,7 @@ mira la lista de miembros recientes (viene ordenada del más nuevo al más antig
 compara con los que ya se habían visto, guardados en la base de datos.
 """
 
+from bot import equipo, normas, textos
 from bot.db import BaseDeDatos
 from bot.tiempo import leer_fecha_iso
 
@@ -47,3 +48,12 @@ def a_quien_saludar(db: BaseDeDatos, com_id, perfiles: list[dict], bot_id: str |
             continue
         saludar.append((uid, perfil.get("nickname")))
     return saludar[-MAX_POR_VUELTA:]
+
+
+async def mensaje(db, ajustes, sub_client, com_id, nick: str | None, en_muro: bool) -> str:
+    """La bienvenida completa: las normas (con su enlace si el staff lo puso con !config normas)
+    y el staff actual. en_muro elige la versión del muro o la del chat."""
+    actual = await equipo.actual(sub_client, com_id)
+    plantilla = textos.bienvenida_muro if en_muro else textos.bienvenida
+    return plantilla(textos.nombre(nick), normas.lista(db), ajustes.valor("normas"),
+                     actual.lideres, actual.curadores)
