@@ -12,6 +12,7 @@ from bot.comandos import (  # noqa: F401
     comunidad,
     economia,
     juegos,
+    mesa,
     roleplay,
     staff,
     utilidades,

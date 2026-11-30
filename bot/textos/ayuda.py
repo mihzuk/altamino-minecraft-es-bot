@@ -31,6 +31,9 @@ SECCIONES_AYUDA = {
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
         (f"{P}trivia", "una pregunta de Minecraft"),
+        (f"{P}juegos", "tres en raya, conecta 4..."),
+        (f"{P}reto", "3raya @alguien: reta a alguien"),
+        (f"{P}ahorcado", "palabras de Minecraft"),
         (f"{P}top-trivia", "los que más aciertan"),
         (f"{P}ship", "@a @b: ¿hacen buena pareja?"),
         (f"{P}8ball", "pregúntale a mi bola mágica"),
@@ -133,6 +136,16 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "reto": f"{P}reto 3raya @alguien (o conecta4), con apuesta opcional: {P}reto 3raya @alguien 50. "
+            f"Se contesta con {P}acepto o {P}rechazo. Se mueve escribiendo en el chat; {P}tablero lo "
+            f"enseña y {P}rendirse abandona. Si alguien tarda 5 minutos en mover, pierde.",
+    "acepto": f"Acepta el reto que te han hecho en este chat. {P}rechazo lo rechaza.",
+    "rechazo": "Rechaza el reto que te han hecho (o retira el tuyo).",
+    "tablero": "Enseña el tablero de la partida de este chat y a quién le toca.",
+    "rendirse": "Abandona la partida: gana tu rival y se lleva la apuesta.",
+    "ahorcado": f"Juega todo el chat: escribe una letra para probarla, o {P}resolver y la palabra. "
+                "Seis vidas.",
+    "resolver": f"{P}resolver creeper prueba la palabra entera del ahorcado. Fallar quita una vida.",
     "logros": f"Insignias que se consiguen solas: escribiendo, acertando la trivia, recibiendo gracias, "
               f"juntando esmeraldas... {P}logros @alguien enseña las suyas.",
     "resumen": f"Lo mejor de la semana hasta ahora. El staff elige dónde se publica cada domingo por "

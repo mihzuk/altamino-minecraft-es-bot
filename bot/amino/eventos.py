@@ -23,6 +23,8 @@ from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import sorteos as sorteos_mod
 from bot.sistemas import trivia as trivia_mod
 from bot.sistemas.borrados import RegistroBorrados
+from bot.sistemas.juegos.ahorcado import GestorAhorcado
+from bot.sistemas.juegos.base import GestorPartidas
 from bot.sistemas.matrimonio import GestorPropuestas
 
 log = logging.getLogger("bot")
@@ -92,6 +94,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     trivia = trivia_mod.GestorTrivia()
     encuestas = encuestas_mod.GestorEncuestas()
     propuestas = GestorPropuestas()
+    partidas = GestorPartidas()
+    ahorcados = GestorAhorcado()
 
     async def revisar_sorteos() -> None:
         """Sortea los que ya han terminado y anuncia a los ganadores en su chat."""
@@ -232,6 +236,15 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.error("No pude publicar el resumen semanal: %s", error)
 
+    async def revisar_partidas() -> None:
+        """Las partidas en las que alguien lleva 5 minutos sin mover: pierde quien tenía el turno."""
+        for chat_id, partida in partidas.caducadas():
+            try:
+                texto = comandos.mesa.caducada(db, partida.com_id, partida)
+                await enviar(client.get_community_client(int(partida.com_id)), chat_id, texto)
+            except Exception as error:
+                log.error("No pude cerrar la partida abandonada de %s: %s", chat_id, error)
+
     ultima_revision_muro: dict[str, float] = {}
 
     async def revisar_muro() -> None:
@@ -261,7 +274,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
-                            publicar_resumen, hacer_copia):
+                            publicar_resumen, revisar_partidas, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -469,6 +482,20 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 nombre=textos.nombre(autor.nickname)), replyId=msg.messageId)
             return
 
+        #¿es un movimiento de una partida o una letra del ahorcado?
+        if comandos.separar(msg.content) is None and msg.content:
+            respuesta_juego = comandos.mesa.jugar_mensaje(db, partidas, str(event.comId), msg.chatId,
+                                                          autor.userId, msg.content)
+            if respuesta_juego is None:
+                respuesta_juego = comandos.mesa.letra_ahorcado(ahorcados, msg.chatId, autor.nickname, msg.content)
+            if respuesta_juego is not None:
+                if isinstance(respuesta_juego, comandos.Respuesta):
+                    await enviar(event.sub_client, msg.chatId, respuesta_juego.texto,
+                                 mentionUserIds=respuesta_juego.menciones or None)
+                else:
+                    await enviar(event.sub_client, msg.chatId, respuesta_juego)
+                return
+
         #solo los comandos que existen gastan el límite anti-spam
         separado = comandos.separar(msg.content)
         if separado is None:
@@ -510,6 +537,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             tarjetas=ajustes.si("tarjetas"),
             ajustes=ajustes,
             propuestas=propuestas,
+            partidas=partidas,
+            ahorcados=ahorcados,
             cliente=client,
             apagar=apagar,
         )

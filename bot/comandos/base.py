@@ -12,6 +12,8 @@ from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import escribir_duracion
 from bot.sistemas.borrados import RegistroBorrados
 from bot.sistemas.encuestas import GestorEncuestas
+from bot.sistemas.juegos.ahorcado import GestorAhorcado
+from bot.sistemas.juegos.base import GestorPartidas
 from bot.sistemas.matrimonio import GestorPropuestas
 from bot.sistemas.trivia import GestorTrivia
 
@@ -57,6 +59,9 @@ class Contexto:
     ajustes: Ajustes | None = None
     #el mensaje al que responde el comando, si responde a alguno: {"user_id", "nickname", "texto"}
     respondido: dict | None = None
+    #las partidas de juegos de mesa y los ahorcados en marcha (solo en memoria)
+    partidas: GestorPartidas | None = None
+    ahorcados: GestorAhorcado | None = None
 
 
 @dataclass(frozen=True)

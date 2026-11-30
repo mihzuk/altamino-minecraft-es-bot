@@ -486,6 +486,22 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("mi mensaje número cien"))
         self.assertIn("Charlatán", sub.enviados[-1]["mensaje"])
 
+    async def test_partida_por_mensajes(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!reto 3raya @Alex", menciones=["uid-alex"]))
+        await client.call(evento("!acepto", autor="uid-alex", nick="Alex"))
+        #los movimientos se escriben tal cual
+        for autor, nick, casilla in [("uid-usuario", "Steve", "1"), ("uid-alex", "Alex", "4"),
+                                     ("uid-usuario", "Steve", "2"), ("uid-alex", "Alex", "5")]:
+            await client.call(evento(casilla, autor=autor, nick=nick))
+            self.assertIn("Te toca", sub.enviados[-1]["mensaje"])
+        await client.call(evento("3", autor="uid-usuario", nick="Steve"))
+        self.assertIn("Gana Steve", sub.enviados[-1]["mensaje"])
+        #ya no hay partida: un número suelto no responde
+        enviados = len(sub.enviados)
+        await client.call(evento("7", autor="uid-alex", nick="Alex"))
+        self.assertEqual(len(sub.enviados), enviados)
+
     async def test_boda_entre_dos_mensajes(self):
         client, sub = self.preparar()
         await client.call(evento("!casarse @Alex", menciones=["uid-alex"], message_id="m-1"))

@@ -127,6 +127,15 @@ class ConsultasEconomia:
 
         return self._todo_o_nada(operacion)
 
+    def cobrar_esmeraldas(self, com_id, user_id: str, cantidad: int) -> bool:
+        """Quita esmeraldas (por ejemplo, una apuesta). False si no tiene tantas."""
+        return self._todo_o_nada(lambda: self._quitar_esmeraldas(com_id, user_id, cantidad))
+
+    def pagar_esmeraldas(self, com_id, user_id: str, nickname: str | None, cantidad: int) -> None:
+        """Da esmeraldas (por ejemplo, el premio de una apuesta)."""
+        with self._con:
+            self._sumar_esmeraldas(com_id, user_id, nickname, cantidad)
+
     def dar_esmeraldas(self, com_id, de_id: str, para_id: str, para_nick: str | None,
                        cantidad: int) -> bool:
         def operacion():
