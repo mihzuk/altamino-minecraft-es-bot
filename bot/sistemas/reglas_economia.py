@@ -196,6 +196,8 @@ class Articulo:
     precio: int
     #"titulo" o "mascota"
     tipo: str
+    #si es True no se vende: se gana (por ejemplo, el título del reto semanal)
+    exclusivo: bool = False
 
 
 TIENDA = {
@@ -204,6 +206,7 @@ TIENDA = {
     "domador": Articulo("Domador de creepers", 800, "titulo"),
     "leyenda": Articulo("Leyenda del Nether", 2000, "titulo"),
     "dragon": Articulo("Vencedor del dragón", 5000, "titulo"),
+    "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True),
     "pollito": Articulo("Pollito", 100, "mascota"),
     "gato": Articulo("Gato", 300, "mascota"),
     "lobo": Articulo("Lobo", 500, "mascota"),

@@ -17,10 +17,11 @@ from bot.nucleo.antispam import Limitador
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
-from bot.sistemas import afk, agenda, cumpleanos, externo, logros, muro, resumen, tags
+from bot.sistemas import afk, agenda, cumpleanos, curiosidades, externo, logros, muro, resumen, tags
 from bot.sistemas import bienvenidas as bienvenidas_mod
 from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import ia as ia_mod
+from bot.sistemas import retos as retos_mod
 from bot.sistemas import sorteos as sorteos_mod
 from bot.sistemas import trivia as trivia_mod
 from bot.sistemas.borrados import RegistroBorrados
@@ -243,6 +244,30 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.error("No pude publicar el resumen semanal: %s", error)
 
+    async def revisar_retos() -> None:
+        """Cada lunes: los resultados del reto de la semana pasada y el tema del nuevo."""
+        for resultados, nuevo in retos_mod.toca(db):
+            sub_client = client.get_community_client(int(nuevo.com_id))
+            for resultado in resultados:
+                try:
+                    await contestar(sub_client, resultado.reto.chat_id, comandos.actividades.anuncio_reto(resultado))
+                except Exception as error:
+                    log.error("No pude anunciar el final del reto: %s", error)
+            try:
+                await enviar(sub_client, nuevo.chat_id, textos.reto_nuevo(nuevo.tema, retos_mod.PREMIO_GANADOR))
+                log.info("Reto semanal en la comunidad %s: %s", nuevo.com_id, nuevo.tema)
+            except Exception as error:
+                log.error("No pude anunciar el reto nuevo: %s", error)
+
+    async def publicar_dato() -> None:
+        """Cada día a mediodía, el dato curioso en los chats elegidos."""
+        for com_id, chat_id in curiosidades.toca_publicar(db):
+            try:
+                await enviar(client.get_community_client(int(com_id)), chat_id,
+                             textos.dato(curiosidades.del_dia(), del_dia=True))
+            except Exception as error:
+                log.error("No pude publicar el dato del día: %s", error)
+
     async def revisar_encadenadas() -> None:
         """Las palabras encadenadas sin palabra nueva en un minuto: gana el último que acertó."""
         for chat_id, partida in encadenadas.caducadas():
@@ -290,7 +315,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
-                            publicar_resumen, revisar_partidas, revisar_encadenadas, hacer_copia):
+                            publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
+                            revisar_encadenadas, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:

@@ -238,3 +238,85 @@ def resumen_semanal(activos: list[tuple[str, int]], mensajes: int, nuevos: int,
         "",
         centrado("¡Gracias por otra semana genial! ᓚᘏᗢ"),
     )
+
+
+#reto semanal de construcción
+RETO_SIN_CHAT = f"No hay reto semanal en esta comunidad. El staff puede empezarlo con {P}desafio aquí."
+RETO_ESPERA = "El reto de esta semana empieza hoy a las 10:00. ¡Ve preparando los bloques!"
+RETO_AQUI = "Hecho: cada lunes propondré aquí un reto de construcción."
+RETO_QUITADO = "Hecho: ya no hay reto semanal. Lo que estaba en marcha se queda sin premio."
+RETO_TEMA_OK = "Hecho: el tema de esta semana ahora es «{tema}»."
+RETO_ENTREGAR_FORMATO = (f"Entrega con el enlace a tu blog o a la foto de tu construcción: "
+                         f"{P}entregar http://aminoapps.com/p/...")
+RETO_ENTREGA_NUEVA = (f"¡Entregado, {{nombre}}! Eres la entrega número {{numero}}. Para cambiarla, vuelve a "
+                      f"usar {P}entregar.")
+RETO_ENTREGA_CAMBIADA = "Hecho, {nombre}: he cambiado tu entrega por el enlace nuevo."
+RETO_ENTREGAS_CERRADAS = f"Las entregas ya se cerraron: ahora toca votar con {P}votarreto y el número."
+RETO_VOTAR_FORMATO = f"Vota con el número de la entrega: {P}votarreto 2. Las ves con {P}entregas."
+RETO_VOTO_ANTES = "La votación empieza el sábado. Hasta entonces, ¡a construir!"
+RETO_VOTO_NO_EXISTE = f"No hay ninguna entrega con ese número. Míralas con {P}entregas."
+RETO_VOTO_PROPIO = "No vale votarte a ti mismo/a, miau."
+RETO_VOTO_OK = "¡Voto para {nombre}! Puedes cambiarlo hasta el lunes."
+RETO_SIN_ENTREGAS = f"Aún no hay entregas. ¡Sé la primera persona con {P}entregar!"
+
+
+def reto_semanal(tema: str, fase: str, falta: str, entregas: int, premio: int) -> str:
+    if fase == "entregas":
+        como = f"Entrega con {P}entregar y el enlace a tu blog o foto. Las entregas cierran en {falta}."
+    else:
+        como = f"¡Toca votar! Mira las entregas con {P}entregas y vota con {P}votarreto 2. Quedan {falta}."
+    return bloque(
+        seccion("Reto de construcción"),
+        centrado(f"[B]{tema}"),
+        "",
+        como,
+        f"Entregas: {entregas} · Premio: {premio} esmeraldas y el título «Arquitecto de la semana»",
+    )
+
+
+def reto_nuevo(tema: str, premio: int) -> str:
+    return bloque(
+        seccion("Nuevo reto de construcción"),
+        centrado(f"[B]{tema}"),
+        "",
+        f"Construye algo con este tema y entrégalo hasta el viernes con {P}entregar y el enlace a tu blog o foto.",
+        f"El fin de semana se vota con {P}votarreto. Quien gane se lleva {premio} esmeraldas y el título "
+        "«Arquitecto de la semana». Y todo el que participe gana algo. ¡Suerte!",
+    )
+
+
+def entregas_reto(tema: str, filas: list[tuple[int, str, str, int]], con_votos: bool) -> str:
+    """Cada fila: (número, nombre, enlace, votos)."""
+    return bloque(
+        seccion(f"Entregas: {tema}"),
+        *(f"[B]{numero}. {nombre}" + (f" · {votos} votos" if con_votos else "") + f"\n{enlace}"
+          for numero, nombre, enlace, votos in filas),
+    )
+
+
+def resultado_reto(tema: str, ganadores: list[tuple[str, int]], participantes: int, premio: int,
+                   premio_participar: int) -> str:
+    """ganadores: (nombre con mención, votos)."""
+    if not participantes:
+        return bloque(seccion(f"Fin del reto: {tema}"), "Esta vez nadie entregó nada. ¡A ver la próxima!")
+    if not ganadores:
+        texto = f"Nadie votó, así que no hay ganador. Las {participantes} entregas ganan {premio_participar} esmeraldas."
+        return bloque(seccion(f"Fin del reto: {tema}"), texto)
+    quienes = " y ".join(n for n, _ in ganadores)
+    votos = ganadores[0][1]
+    return bloque(
+        seccion(f"Fin del reto: {tema}"),
+        centrado(f"¡Gana {quienes} con {votos} votos!"),
+        "",
+        f"Se lleva {premio} esmeraldas y el título «Arquitecto de la semana» (póntelo con {P}titulo arquitecto). "
+        f"El resto de participantes gana {premio_participar} esmeraldas. ¡Gracias por construir!",
+    )
+
+
+#el dato curioso
+DATO_AQUI = "Hecho: cada día a mediodía publicaré aquí un dato curioso de Minecraft."
+DATO_QUITADO = "Hecho: ya no publico el dato del día."
+
+
+def dato(texto: str, del_dia: bool = False) -> str:
+    return bloque(seccion("Dato del día" if del_dia else "¿Sabías que...?"), texto)

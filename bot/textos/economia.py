@@ -99,6 +99,7 @@ def tienda(titulos, mascotas, tienes: str) -> str:
 
 COMPRAR_FORMATO = f"¿Qué quieres comprar? Mira la {P}tienda y escribe {P}comprar lobo"
 COMPRAR_YA = "Ya tienes {nombre}."
+COMPRAR_EXCLUSIVO = f"«{{nombre}}» no se vende: se gana en el reto semanal de construcción ({P}desafio)."
 COMPRAR_POBRE = "{nombre} cuesta {precio} esmeraldas y tienes {tienes}. ¡A minar!"
 COMPRAR_TITULO = "¡Comprado! Desde ahora en tu perfil pone «{nombre}»."
 COMPRAR_MASCOTA = f"¡Comprado! Tu nueva mascota: {{nombre}}. Llámala con {P}mascota."

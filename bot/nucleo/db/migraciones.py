@@ -276,4 +276,31 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id, dia)
     );
     """,
+    #20: el reto semanal de construcción: el tema de cada semana, las entregas y los votos
+    """
+    CREATE TABLE retos (
+        com_id TEXT NOT NULL,
+        semana TEXT NOT NULL,
+        tema TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        cerrado INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, semana)
+    );
+    CREATE TABLE reto_entregas (
+        com_id TEXT NOT NULL,
+        semana TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        enlace TEXT NOT NULL,
+        entregada INTEGER NOT NULL,
+        PRIMARY KEY (com_id, semana, user_id)
+    );
+    CREATE TABLE reto_votos (
+        com_id TEXT NOT NULL,
+        semana TEXT NOT NULL,
+        votante_id TEXT NOT NULL,
+        autor_id TEXT NOT NULL,
+        PRIMARY KEY (com_id, semana, votante_id)
+    );
+    """,
 ]

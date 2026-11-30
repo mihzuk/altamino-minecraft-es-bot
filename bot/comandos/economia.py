@@ -232,8 +232,10 @@ def _tienda(ctx: Contexto) -> str:
     compradas = ctx.db.compras(ctx.com_id, ctx.autor_id)
 
     def filas(tipo):
+        #los exclusivos solo salen a quien ya los ha ganado
         return [(clave, a.nombre, miles(a.precio), clave in compradas)
-                for clave, a in reglas_economia.TIENDA.items() if a.tipo == tipo]
+                for clave, a in reglas_economia.TIENDA.items()
+                if a.tipo == tipo and (not a.exclusivo or clave in compradas)]
 
     return textos.tienda(filas("titulo"), filas("mascota"),
                          miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
@@ -247,6 +249,8 @@ def _comprar(ctx: Contexto) -> str:
     articulo = reglas_economia.TIENDA[clave]
     if clave in ctx.db.compras(ctx.com_id, ctx.autor_id):
         return textos.COMPRAR_YA.format(nombre=articulo.nombre)
+    if articulo.exclusivo:
+        return textos.COMPRAR_EXCLUSIVO.format(nombre=articulo.nombre)
     if not ctx.db.comprar(ctx.com_id, ctx.autor_id, clave, articulo.precio):
         return textos.COMPRAR_POBRE.format(nombre=articulo.nombre, precio=miles(articulo.precio),
                                            tienes=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))

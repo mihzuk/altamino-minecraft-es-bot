@@ -11,7 +11,7 @@ from bot.comandos.base import (
 )
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion, leer_duracion
-from bot.sistemas import agenda, resumen
+from bot.sistemas import agenda, curiosidades, resumen, retos
 from bot.sistemas.encuestas import DURACION as DURACION_ENCUESTA
 from bot.sistemas.encuestas import separar_encuesta
 from bot.sistemas.sorteos import leer_sorteo, resolver
@@ -269,3 +269,117 @@ async def _resumen(ctx: Contexto):
         resumen.poner_chat(ctx.db, ctx.com_id, ctx.chat_id if opcion != "no" else None)
         return textos.RESUMEN_AQUI if opcion != "no" else textos.RESUMEN_QUITADO
     return await mensaje_resumen(ctx.db, ctx.com_id, ctx.sub_client, ctx.foto_bot, ctx.tarjetas)
+
+
+#reto semanal de construcción
+def _staff_aqui(ctx: Contexto, poner, aqui: str, quitado: str) -> str:
+    """!x aquí / !x no (staff): en qué chat se publica algo."""
+    if not ctx.es_staff:
+        return textos.SOLO_STAFF
+    quitar = ctx.args[0].lower() == "no"
+    poner(ctx.db, ctx.com_id, None if quitar else ctx.chat_id)
+    return quitado if quitar else aqui
+
+
+@comando("desafio", mira_staff=True)
+def _desafio(ctx: Contexto) -> str:
+    """!desafio: el de esta semana. Staff: !desafio aquí / !desafio no, y !desafio tema texto."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("aqui", "aquí", "no"):
+        respuesta = _staff_aqui(ctx, retos.poner_chat, textos.RETO_AQUI, textos.RETO_QUITADO)
+        #al elegir el chat, el reto de esta semana empieza ya
+        if opcion != "no" and ctx.es_staff and retos.actual(ctx.db, ctx.com_id) is None:
+            nuevo = retos.empezar(ctx.db, ctx.com_id, ctx.chat_id)
+            return respuesta + "\n\n" + textos.reto_nuevo(nuevo.tema, retos.PREMIO_GANADOR)
+        return respuesta
+    if opcion == "tema" and len(ctx.args) > 1:
+        if not ctx.es_staff:
+            return textos.SOLO_STAFF
+        if retos.chat(ctx.db, ctx.com_id) is None:
+            return textos.RETO_SIN_CHAT
+        tema = " ".join(ctx.args[1:])[:100]
+        actual = retos.actual(ctx.db, ctx.com_id)
+        retos.empezar(ctx.db, ctx.com_id, actual.chat_id if actual else retos.chat(ctx.db, ctx.com_id), tema=tema)
+        return textos.RETO_TEMA_OK.format(tema=tema)
+    if retos.chat(ctx.db, ctx.com_id) is None:
+        return textos.RETO_SIN_CHAT
+    actual = retos.actual(ctx.db, ctx.com_id)
+    if actual is None:
+        return textos.RETO_ESPERA
+    return textos.reto_semanal(actual.tema, retos.fase(), retos.falta(), len(retos.entregas(ctx.db, ctx.com_id)),
+                       retos.PREMIO_GANADOR)
+
+
+def _reto_activo(ctx: Contexto) -> tuple[retos.Reto | None, str | None]:
+    """El reto en marcha, o el aviso de por qué no hay."""
+    if retos.chat(ctx.db, ctx.com_id) is None:
+        return None, textos.RETO_SIN_CHAT
+    actual = retos.actual(ctx.db, ctx.com_id)
+    if actual is None:
+        return None, textos.RETO_ESPERA
+    return actual, None
+
+
+@comando("entregar")
+def _entregar(ctx: Contexto) -> str:
+    actual, aviso = _reto_activo(ctx)
+    if aviso:
+        return aviso
+    if retos.fase() != "entregas":
+        return textos.RETO_ENTREGAS_CERRADAS
+    enlace = ctx.args[0] if ctx.args else ""
+    if not enlace.startswith(("http://", "https://")) or len(enlace) > 300:
+        return textos.RETO_ENTREGAR_FORMATO
+    nombre = textos.nombre(ctx.autor_nick)
+    if not retos.entregar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, enlace):
+        return textos.RETO_ENTREGA_CAMBIADA.format(nombre=nombre)
+    numero = next(e.numero for e in retos.entregas(ctx.db, ctx.com_id) if e.user_id == ctx.autor_id)
+    return textos.RETO_ENTREGA_NUEVA.format(nombre=nombre, numero=numero)
+
+
+@comando("entregas")
+def _entregas(ctx: Contexto) -> str:
+    actual, aviso = _reto_activo(ctx)
+    if aviso:
+        return aviso
+    lista = retos.entregas(ctx.db, ctx.com_id)
+    if not lista:
+        return textos.RETO_SIN_ENTREGAS
+    #los votos solo se ven cuando ya se vota, para no influir antes
+    return textos.entregas_reto(actual.tema, [(e.numero, textos.nombre(e.nickname), e.enlace, e.votos) for e in lista],
+                                con_votos=retos.fase() == "votacion")
+
+
+@comando("votarreto")
+def _votar_reto(ctx: Contexto) -> str:
+    actual, aviso = _reto_activo(ctx)
+    if aviso:
+        return aviso
+    if retos.fase() != "votacion":
+        return textos.RETO_VOTO_ANTES
+    if not ctx.args or not ctx.args[0].isdigit():
+        return textos.RETO_VOTAR_FORMATO
+    votada = retos.votar(ctx.db, ctx.com_id, ctx.autor_id, int(ctx.args[0]))
+    if votada == "no-existe":
+        return textos.RETO_VOTO_NO_EXISTE
+    if votada == "propia":
+        return textos.RETO_VOTO_PROPIO
+    return textos.RETO_VOTO_OK.format(nombre=textos.nombre(votada.nickname))
+
+
+def anuncio_reto(resultado: retos.Resultado) -> Respuesta:
+    """El final de un reto, mencionando a quien gana."""
+    ganadores = [(textos.mencion(e.nickname or "aventurero"), e.votos) for e in resultado.ganadores]
+    texto = textos.resultado_reto(resultado.reto.tema, ganadores, len(resultado.entregas), retos.PREMIO_GANADOR,
+                                  retos.PREMIO_PARTICIPAR)
+    return Respuesta(texto, menciones=[e.user_id for e in resultado.ganadores])
+
+
+#el dato curioso
+@comando("dato", mira_staff=True)
+def _dato(ctx: Contexto) -> str:
+    """!dato: uno al azar. !dato aquí / !dato no (staff): dónde se publica el del día."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("aqui", "aquí", "no"):
+        return _staff_aqui(ctx, curiosidades.poner_chat, textos.DATO_AQUI, textos.DATO_QUITADO)
+    return textos.dato(curiosidades.al_azar())

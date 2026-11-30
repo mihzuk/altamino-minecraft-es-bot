@@ -106,6 +106,11 @@ SECCIONES_AYUDA = {
         (f"{P}eventos", "lo que viene en la comunidad"),
         (f"{P}voy", "apúntate al próximo evento"),
         (f"{P}resumen", "lo mejor de la semana"),
+        (f"{P}desafio", "el reto de construcción"),
+        (f"{P}entregar", "enlace: tu construcción"),
+        (f"{P}entregas", "las de esta semana"),
+        (f"{P}votarreto", "2: vota una (fin de semana)"),
+        (f"{P}dato", "un dato curioso de Minecraft"),
     ]),
 }
 #solo para líderes y curadores
@@ -122,10 +127,17 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
     (f"{P}sugerencias", "las pendientes (o aquí)"),
     (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
+    (f"{P}desafio aquí", "el reto semanal en este chat"),
+    (f"{P}dato aquí", "el dato del día en este chat"),
 ])
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "desafio": f"Cada lunes hay un tema de construcción. Entrega hasta el viernes con {P}entregar y el enlace a "
+            f"tu blog o foto; el fin de semana se vota con {P}votarreto y el número ({P}entregas las muestra). "
+            "Quien gane se lleva 300 esmeraldas y el título «Arquitecto de la semana», y todo el que "
+            f"participe gana 25. Staff: {P}desafio aquí, {P}desafio no y {P}desafio tema texto.",
+    "dato": f"Un dato curioso de Minecraft. Con {P}dato aquí (staff), uno cada día a mediodía en ese chat.",
     "wiki": f"{P}wiki ajolote busca en la Minecraft Wiki en español y te da el resumen con el enlace.",
     "nether": f"{P}nether 800 64 -240 pasa coordenadas de la Superficie al Nether (se divide entre 8). "
               f"{P}superficie hace lo contrario. La altura es opcional.",

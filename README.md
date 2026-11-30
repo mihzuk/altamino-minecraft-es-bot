@@ -142,6 +142,8 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!participar` | Apúntate al sorteo del chat; `!sorteo` muestra el premio, participantes y tiempo restante |
 | `!recordar` | `!recordar 30m regar el trigo` te menciona cuando toque; `!recordatorios` lista los tuyos y `!olvidar 1` quita uno |
 | `!eventos` | Los próximos eventos de la comunidad. `!voy` te apunta y Bigotes te avisa un día antes, una hora antes y al empezar; `!novoy` te borra |
+| `!desafio` | El reto semanal de construcción: cada lunes sale un tema, se entrega hasta el viernes con `!entregar` y el enlace al blog o la foto, y el fin de semana se vota con `!votarreto 2` (`!entregas` las muestra). Quien gane recibe 300 esmeraldas y el título exclusivo «Arquitecto de la semana»; el resto de participantes, 25 |
+| `!dato` | Un dato curioso de Minecraft |
 | `!resumen` | Lo mejor de la semana: los más activos, los nuevos, los cumpleaños que vienen y los más ricos. Se publica solo cada domingo por la tarde |
 
 ### Utilidades
@@ -175,6 +177,8 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!evento 5/12 18:00 título` | Crea un evento en ese chat (con la hora de la comunidad); `!evento borrar 3` lo cancela y avisa a los apuntados |
 | `!sugerencias aquí` | Las sugerencias nuevas llegan a ese chat; `!sugerencia aceptar 3` o `rechazar 3` (con una nota) responde a quien la hizo |
 | `!resumen aquí` | Publica el resumen de la semana en ese chat cada domingo por la tarde |
+| `!desafio aquí` | Hace el reto semanal de construcción en ese chat (empieza en ese momento y luego cada lunes a las 10:00); `!desafio tema texto` cambia el tema de la semana y `!desafio no` lo quita |
+| `!dato aquí` | Publica un dato curioso de Minecraft en ese chat cada día a mediodía |
 
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 
