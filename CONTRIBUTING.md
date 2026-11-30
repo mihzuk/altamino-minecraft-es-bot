@@ -14,11 +14,11 @@ pip install -r requirements-dev.txt
 ## Hacer un cambio
 
 1. Crea una rama desde `main`: `git switch -c mi-cambio`.
-2. Haz el cambio. Para añadir un comando, pon su texto en `bot/textos.py`,
+2. Haz el cambio. Para añadir un comando, pon su texto en el módulo de su área de `bot/textos/`,
    una función con `@comando("nombre")` en el módulo de su área dentro de `bot/comandos/`
    (comunidad, juegos, roleplay, actividades, economia o staff) y una línea en la ayuda.
    Si es solo para el staff, usa `@comando("nombre", solo_staff=True)` y ponlo en `SECCION_STAFF`.
-   Las peticiones directas al servidor de AltAmino van en `bot/amino.py`, nunca sueltas.
+   Las peticiones directas al servidor de AltAmino van en `bot/amino/api.py`, nunca sueltas.
 3. Comprueba que todo pasa:
    ```bash
    python -m unittest
@@ -31,40 +31,38 @@ Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni cr
 ## Estructura
 
 ```
-main.py            Arranque del bot
+main.py              Arranque del bot
 bot/
-├── config.py      Lectura de la configuración (.env)
-├── textos.py      Textos que envía el bot y el prefijo de los comandos
-├── comandos/      Los comandos, un módulo por área (base, ayuda, comunidad, juegos,
-│                  roleplay, actividades, economia, staff)
-├── amino.py       Peticiones directas al servidor de AltAmino (lo que la librería no trae)
-├── copias.py      Copias de seguridad diarias de la base de datos
-├── ajustes.py     Ajustes que el staff cambia con !config (guardados en la base de datos)
-├── datos/         Trivia, consejos y frases en JSON: para ampliarlos no hace falta tocar código
-├── eventos.py     Qué hace el bot con cada evento del chat
-├── antispam.py    Límite de tiempo entre comandos
-├── estilo.py      Piezas de estilo de los mensajes ([C], [B], marcos, viñetas)
-├── trivia.py      Preguntas y partidas de la trivia de Minecraft
-├── encuestas.py   Encuestas y votos, solo en memoria
-├── ranking.py     Rankings de !top (los de AltAmino y los propios)
-├── sorteos.py     Sorteos (se guardan en la base de datos)
-├── bienvenidas.py Bienvenida en el muro a quien entra en la comunidad
-├── mantenimiento.py  Avisos de parada (!mantenimiento) y de vuelta, y la biografía
-├── matrimonio.py  Propuestas de matrimonio pendientes, solo en memoria
-├── reglas_economia.py  Reglas de la economía: materiales, botín, precios, recetas, tienda
-├── externo.py     Estado de servidores de Minecraft y versiones nuevas del juego
-├── azar.py        Reglas de los juegos de azar: !8ball, !ship y !ruleta
-├── cumpleanos.py  Fechas de cumpleaños y a quién felicitar hoy
-├── tiempo.py      Leer y escribir duraciones como 30m o 1h30m
-├── tarjetas.py    Tarjetas como imagen de !perfil y !top, con aire de Minecraft (Pillow)
-├── fotos.py       Descarga de las fotos de perfil para las tarjetas
-├── recursos/      Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
-├── borrados.py    Mensajes borrados recientes, solo en memoria
-└── db.py          Base de datos SQLite (se guarda en datos/, que no se sube)
-tests/             Pruebas sin conexión
-docs/img/          Imágenes del README
-.github/           Pruebas automáticas y plantillas
+├── nucleo/          Lo que usa todo el bot
+│   ├── config.py    Lectura del .env (solo secretos y arranque)
+│   ├── ajustes.py   Ajustes que el staff cambia con !config
+│   ├── db/          Base de datos SQLite: conexión, migraciones y consultas por área
+│   ├── tiempo.py    Hora de la comunidad, fechas y duraciones como 30m o 1h30m
+│   ├── antispam.py  Límite de tiempo entre comandos
+│   └── copias.py    Copias de seguridad diarias de la base de datos
+├── amino/           Todo lo que habla con AltAmino
+│   ├── api.py       Peticiones directas al servidor (lo que la librería no trae)
+│   ├── eventos.py   Qué hace el bot con cada evento del chat, y las tareas cada pocos segundos
+│   └── fotos.py     Descarga de las fotos de perfil para las tarjetas
+├── sistemas/        La lógica de cada función, sin chat: economía, eventos (agenda), trivia,
+│                    encuestas, sorteos, cumpleaños, matrimonio, normas, staff (equipo),
+│                    bienvenidas, borrados, rankings, mantenimiento, servicios externos...
+├── comandos/        Los comandos, un módulo por área (base, ayuda, comunidad, juegos,
+│                    roleplay, actividades, economia, staff)
+├── textos/          Lo que dice el bot, un módulo por área (los mismos que comandos/)
+├── dibujo/          Estilo de los mensajes ([C], [B], marcos) y tarjetas como imagen (Pillow)
+│   └── recursos/    Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
+└── datos/           Trivia, consejos, frases y normas en JSON: se amplían sin tocar código
+datos/               La base de datos y sus copias (no se sube)
+tests/               Pruebas sin conexión
+docs/img/            Imágenes del README
+.github/             Pruebas automáticas y plantillas
 ```
+
+Una función nueva suele tocar cuatro sitios: su lógica en `sistemas/` (con sus propias
+consultas a la base de datos mediante `db.fila`, `db.filas` y `db.ejecutar`), sus comandos en
+`comandos/`, sus textos en `textos/` y, si necesita tablas nuevas, una migración al final de
+`nucleo/db/migraciones.py`.
 
 ## Estilo
 

@@ -3,20 +3,17 @@
 import asyncio
 import time
 
-from bot import (
-    amino,
-    mantenimiento,
-    normas,
-    textos,
-    tiempo,
-)
-from bot.ajustes import AJUSTES
-from bot.borrados import MENSAJES_HISTORIAL
+from bot import textos
+from bot.amino import api
 from bot.comandos.base import (
     Contexto,
     comando,
     duracion,
 )
+from bot.nucleo import tiempo
+from bot.nucleo.ajustes import AJUSTES
+from bot.sistemas import mantenimiento, normas
+from bot.sistemas.borrados import MENSAJES_HISTORIAL
 
 
 @comando("estado", solo_staff=True)
@@ -39,7 +36,7 @@ async def _borrados(ctx: Contexto) -> str:
     #AltAmino no avisa de los borrados: miro el historial para encontrarlos
     if ctx.sub_client is not None:
         try:
-            mensajes = await amino.historial(ctx.sub_client, ctx.com_id, ctx.chat_id, MENSAJES_HISTORIAL)
+            mensajes = await api.historial(ctx.sub_client, ctx.com_id, ctx.chat_id, MENSAJES_HISTORIAL)
             ctx.borrados.revisar_historial(ctx.chat_id, mensajes)
         except Exception:
             #si falla, enseño los que ya tuviera

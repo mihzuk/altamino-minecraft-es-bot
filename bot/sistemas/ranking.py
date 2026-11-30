@@ -3,7 +3,7 @@
 import time
 from dataclasses import dataclass
 
-from bot import amino
+from bot.amino import api
 
 #tipos de ranking de AltAmino (rankingType en su servidor)
 NATIVO_DIA = 1
@@ -65,7 +65,7 @@ async def ranking_nativo(sub_client, com_id, tipo: int, cantidad: int = PUESTOS)
     guardado = _memoria.get(clave)
     if guardado and time.time() - guardado[1] < DURACION_MEMORIA:
         return guardado[0]
-    perfiles = await amino.ranking(sub_client, com_id, tipo, cantidad)
+    perfiles = await api.ranking(sub_client, com_id, tipo, cantidad)
     puestos = [
         Puesto(u.get("nickname"), float(u.get("reputation") or 0), u.get("level"), u.get("icon"),
                int(u.get("consecutiveCheckInDays") or 0))

@@ -1,0 +1,109 @@
+"""Consejos, dado, creeper, trivia, 8ball, ruleta, ship y estado de servidores."""
+
+from bot import datos
+from bot.dibujo.estilo import (
+    VIÑETA,
+    bloque,
+    centrado,
+    cierre,
+    encabezado,
+    lista,
+    seccion,
+)
+from bot.textos.base import P
+
+#el consejo elegido se pone debajo de este título
+TITULO_CONSEJO = seccion("Consejo de Bigotes")
+
+#los consejos están en bot/datos/consejos.json
+CONSEJOS = datos.cargar("consejos")["consejos"]
+
+DADO = "Empujo el dado con la patita y... ¡te salió un {numero}!"
+
+CREEPER = "¿Un creeper? ¡Fffff! Conmigo cerca no se atreve a acercarse. ¡Miau!"
+
+#{nombre} se cambia por el nick de quien entra
+
+
+#trivia de Minecraft
+TRIVIA_EN_MARCHA = "Ya hay una pregunta en marcha en este chat. ¡Responde esa primero!"
+
+
+def trivia_pregunta(pregunta: str, opciones: list[tuple[str, str]], segundos: int) -> str:
+    return bloque(
+        encabezado("Trivia de Minecraft", "responde con la letra o con la respuesta"),
+        "",
+        "[B]" + pregunta,
+        *(f"{VIÑETA} {letra}) {texto}" for letra, texto in opciones),
+        "",
+        centrado(f"Hay {segundos} segundos para responder. Solo vale el primer intento de cada uno"),
+    )
+
+
+#{nombre}, {letra}, {respuesta} y {total} se rellenan al acertar
+TRIVIA_ACIERTO = bloque(
+    "[CB]✦ ¡{nombre} ha acertado! ✦",
+    centrado("Era la {letra}) {respuesta}"),
+    centrado("Lleva {total} aciertos en la trivia"),
+    cierre(),
+)
+
+#cuando alguien falla; solo cuenta su primer intento, así que no puede volver a probar
+TRIVIA_FALLO = "Esa no es, {nombre}. Solo valía tu primer intento, ¡suerte en la próxima!"
+
+TRIVIA_TIEMPO = bloque(
+    "[CB]✦ ¡Se acabó el tiempo! ✦",
+    centrado("La respuesta era la {letra}) {respuesta}"),
+    cierre("a la próxima será"),
+)
+
+
+#juegos rápidos
+BOLA_FORMATO = f"Hazme una pregunta: {P}8ball ¿Encontraré diamantes hoy?"
+
+
+def bola_magica(pregunta: str, respuesta: str) -> str:
+    return bloque(
+        "[CB]✦ ʟᴀ ʙᴏʟᴀ ᴍᴀɢɪᴄᴀ ✦",
+        "[CI]" + pregunta,
+        "",
+        centrado(respuesta),
+    )
+
+
+def ruleta(nombre: str, premio: str) -> str:
+    return bloque(
+        "[CB]✦ ʀᴜʟᴇᴛᴀ ᴅᴇ ʙɪɢᴏᴛᴇꜱ ✦",
+        centrado(f"{nombre} gira la ruleta y le toca..."),
+        "[CB]" + premio,
+    )
+
+
+SHIP_FORMATO = f"Menciona a dos personas ({P}ship @a @b) o a una para mirarla contigo."
+SHIP_MISMO = "Quererse a uno mismo está muy bien, pero para el ship hacen falta dos."
+SHIP_BIGOTES = "Con Bigotes cualquiera hace buena pareja. Es un hecho científico"
+PIE_SHIP = "[C]✦ {a} + {b}: {porcentaje}% ✦"
+
+
+def ship(a: str, b: str, porcentaje: int, barra: str, pareja: str, frase: str) -> str:
+    return bloque(
+        encabezado(f"{a} + {b}", pareja),
+        "",
+        f"[CB]{porcentaje}%",
+        centrado(barra),
+        centrado(frase),
+    )
+
+
+#servicios de fuera
+SERVER_FORMATO = f"Dime la dirección del servidor: {P}server mc.ejemplo.com"
+SERVER_ERROR = "No he podido preguntar por ese servidor ahora mismo. Prueba en un rato."
+SERVER_APAGADO = "El servidor {direccion} está apagado o no responde. Igual está durmiendo la siesta."
+
+
+def servidor(direccion: str, filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        seccion("Servidor de Minecraft"),
+        f"[B]{direccion} ● encendido",
+        lista(filas, etiquetas_versalitas=True),
+    )

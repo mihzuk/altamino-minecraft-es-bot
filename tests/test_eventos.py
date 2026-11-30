@@ -12,9 +12,10 @@ from unittest import mock
 
 from altamino.utils import exceptions
 
-from bot import equipo, normas, ranking, textos
-from bot.config import Config
-from bot.db import BaseDeDatos
+from bot import textos
+from bot.nucleo.config import Config
+from bot.nucleo.db import BaseDeDatos
+from bot.sistemas import equipo, normas, ranking
 from main import crear_cliente, iniciar_sesion
 
 UID_BOT = "uid-del-bot"
@@ -175,7 +176,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
 
     async def test_antispam_deja_pasar_tras_esperar(self):
         ahora = [100.0]
-        with mock.patch("bot.antispam.time.monotonic", lambda: ahora[0]):
+        with mock.patch("bot.nucleo.antispam.time.monotonic", lambda: ahora[0]):
             client, sub = self.preparar()
             await client.call(evento("!dado"))
             ahora[0] += 4
@@ -260,10 +261,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Alex — algo feo", sub.enviados[-1]["mensaje"])
 
     async def test_trivia_gana_el_primero_que_acierta(self):
-        from bot.trivia import PREGUNTAS
+        from bot.sistemas.trivia import PREGUNTAS
         #sin barajar, la respuesta correcta queda en la a
-        with mock.patch("bot.trivia.random.Random.choice", lambda self, s: PREGUNTAS[0]), \
-             mock.patch("bot.trivia.random.Random.shuffle", lambda self, s: None):
+        with mock.patch("bot.sistemas.trivia.random.Random.choice", lambda self, s: PREGUNTAS[0]), \
+             mock.patch("bot.sistemas.trivia.random.Random.shuffle", lambda self, s: None):
             client, sub = self.preparar()
             await client.call(evento("!trivia"))
         self.assertIn(PREGUNTAS[0][0], sub.enviados[0]["mensaje"])
@@ -280,7 +281,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.db.usuario("123", "uid-1").aciertos_trivia, 0)
 
     async def test_trivia_se_acaba_el_tiempo(self):
-        with mock.patch("bot.eventos.TIEMPO_TRIVIA", 0.01):
+        with mock.patch("bot.amino.eventos.TIEMPO_TRIVIA", 0.01):
             client, sub = self.preparar()
             await client.call(evento("!trivia"))
             await asyncio.sleep(0.05)
@@ -293,7 +294,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("1. Annn — 12 de reputación · nivel 3", sub.enviados[-1]["mensaje"])
 
     async def test_encuesta_se_cierra_sola(self):
-        with mock.patch("bot.eventos.DURACION_ENCUESTA", 0.01):
+        with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.01):
             client, sub = self.preparar()
             await client.call(evento("!encuesta ¿Mejor bioma? / Jungla / Desierto"))
             await client.call(evento("!votar 2", autor="uid-2", message_id="m-2"))
@@ -302,7 +303,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("[B]▰▰▰▰▰▰▰▰ Desierto · 1 (100 %)", sub.enviados[-1]["mensaje"])
 
     async def test_cerrar_a_mano_cancela_el_cierre_automatico(self):
-        with mock.patch("bot.eventos.DURACION_ENCUESTA", 0.02):
+        with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.02):
             client, sub = self.preparar(espera=0)
             await client.call(evento("!encuesta P / a / b"))
             await client.call(evento("!cerrar", message_id="m-2"))
@@ -319,7 +320,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
 
     async def test_sorteo_termina_solo_y_menciona_al_ganador(self):
-        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar()
             #un sorteo que ya ha vencido, como si el bot se hubiera reiniciado entre medias
             sorteo = self.db.crear_sorteo("123", "chat-1", "Un rango", "uid-lider", 1, 0)
@@ -340,7 +341,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
 
     async def test_el_recordatorio_llega_solo(self):
-        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar()
             #uno que ya toca, como si el bot hubiera estado apagado cuando vencía
             self.db.crear_recordatorio("123", "chat-1", "uid-alex", "Alex", "regar el trigo", 0)
@@ -351,9 +352,9 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(avisos[0]["chatId"], "chat-1")
 
     async def test_felicita_el_cumpleaños_una_sola_vez(self):
-        from bot import tiempo
+        from bot.nucleo import tiempo
         hoy = tiempo.hoy()
-        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.eventos.HORA_CUMPLEANOS", 0):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.HORA_CUMPLEANOS", 0):
             client, sub = self.preparar()
             self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
             self.db.guardar_cumple("123", "uid-steve", "Steve", 1, 1 if hoy.month != 1 else 2, "chat-1")
@@ -364,9 +365,9 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(avisos[0]["chatId"], "chat-1")
 
     async def test_no_felicita_antes_de_hora(self):
-        from bot import tiempo
+        from bot.nucleo import tiempo
         hoy = tiempo.hoy()
-        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.eventos.HORA_CUMPLEANOS", 24):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.HORA_CUMPLEANOS", 24):
             client, sub = self.preparar()
             self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
             await asyncio.sleep(0.05)
@@ -410,9 +411,9 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         async def falso():
             return versiones[0]
 
-        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01), \
-             mock.patch("bot.eventos.INTERVALO_VERSIONES", 0), \
-             mock.patch("bot.externo.ultimas_versiones", falso):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01), \
+             mock.patch("bot.amino.eventos.INTERVALO_VERSIONES", 0), \
+             mock.patch("bot.sistemas.externo.ultimas_versiones", falso):
             client, sub = self.preparar()
             self.db.guardar_ajuste("novedades_chat:123", "chat-avisos")
             #la primera vuelta solo apunta las versiones que ya hay
@@ -443,7 +444,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar(tarjetas=True)
         sub.perfiles["uid-usuario"] = {"level": 3, "reputation": 12, "icon": "https://ejemplo/foto.png"}
         sub.perfiles[UID_BOT] = {"icon": "https://ejemplo/bigotes.png"}
-        with mock.patch("bot.fotos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+        with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos), mock.patch("bot.amino.fotos.precargar"):
             await client.call(evento("!perfil", message_id="msg-1"))
         self.assertEqual(sub.enviados, [])
         mensaje = sub.imagenes[0]
@@ -456,7 +457,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_si_falla_la_tarjeta_manda_el_texto(self):
         client, sub = self.preparar(tarjetas=True)
         sub.falla_imagen = True
-        with mock.patch("bot.fotos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+        with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos), mock.patch("bot.amino.fotos.precargar"):
             await client.call(evento("!perfil"))
         self.assertIn("ꜰɪᴄʜᴀ ᴅᴇ Steve", sub.enviados[0]["mensaje"])
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ", sub.enviados[0]["mensaje"])
@@ -464,7 +465,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_top_como_tarjeta(self):
         client, sub = self.preparar(tarjetas=True)
         sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3, "icon": "https://ejemplo/a.png"}]
-        with mock.patch("bot.fotos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+        with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos), mock.patch("bot.amino.fotos.precargar"):
             await client.call(evento("!top"))
         self.assertEqual(len(sub.imagenes), 1)
         self.assertIn("ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ", sub.imagenes[0]["content"])
@@ -476,8 +477,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             ahora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             return {"uid": uid, "nickname": nick, "createdTime": ahora}
 
-        with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01), \
-             mock.patch("bot.eventos.INTERVALO_MIEMBROS", 0):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01), \
+             mock.patch("bot.amino.eventos.INTERVALO_MIEMBROS", 0):
             client, sub = self.preparar()
             sub.recientes = [miembro("uid-viejo", "Viejo")]
             #un mensaje cualquiera: así el bot sabe en qué comunidad está

@@ -7,7 +7,7 @@ import logging
 import time
 from dataclasses import dataclass
 
-from bot import amino
+from bot.amino import api
 
 log = logging.getLogger("bot")
 
@@ -36,8 +36,8 @@ async def actual(sub_client, com_id) -> Equipo:
     if guardado and time.time() - guardado[1] < DURACION_MEMORIA:
         return guardado[0]
     try:
-        lideres = await amino.miembros(sub_client, com_id, "leaders")
-        curadores = await amino.miembros(sub_client, com_id, "curators")
+        lideres = await api.miembros(sub_client, com_id, "leaders")
+        curadores = await api.miembros(sub_client, com_id, "curators")
     except Exception as error:
         log.warning("No pude ver el staff de la comunidad %s: %s", com_id, error)
         return guardado[0] if guardado else Equipo([], [])

@@ -5,7 +5,7 @@ Solo en memoria: si el bot se reinicia, la encuesta en marcha se pierde.
 
 from dataclasses import dataclass, field
 
-from bot.trivia import _normalizar
+from bot.sistemas.trivia import _normalizar
 
 #segundos que dura una encuesta abierta
 DURACION = 600

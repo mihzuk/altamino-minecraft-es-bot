@@ -6,8 +6,8 @@ Se guardan en la base de datos, así que un reinicio del bot no los pierde.
 import random
 from dataclasses import dataclass
 
-from bot.db import BaseDeDatos, Sorteo
-from bot.tiempo import leer_duracion
+from bot.nucleo.db import BaseDeDatos, Sorteo
+from bot.nucleo.tiempo import leer_duracion
 
 MAX_GANADORES = 10
 MAX_LARGO_PREMIO = 100

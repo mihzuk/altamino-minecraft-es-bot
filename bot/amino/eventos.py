@@ -8,18 +8,22 @@ from collections import deque
 
 from altamino.objects.args import wsEvent
 
-from bot import agenda, amino, comandos, copias, cumpleanos, estilo, externo, fotos, textos, tiempo
-from bot import bienvenidas as bienvenidas_mod
-from bot import encuestas as encuestas_mod
-from bot import sorteos as sorteos_mod
-from bot import trivia as trivia_mod
-from bot.ajustes import Ajustes
-from bot.antispam import Limitador
-from bot.borrados import RegistroBorrados
-from bot.config import Config
-from bot.db import BaseDeDatos
-from bot.matrimonio import GestorPropuestas
-from bot.tiempo import leer_fecha_iso
+from bot import comandos, textos
+from bot.amino import api, fotos
+from bot.dibujo import estilo
+from bot.nucleo import copias, tiempo
+from bot.nucleo.ajustes import Ajustes
+from bot.nucleo.antispam import Limitador
+from bot.nucleo.config import Config
+from bot.nucleo.db import BaseDeDatos
+from bot.nucleo.tiempo import leer_fecha_iso
+from bot.sistemas import agenda, cumpleanos, externo
+from bot.sistemas import bienvenidas as bienvenidas_mod
+from bot.sistemas import encuestas as encuestas_mod
+from bot.sistemas import sorteos as sorteos_mod
+from bot.sistemas import trivia as trivia_mod
+from bot.sistemas.borrados import RegistroBorrados
+from bot.sistemas.matrimonio import GestorPropuestas
 
 log = logging.getLogger("bot")
 
@@ -198,13 +202,13 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 continue
             ultima_revision_miembros[com_id] = ahora
             sub_client = client.get_community_client(int(com_id))
-            perfiles = await amino.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
+            perfiles = await api.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
             for user_id, nick in bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora):
                 try:
                     texto = await bienvenidas_mod.mensaje(db, ajustes, sub_client, com_id, nick, en_muro=True)
                     if not ajustes.si("formato"):
                         texto = estilo.quitar_formato(texto)
-                    await amino.comentar_en_muro(sub_client, com_id, user_id, texto)
+                    await api.comentar_en_muro(sub_client, com_id, user_id, texto)
                     log.info("Bienvenida en el muro de %s", textos.nombre(nick))
                 except Exception as error:
                     log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
@@ -238,7 +242,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         """Imagen y texto en un mismo mensaje."""
         if not ajustes.si("formato"):
             texto = estilo.quitar_formato(texto)
-        await amino.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id)
+        await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id)
 
     async def consultar_perfil(sub_client, user_id: str):
         """El perfil de AltAmino de un miembro, o None si no se pudo consultar."""

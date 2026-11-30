@@ -1,0 +1,195 @@
+"""Los pasos para crear y actualizar las tablas."""
+
+#cada vez que cambie la estructura de las tablas, se añade un paso aquí y nunca se borran los viejos
+MIGRACIONES = [
+    """
+    CREATE TABLE usuarios (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        primera_vez INTEGER NOT NULL,
+        ultimo_mensaje INTEGER NOT NULL,
+        mensajes INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+    #2: el último nivel nativo de AltAmino que vio el bot, para anunciar cuando alguien sube
+    "ALTER TABLE usuarios ADD COLUMN nivel INTEGER;",
+    #3: aciertos en la trivia de Minecraft
+    "ALTER TABLE usuarios ADD COLUMN aciertos_trivia INTEGER NOT NULL DEFAULT 0;",
+    #4: sorteos y sus participantes (se guardan para que un reinicio no los pierda)
+    """
+    CREATE TABLE sorteos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        premio TEXT NOT NULL,
+        autor_id TEXT NOT NULL,
+        ganadores INTEGER NOT NULL,
+        termina INTEGER NOT NULL,
+        abierto INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE TABLE participantes (
+        sorteo_id INTEGER NOT NULL REFERENCES sorteos(id),
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        PRIMARY KEY (sorteo_id, user_id)
+    );
+    """,
+    #5: recordatorios (también se guardan para sobrevivir a un reinicio)
+    """
+    CREATE TABLE recordatorios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        texto TEXT NOT NULL,
+        cuando INTEGER NOT NULL,
+        enviado INTEGER NOT NULL DEFAULT 0
+    );
+    """,
+    #6: miembros de la comunidad que ya se han visto, para dar la bienvenida solo a los nuevos
+    """
+    CREATE TABLE miembros_vistos (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        visto INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+    #7: cumpleaños (día y mes, nunca el año) y el chat donde se felicita
+    """
+    CREATE TABLE cumpleanos (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        dia INTEGER NOT NULL,
+        mes INTEGER NOT NULL,
+        chat_id TEXT NOT NULL,
+        felicitado_anio INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+    #8: puntos de agradecimiento entre miembros (!gracias) y quién se los dio cada día
+    """
+    ALTER TABLE usuarios ADD COLUMN gracias INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE gracias_dadas (
+        com_id TEXT NOT NULL,
+        de_id TEXT NOT NULL,
+        para_id TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        PRIMARY KEY (com_id, de_id, para_id, dia)
+    );
+    """,
+    #9: quién no quiere recibir roleplay de quién (!bloquear)
+    """
+    CREATE TABLE roleplay_bloqueos (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        bloqueado_id TEXT NOT NULL,
+        PRIMARY KEY (com_id, user_id, bloqueado_id)
+    );
+    """,
+    #10: matrimonios (!casarse). Una fila por cada miembro de la pareja
+    """
+    CREATE TABLE parejas (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        pareja_id TEXT NOT NULL,
+        pareja_nick TEXT,
+        desde INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+    #11: ajustes sueltos (clave -> valor), como la última versión de Minecraft vista
+    #y los chats donde se avisa de las versiones nuevas
+    """
+    CREATE TABLE ajustes (
+        clave TEXT PRIMARY KEY,
+        valor TEXT
+    );
+    """,
+    #12: economía: esmeraldas de cada uno, sus materiales, los tiempos de espera y el !diario
+    """
+    ALTER TABLE usuarios ADD COLUMN esmeraldas INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE inventario (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        material TEXT NOT NULL,
+        cantidad INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, material)
+    );
+    CREATE TABLE esperas (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        accion TEXT NOT NULL,
+        hasta INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, accion)
+    );
+    CREATE TABLE diario (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        ultimo TEXT NOT NULL,
+        racha INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
+    #13: economía, etapas 2 y 3: herramientas, compras de la tienda (título y mascota puestos),
+    #ofertas del mercado y misiones del día
+    """
+    ALTER TABLE usuarios ADD COLUMN titulo TEXT;
+    ALTER TABLE usuarios ADD COLUMN mascota TEXT;
+    CREATE TABLE herramientas (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        herramienta TEXT NOT NULL,
+        PRIMARY KEY (com_id, user_id, herramienta)
+    );
+    CREATE TABLE compras (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        articulo TEXT NOT NULL,
+        PRIMARY KEY (com_id, user_id, articulo)
+    );
+    CREATE TABLE ofertas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        vendedor_id TEXT NOT NULL,
+        vendedor_nick TEXT,
+        material TEXT NOT NULL,
+        cantidad INTEGER NOT NULL,
+        precio INTEGER NOT NULL,
+        creada INTEGER NOT NULL
+    );
+    CREATE TABLE misiones (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        clave TEXT NOT NULL,
+        progreso INTEGER NOT NULL DEFAULT 0,
+        cobrada INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id, dia, clave)
+    );
+    """,
+    #14: eventos de la comunidad (!evento) y quién va (!voy). avisos: 0 ninguno, 1 el del día
+    #antes, 2 el de la hora antes, 3 el de empezar
+    """
+    CREATE TABLE eventos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        titulo TEXT NOT NULL,
+        cuando INTEGER NOT NULL,
+        creador_id TEXT NOT NULL,
+        avisos INTEGER NOT NULL DEFAULT 0,
+        cancelado INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE eventos_asistentes (
+        evento_id INTEGER NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        PRIMARY KEY (evento_id, user_id)
+    );
+    """,
+]

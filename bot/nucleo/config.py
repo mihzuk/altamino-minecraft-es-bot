@@ -53,7 +53,7 @@ class Config:
     #IDs de usuario con permisos de staff aunque no sean líderes ni curadores
     staff_ids: frozenset[str] = frozenset()
     #dónde se guarda la base de datos
-    ruta_db: str = "datos/bot.db"
+    ruta_db: str = "datos/bot.nucleo.db"
     #usar los códigos de formato de Amino ([C], [B]...) en los mensajes
     formato: bool = True
     #responder a !perfil y !top con una tarjeta como imagen (si no, con texto)
@@ -76,7 +76,7 @@ class Config:
             comunidad_id=os.environ.get("BOT_COMUNIDAD_ID", ""),
             espera_comandos=_numero("BOT_ESPERA_SEGUNDOS", 3.0),
             staff_ids=frozenset(s.strip() for s in staff.split(",") if s.strip()),
-            ruta_db=os.environ.get("BOT_DB", "").strip() or "datos/bot.db",
+            ruta_db=os.environ.get("BOT_DB", "").strip() or "datos/bot.nucleo.db",
             formato=os.environ.get("BOT_FORMATO", "si").strip().lower() not in ("no", "0", "false"),
             tarjetas=os.environ.get("BOT_TARJETAS", "si").strip().lower() not in ("no", "0", "false"),
             bienvenida_muro=os.environ.get("BOT_BIENVENIDA_MURO", "si").strip().lower()

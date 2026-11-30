@@ -8,7 +8,7 @@ diga el .env (para no romper instalaciones antiguas) y, si tampoco, su valor por
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from bot.config import Config
+from bot.nucleo.config import Config
 
 #prefijo de las claves en la tabla de ajustes
 CLAVE = "config:"

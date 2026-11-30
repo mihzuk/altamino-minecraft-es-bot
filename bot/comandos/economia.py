@@ -1,15 +1,17 @@
 """Comandos de la economía: esmeraldas, materiales, herramientas, tienda, mercado y misiones.
 
-Los números (precios, botín, recetas...) están en bot/reglas_economia.py.
+Los números (precios, botín, recetas...) están en bot/sistemas/reglas_economia.py.
 """
 
 import random
 import time
 from datetime import timedelta
 
-from bot import reglas_economia, textos, tiempo
+from bot import textos
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, miles, nick_de
-from bot.tiempo import escribir_duracion
+from bot.nucleo import tiempo
+from bot.nucleo.tiempo import escribir_duracion
+from bot.sistemas import reglas_economia
 
 
 def _hoy() -> str:

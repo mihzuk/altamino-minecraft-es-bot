@@ -162,7 +162,7 @@ Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecr
 
 - Texturas de las tarjetas: [Minetest Game](https://github.com/minetest/minetest_game), bajo
   [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Autores de cada textura en
-  [`bot/recursos/texturas/CREDITOS.md`](bot/recursos/texturas/CREDITOS.md).
+  [`bot/dibujo/recursos/texturas/CREDITOS.md`](bot/dibujo/recursos/texturas/CREDITOS.md).
 - Tipografías: [Nunito](https://github.com/googlefonts/nunito) y
   [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), bajo la licencia SIL Open Font
   License 1.1.

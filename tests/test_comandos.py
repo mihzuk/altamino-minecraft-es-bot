@@ -15,15 +15,18 @@ from datetime import UTC
 from types import SimpleNamespace
 from unittest import mock
 
-from bot import comandos, estilo, normas, ranking, tarjetas, textos, tiempo
-from bot.antispam import Limitador
-from bot.borrados import DURACION, MAX_LARGO, RegistroBorrados
-from bot.config import cargar_env
-from bot.db import BaseDeDatos
-from bot.encuestas import GestorEncuestas, elegir_opcion, separar_encuesta
-from bot.sorteos import leer_sorteo, resolver
-from bot.tiempo import escribir_duracion, leer_duracion
-from bot.trivia import PREGUNTAS, GestorTrivia, interpretar
+from bot import comandos, textos
+from bot.dibujo import estilo, tarjetas
+from bot.nucleo import tiempo
+from bot.nucleo.antispam import Limitador
+from bot.nucleo.config import cargar_env
+from bot.nucleo.db import BaseDeDatos
+from bot.nucleo.tiempo import escribir_duracion, leer_duracion
+from bot.sistemas import normas, ranking
+from bot.sistemas.borrados import DURACION, MAX_LARGO, RegistroBorrados
+from bot.sistemas.encuestas import GestorEncuestas, elegir_opcion, separar_encuesta
+from bot.sistemas.sorteos import leer_sorteo, resolver
+from bot.sistemas.trivia import PREGUNTAS, GestorTrivia, interpretar
 
 #todas las bases de datos que abren las pruebas, para cerrarlas al final
 _ABIERTAS = []
@@ -235,7 +238,7 @@ class TestBaseDeDatos(unittest.TestCase):
     def test_una_base_de_datos_vieja_se_actualiza_sola(self):
         import sqlite3
 
-        from bot import db as modulo_db
+        from bot.nucleo import db as modulo_db
         with tempfile.TemporaryDirectory() as carpeta:
             ruta = os.path.join(carpeta, "vieja.db")
             #creo una base de datos como la de la versión anterior, sin la columna nivel
@@ -252,7 +255,7 @@ class TestBaseDeDatos(unittest.TestCase):
 
     def test_los_datos_sobreviven_a_un_reinicio(self):
         with tempfile.TemporaryDirectory() as carpeta:
-            ruta = os.path.join(carpeta, "sub", "bot.db")
+            ruta = os.path.join(carpeta, "sub", "bot.nucleo.db")
             db = BaseDeDatos(ruta)
             db.registrar_mensaje("123", "uid-1", "Steve")
             db.cerrar()
@@ -693,7 +696,7 @@ class TestSorteos(unittest.TestCase):
 
     def test_los_sorteos_sobreviven_a_un_reinicio(self):
         with tempfile.TemporaryDirectory() as carpeta:
-            ruta = os.path.join(carpeta, "bot.db")
+            ruta = os.path.join(carpeta, "bot.nucleo.db")
             db = BaseDeDatos(ruta)
             sorteo = db.crear_sorteo("123", "c", "Premio", "uid-1", 1, 999)
             db.participar(sorteo.id, "uid-2", "Alex")
@@ -839,7 +842,7 @@ class TestTarjetas(unittest.TestCase):
         db = nueva_db()
         db.registrar_mensaje("123", "uid-steve", "Steve")
         nativo = SimpleNamespace(level=7, reputation=12.4, nickname="Steve", icon="https://x/f.png")
-        with mock.patch("bot.fotos.descargar_varias", sin_fotos):
+        with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos):
             respuesta = top("!perfil", db=db, perfil_nativo=nativo, tarjetas=True)
             #!perfil texto: la versión escrita aunque las tarjetas estén activadas
             texto = top("!perfil texto", db=db, perfil_nativo=nativo, tarjetas=True)
@@ -851,7 +854,7 @@ class TestTarjetas(unittest.TestCase):
     def test_top_responde_con_tarjeta(self):
         db = nueva_db()
         db.registrar_mensaje("123", "uid-steve", "Steve")
-        with mock.patch("bot.fotos.descargar_varias", sin_fotos):
+        with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos):
             respuesta = top("!top mensajes", db=db, tarjetas=True)
         self.assertIsInstance(respuesta, comandos.Respuesta)
         self.assertEqual(abrir(respuesta.imagen).width, 800)
@@ -860,7 +863,7 @@ class TestTarjetas(unittest.TestCase):
 
 class TestFotos(unittest.TestCase):
     def test_no_se_descarga_dos_veces_a_la_vez(self):
-        from bot import fotos
+        from bot.amino import fotos
         llamadas = []
 
         async def descarga_lenta(url):
@@ -870,7 +873,7 @@ class TestFotos(unittest.TestCase):
 
         async def probar():
             fotos._memoria.clear()
-            with mock.patch("bot.fotos._descargar", descarga_lenta):
+            with mock.patch("bot.amino.fotos._descargar", descarga_lenta):
                 #se empieza por adelantado y, mientras, la pide un comando
                 fotos.precargar("https://ejemplo/a.png")
                 resultado = await fotos.descargar_foto("https://ejemplo/a.png")
@@ -880,7 +883,7 @@ class TestFotos(unittest.TestCase):
         self.assertEqual(llamadas, ["https://ejemplo/a.png"])
 
     def test_enlaces_que_no_valen(self):
-        from bot import fotos
+        from bot.amino import fotos
         self.assertIsNone(asyncio.run(fotos.descargar_foto(None)))
         self.assertIsNone(asyncio.run(fotos.descargar_foto("ftp://raro")))
 
@@ -895,13 +898,13 @@ class TestBienvenidaMuro(unittest.TestCase):
     AHORA = 1_800_000_000
 
     def test_la_primera_vez_no_saluda_a_nadie(self):
-        from bot.bienvenidas import a_quien_saludar
+        from bot.sistemas.bienvenidas import a_quien_saludar
         db = nueva_db()
         self.assertEqual(a_quien_saludar(db, "302", [miembro("a"), miembro("b")], "bot", self.AHORA), [])
         self.assertTrue(db.comunidad_vista("302"))
 
     def test_saluda_a_los_nuevos_en_orden_de_llegada(self):
-        from bot.bienvenidas import a_quien_saludar
+        from bot.sistemas.bienvenidas import a_quien_saludar
         db = nueva_db()
         a_quien_saludar(db, "302", [miembro("viejo")], "bot", self.AHORA)
         #la lista viene del más nuevo al más antiguo
@@ -911,7 +914,7 @@ class TestBienvenidaMuro(unittest.TestCase):
         self.assertEqual(a_quien_saludar(db, "302", lista, "bot", self.AHORA), [])
 
     def test_no_saluda_a_antiguos_ni_al_bot(self):
-        from bot.bienvenidas import a_quien_saludar
+        from bot.sistemas.bienvenidas import a_quien_saludar
         db = nueva_db()
         a_quien_saludar(db, "302", [], "bot", self.AHORA)
         db.marcar_miembros_vistos("302", ["alguien"])
@@ -919,7 +922,7 @@ class TestBienvenidaMuro(unittest.TestCase):
         self.assertEqual(a_quien_saludar(db, "302", lista, "bot", self.AHORA), [("nuevo", "nuevo")])
 
     def test_como_mucho_diez_por_vuelta(self):
-        from bot.bienvenidas import MAX_POR_VUELTA, a_quien_saludar
+        from bot.sistemas.bienvenidas import MAX_POR_VUELTA, a_quien_saludar
         db = nueva_db()
         db.marcar_miembros_vistos("302", ["alguien"])
         lista = [miembro(f"m{i}", i * 0.01) for i in range(15)]
@@ -1038,7 +1041,7 @@ class TestEconomia(unittest.TestCase):
         self.db = nueva_db()
         ranking.olvidar()
         #sin misiones del día, para que los premios no cambien las cuentas
-        sin_misiones = mock.patch("bot.reglas_economia.misiones_del_dia", return_value=[])
+        sin_misiones = mock.patch("bot.sistemas.reglas_economia.misiones_del_dia", return_value=[])
         sin_misiones.start()
         self.addCleanup(sin_misiones.stop)
 
@@ -1050,7 +1053,7 @@ class TestEconomia(unittest.TestCase):
         return respuesta
 
     def test_diario_y_racha(self):
-        from bot.reglas_economia import esmeraldas_diario
+        from bot.sistemas.reglas_economia import esmeraldas_diario
         self.assertIn("+50 esmeraldas", self.e("!diario"))
         self.assertEqual(self.e("!diario"), textos.DIARIO_YA)
         self.assertEqual(self.db.esmeraldas("123", "uid-1"), 50)
@@ -1080,7 +1083,7 @@ class TestEconomia(unittest.TestCase):
     def test_botin_valido(self):
         import random as azar_mod
 
-        from bot.reglas_economia import ACCIONES, MATERIALES, botin
+        from bot.sistemas.reglas_economia import ACCIONES, MATERIALES, botin
         azar = azar_mod.Random(1)
         for accion in ACCIONES:
             for _ in range(50):
@@ -1089,7 +1092,7 @@ class TestEconomia(unittest.TestCase):
                     self.assertGreater(cantidad, 0)
 
     def test_leer_materiales(self):
-        from bot.reglas_economia import leer_material
+        from bot.sistemas.reglas_economia import leer_material
         self.assertEqual(leer_material("Diamantes"), "diamante")
         self.assertEqual(leer_material("carbon"), "carbon")
         self.assertEqual(leer_material("CARBÓN"), "carbon")
@@ -1143,7 +1146,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
         self.db = nueva_db()
         for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve")):
             self.db.registrar_mensaje("123", uid, nick)
-        sin_misiones = mock.patch("bot.reglas_economia.misiones_del_dia", return_value=[])
+        sin_misiones = mock.patch("bot.sistemas.reglas_economia.misiones_del_dia", return_value=[])
         sin_misiones.start()
         self.addCleanup(sin_misiones.stop)
 
@@ -1180,7 +1183,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
     def test_las_herramientas_mejoran_el_botin(self):
         import random as azar_mod
 
-        from bot.reglas_economia import botin, mejor_herramienta
+        from bot.sistemas.reglas_economia import botin, mejor_herramienta
         self.assertEqual(mejor_herramienta("minar", {"pico_piedra", "pico_diamante", "cana"}), "pico_diamante")
         self.assertIsNone(mejor_herramienta("talar", {"pico_piedra"}))
 
@@ -1255,7 +1258,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
 
 class TestMisiones(unittest.TestCase):
     def test_siempre_las_mismas_el_mismo_dia(self):
-        from bot.reglas_economia import MISIONES_AL_DIA, misiones_del_dia
+        from bot.sistemas.reglas_economia import MISIONES_AL_DIA, misiones_del_dia
         hoy = misiones_del_dia("uid-1", "2026-11-29")
         self.assertEqual(hoy, misiones_del_dia("uid-1", "2026-11-29"))
         self.assertEqual(len(hoy), MISIONES_AL_DIA)
@@ -1263,7 +1266,7 @@ class TestMisiones(unittest.TestCase):
     def test_completar_una_mision_da_el_premio(self):
         db = nueva_db()
         mision = [("minar", "Mina {meta} veces", 2, 40)]
-        with mock.patch("bot.reglas_economia.misiones_del_dia", return_value=mision):
+        with mock.patch("bot.sistemas.reglas_economia.misiones_del_dia", return_value=mision):
             def minar():
                 db.poner_espera("123", "uid-1", "minar", 0)
                 return responder("!minar", db=db, autor_id="uid-1")
@@ -1278,7 +1281,7 @@ class TestMisiones(unittest.TestCase):
 
 class TestServicios(unittest.TestCase):
     def test_leer_direccion(self):
-        from bot.externo import leer_direccion
+        from bot.sistemas.externo import leer_direccion
         self.assertEqual(leer_direccion("MC.Ejemplo.com"), "mc.ejemplo.com")
         self.assertEqual(leer_direccion("https://mc.ejemplo.com/"), "mc.ejemplo.com")
         self.assertEqual(leer_direccion("mc.ejemplo.com:25566"), "mc.ejemplo.com:25566")
@@ -1288,7 +1291,7 @@ class TestServicios(unittest.TestCase):
             self.assertIsNone(leer_direccion(mala), mala)
 
     def test_leer_estado(self):
-        from bot.externo import leer_estado
+        from bot.sistemas.externo import leer_estado
         apagado = leer_estado("a.com", {"online": False})
         self.assertFalse(apagado.encendido)
         encendido = leer_estado("a.com", {"online": True, "players": {"online": 5, "max": 20},
@@ -1296,18 +1299,18 @@ class TestServicios(unittest.TestCase):
         self.assertEqual((encendido.jugadores, encendido.maximo, encendido.motd), (5, 20, "Hola mundo"))
 
     def server(self, texto, estado=None, falla=False):
-        from bot.externo import EstadoServidor
+        from bot.sistemas.externo import EstadoServidor
 
         async def falso(direccion):
             if falla:
                 raise TimeoutError
             return estado or EstadoServidor(direccion, True, 1234, 5000, "1.21", "Bienvenidos")
 
-        with mock.patch("bot.externo.estado_servidor", falso):
+        with mock.patch("bot.sistemas.externo.estado_servidor", falso):
             return asyncio.run(comandos.responder(texto, contexto()))
 
     def test_server(self):
-        from bot.externo import EstadoServidor
+        from bot.sistemas.externo import EstadoServidor
         self.assertEqual(self.server("!server"), textos.SERVER_FORMATO)
         self.assertEqual(self.server("!server nada"), textos.SERVER_FORMATO)
         texto = self.server("!server mc.ejemplo.com")
@@ -1416,7 +1419,7 @@ class TestMantenimiento(unittest.TestCase):
         self.db = nueva_db()
         self.falso = AltAminoMantenimientoFalso()
         self.apagado = []
-        pausa = mock.patch("bot.mantenimiento.PAUSA_ENTRE_AVISOS", 0)
+        pausa = mock.patch("bot.sistemas.mantenimiento.PAUSA_ENTRE_AVISOS", 0)
         pausa.start()
         self.addCleanup(pausa.stop)
 
@@ -1425,7 +1428,7 @@ class TestMantenimiento(unittest.TestCase):
             ctx = contexto(db=self.db, es_staff=staff, chat_id=chat, bot_id="uid-bot",
                            sub_client=self.falso, enviar_a=self.falso.enviar_a,
                            apagar=lambda: self.apagado.append(True))
-            with mock.patch("bot.mantenimiento.ESPERA_APAGADO", 0):
+            with mock.patch("bot.sistemas.mantenimiento.ESPERA_APAGADO", 0):
                 respuesta = comandos.responder(texto, ctx)
                 if asyncio.iscoroutine(respuesta):
                     respuesta = await respuesta
@@ -1452,7 +1455,7 @@ class TestMantenimiento(unittest.TestCase):
                          textos.MANTENIMIENTO_OK.format(chats=2))
 
     def test_al_volver_deja_todo_como_estaba(self):
-        from bot import mantenimiento
+        from bot.sistemas import mantenimiento
         self.irse("!mantenimiento")
         self.falso.enviados.clear()
         asyncio.run(mantenimiento.volver(self.falso, self.db))
@@ -1472,7 +1475,7 @@ class TestMantenimiento(unittest.TestCase):
 
 class TestMatrimonio(unittest.TestCase):
     def setUp(self):
-        from bot.matrimonio import GestorPropuestas
+        from bot.sistemas.matrimonio import GestorPropuestas
         self.ahora = [1000.0]
         self.propuestas = GestorPropuestas(reloj=lambda: self.ahora[0])
         self.db = nueva_db()
@@ -1552,32 +1555,32 @@ class TestJuegosRapidos(unittest.TestCase):
         return respuesta
 
     def test_8ball(self):
-        from bot.azar import RESPUESTAS_8BALL
+        from bot.sistemas.azar import RESPUESTAS_8BALL
         self.assertEqual(self.j("!8ball"), textos.BOLA_FORMATO)
         texto = self.j("!8ball ¿lloverá?")
         self.assertIn("¿lloverá?", texto)
         self.assertTrue(any(r in texto for r in RESPUESTAS_8BALL))
 
     def test_ruleta(self):
-        from bot.azar import PREMIOS_RULETA
+        from bot.sistemas.azar import PREMIOS_RULETA
         texto = self.j("!ruleta")
         self.assertIn("Alex", texto)
         self.assertTrue(any(p in texto for p, _ in PREMIOS_RULETA))
 
     def test_la_compatibilidad_no_cambia(self):
-        from bot.azar import compatibilidad
+        from bot.sistemas.azar import compatibilidad
         valores = {compatibilidad("a", "b") for _ in range(5)} | {compatibilidad("b", "a")}
         self.assertEqual(len(valores), 1)
         for i in range(50):
             self.assertTrue(0 <= compatibilidad(f"u{i}", "x") <= 100)
 
     def test_nombre_de_pareja(self):
-        from bot.azar import nombre_pareja
+        from bot.sistemas.azar import nombre_pareja
         self.assertEqual(nombre_pareja("Alex", "Steve"), "Aleve")
         self.assertEqual(nombre_pareja("A", "B"), "AB")
 
     def test_ship_en_texto(self):
-        from bot.azar import compatibilidad
+        from bot.sistemas.azar import compatibilidad
         self.assertEqual(self.j("!ship"), textos.SHIP_FORMATO)
         self.assertEqual(self.j("!ship @a @a", ["uid-2", "uid-2"]), textos.SHIP_MISMO)
         texto = self.j("!ship @Steve", ["uid-2"])
@@ -1590,7 +1593,7 @@ class TestJuegosRapidos(unittest.TestCase):
         async def sin_fotos(enlaces):
             return [None] * len(enlaces)
 
-        with mock.patch("bot.fotos.descargar_varias", sin_fotos):
+        with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos):
             respuesta = self.j("!ship @a @b", ["uid-2", "uid-3"], tarjetas=True)
         self.assertIsInstance(respuesta, comandos.Respuesta)
         self.assertTrue(respuesta.imagen.startswith(b"\xff\xd8"))
@@ -1660,7 +1663,7 @@ class TestCumpleanos(unittest.TestCase):
         return responder(texto, autor_id=autor, autor_nick=nick, chat_id="c", db=self.db)
 
     def test_leer_fechas(self):
-        from bot.cumpleanos import leer_fecha
+        from bot.sistemas.cumpleanos import leer_fecha
         self.assertEqual(leer_fecha("15/03"), (15, 3))
         self.assertEqual(leer_fecha("5-3"), (5, 3))
         self.assertEqual(leer_fecha("29/02"), (29, 2))
@@ -1671,7 +1674,7 @@ class TestCumpleanos(unittest.TestCase):
     def test_el_29_de_febrero(self):
         from datetime import date
 
-        from bot.cumpleanos import es_hoy
+        from bot.sistemas.cumpleanos import es_hoy
         self.assertTrue(es_hoy(29, 2, date(2027, 2, 28)))
         self.assertFalse(es_hoy(29, 2, date(2028, 2, 28)))
         self.assertTrue(es_hoy(29, 2, date(2028, 2, 29)))
@@ -1728,10 +1731,10 @@ class TestZonaHoraria(unittest.TestCase):
         self.assertEqual(tiempo.ahora().tzinfo.key, "Europe/Madrid")
 
     def test_zona_por_defecto_y_zona_mala(self):
-        from bot.config import Config
-        with mock.patch.dict(os.environ, {"BOT_ZONA_HORARIA": ""}), mock.patch("bot.config.cargar_env"):
+        from bot.nucleo.config import Config
+        with mock.patch.dict(os.environ, {"BOT_ZONA_HORARIA": ""}), mock.patch("bot.nucleo.config.cargar_env"):
             self.assertEqual(Config.desde_entorno().zona_horaria, "America/Bogota")
-        with mock.patch.dict(os.environ, {"BOT_ZONA_HORARIA": "Marte/Base"}),              mock.patch("bot.config.cargar_env"), self.assertRaises(SystemExit):
+        with mock.patch.dict(os.environ, {"BOT_ZONA_HORARIA": "Marte/Base"}),              mock.patch("bot.nucleo.config.cargar_env"), self.assertRaises(SystemExit):
             Config.desde_entorno()
 
 
@@ -1778,8 +1781,8 @@ class TestDatos(unittest.TestCase):
 
 class TestAjustes(unittest.TestCase):
     def setUp(self):
-        from bot.ajustes import Ajustes
-        from bot.config import Config
+        from bot.nucleo.ajustes import Ajustes
+        from bot.nucleo.config import Config
         self.db = nueva_db()
         #un .env antiguo con las tarjetas apagadas
         self.config = Config(email="", password="", device_id=None, comunidad_id="", tarjetas=False)
@@ -1796,7 +1799,7 @@ class TestAjustes(unittest.TestCase):
         self.assertTrue(self.ajustes.si("formato"))
         self.assertEqual(self.ajustes.numero("espera"), 3)
         self.assertEqual(self.ajustes.valor("normas"), "")
-        from bot.ajustes import Ajustes
+        from bot.nucleo.ajustes import Ajustes
         self.assertEqual(Ajustes(self.db).valor("tarjetas"), "si")
 
     def test_cambiar_y_quitar(self):
@@ -1828,7 +1831,7 @@ class TestAjustes(unittest.TestCase):
 
 class TestNormasYStaff(unittest.TestCase):
     def setUp(self):
-        from bot import equipo
+        from bot.sistemas import equipo
         equipo.olvidar()
         self.db = nueva_db()
 
@@ -1847,7 +1850,7 @@ class TestNormasYStaff(unittest.TestCase):
         self.assertEqual(normas.lista(self.db), originales)
 
     def test_reglas_con_enlace(self):
-        from bot.ajustes import Ajustes
+        from bot.nucleo.ajustes import Ajustes
         ajustes = Ajustes(self.db)
         ajustes.poner("normas", "https://altamino.top/blog/normas")
         self.assertIn("Todas las normas: https://altamino.top/blog/normas",
@@ -1896,8 +1899,8 @@ class TestAgenda(unittest.TestCase):
     def test_leer_cuando(self):
         from datetime import datetime
 
-        from bot import agenda
-        from bot.tiempo import _zona as zona
+        from bot.nucleo.tiempo import _zona as zona
+        from bot.sistemas import agenda
         ahora = datetime(2026, 11, 29, 12, 0, tzinfo=zona)
         cuando = agenda.leer_cuando("5/12", "18:00", ahora)
         self.assertEqual((cuando.day, cuando.month, cuando.year, cuando.hour), (5, 12, 2026, 18))
@@ -1907,14 +1910,14 @@ class TestAgenda(unittest.TestCase):
             self.assertIsNone(agenda.leer_cuando(fecha, hora, ahora), (fecha, hora))
 
     def test_niveles_de_aviso(self):
-        from bot import agenda
+        from bot.sistemas import agenda
         self.assertEqual(agenda.nivel_de_aviso(100_000, 0), 0)
         self.assertEqual(agenda.nivel_de_aviso(86_400, 0), agenda.AVISO_DIA)
         self.assertEqual(agenda.nivel_de_aviso(3_000, 0), agenda.AVISO_HORA)
         self.assertEqual(agenda.nivel_de_aviso(0, 0), agenda.AVISO_EMPIEZA)
 
     def test_crear_apuntarse_y_avisos(self):
-        from bot import agenda
+        from bot.sistemas import agenda
         cuando = self.ahora[0] + 3 * 86400
         evento = agenda.crear(self.db, "123", "c", "Torneo", cuando, "uid-staff")
         self.assertTrue(self.e("!voy").startswith("¡Apuntado/a a Torneo!"))
@@ -1936,7 +1939,7 @@ class TestAgenda(unittest.TestCase):
         self.assertEqual([n for _, n in agenda.avisos_pendientes(self.db)], [agenda.AVISO_EMPIEZA])
 
     def test_un_evento_muy_cercano_no_avisa_de_lo_que_ya_paso(self):
-        from bot import agenda
+        from bot.sistemas import agenda
         agenda.crear(self.db, "123", "c", "Ya casi", self.ahora[0] + 1800, "uid-staff")
         self.assertEqual(agenda.avisos_pendientes(self.db), [])
 
@@ -1952,7 +1955,7 @@ class TestAgenda(unittest.TestCase):
         self.assertEqual(self.e("!voy 1"), textos.VOY_CUAL)
 
     def test_novoy(self):
-        from bot import agenda
+        from bot.sistemas import agenda
         agenda.crear(self.db, "123", "c", "Torneo", self.ahora[0] + 86400 * 2, "uid-staff")
         self.assertEqual(self.e("!novoy"), textos.NOVOY_NO.format(titulo="Torneo"))
         self.e("!voy")
@@ -1963,7 +1966,7 @@ class TestCopias(unittest.TestCase):
     def test_una_copia_al_dia_y_solo_las_ultimas(self):
         import sqlite3
 
-        from bot import copias
+        from bot.nucleo import copias
         with tempfile.TemporaryDirectory() as carpeta:
             db = nueva_db()
             db.registrar_mensaje("123", "uid-1", "Alex")
@@ -1981,8 +1984,8 @@ class TestCopias(unittest.TestCase):
                              ["bot-2026-11-02.db", "bot-2026-11-03.db", "bot-2026-11-04.db"])
 
     def test_la_carpeta_va_junto_a_la_base_de_datos(self):
-        from bot import copias
-        self.assertEqual(copias.carpeta_de_copias(os.path.join("datos", "bot.db")),
+        from bot.nucleo import copias
+        self.assertEqual(copias.carpeta_de_copias(os.path.join("datos", "bot.nucleo.db")),
                          os.path.join(os.path.abspath("datos"), "copias"))
 
 

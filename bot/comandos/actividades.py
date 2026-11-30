@@ -2,20 +2,18 @@
 
 import time
 
-from bot import (
-    agenda,
-    textos,
-    tiempo,
-)
+from bot import textos
 from bot.comandos.base import (
     Contexto,
     Respuesta,
     comando,
 )
-from bot.encuestas import DURACION as DURACION_ENCUESTA
-from bot.encuestas import separar_encuesta
-from bot.sorteos import leer_sorteo, resolver
-from bot.tiempo import escribir_duracion, leer_duracion
+from bot.nucleo import tiempo
+from bot.nucleo.tiempo import escribir_duracion, leer_duracion
+from bot.sistemas import agenda
+from bot.sistemas.encuestas import DURACION as DURACION_ENCUESTA
+from bot.sistemas.encuestas import separar_encuesta
+from bot.sistemas.sorteos import leer_sorteo, resolver
 
 
 @comando("encuesta")

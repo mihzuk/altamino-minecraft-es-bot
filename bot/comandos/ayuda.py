@@ -1,9 +1,7 @@
 """!ayuda, cada sección de la ayuda y la ayuda del staff."""
 
 
-from bot import (
-    textos,
-)
+from bot import textos
 from bot.comandos.base import (
     COMANDOS,
     Contexto,

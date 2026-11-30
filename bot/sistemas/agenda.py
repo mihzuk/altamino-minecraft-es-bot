@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from bot import tiempo
+from bot.nucleo import tiempo
 
 MAX_EVENTOS = 10
 MAX_TITULO = 80

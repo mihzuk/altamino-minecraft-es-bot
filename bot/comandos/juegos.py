@@ -3,12 +3,8 @@
 import asyncio
 import random
 
-from bot import (
-    azar,
-    externo,
-    fotos,
-    textos,
-)
+from bot import textos
+from bot.amino import fotos
 from bot.comandos.base import (
     Contexto,
     Respuesta,
@@ -16,8 +12,9 @@ from bot.comandos.base import (
     miles,
     nick_y_foto,
 )
-from bot.tarjetas import DatosShip, tarjeta_ship
-from bot.trivia import LETRAS, TIEMPO
+from bot.dibujo.tarjetas import DatosShip, tarjeta_ship
+from bot.sistemas import azar, externo
+from bot.sistemas.trivia import LETRAS, TIEMPO
 
 
 @comando("consejo")

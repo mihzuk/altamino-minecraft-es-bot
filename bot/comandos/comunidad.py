@@ -2,17 +2,8 @@
 
 import asyncio
 
-from bot import (
-    amino,
-    cumpleanos,
-    equipo,
-    fotos,
-    normas,
-    ranking,
-    reglas_economia,
-    textos,
-    tiempo,
-)
+from bot import textos
+from bot.amino import api, fotos
 from bot.comandos.base import (
     COMANDOS,
     Contexto,
@@ -24,7 +15,9 @@ from bot.comandos.base import (
     objetivo_perfil,
     redondeado,
 )
-from bot.tarjetas import DatosPerfil, FilaTop, tarjeta_perfil, tarjeta_top
+from bot.dibujo.tarjetas import DatosPerfil, FilaTop, tarjeta_perfil, tarjeta_top
+from bot.nucleo import tiempo
+from bot.sistemas import cumpleanos, equipo, normas, ranking, reglas_economia
 
 
 @comando("reglas")
@@ -294,7 +287,7 @@ OBJETO_CHAT = 12
 
 async def _mis_chats(ctx: Contexto) -> list[str]:
     """IDs de los chats donde está Bigotes."""
-    return [c["threadId"] for c in await amino.chats_del_bot(ctx.sub_client, ctx.com_id)]
+    return [c["threadId"] for c in await api.chats_del_bot(ctx.sub_client, ctx.com_id)]
 
 
 @comando("unete")

@@ -5,9 +5,10 @@ mira la lista de miembros recientes (viene ordenada del más nuevo al más antig
 compara con los que ya se habían visto, guardados en la base de datos.
 """
 
-from bot import equipo, normas, textos
-from bot.db import BaseDeDatos
-from bot.tiempo import leer_fecha_iso
+from bot import textos
+from bot.nucleo.db import BaseDeDatos
+from bot.nucleo.tiempo import leer_fecha_iso
+from bot.sistemas import equipo, normas
 
 #cuántos miembros recientes se miran cada vez
 CANTIDAD = 25

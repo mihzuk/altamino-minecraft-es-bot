@@ -1,0 +1,216 @@
+"""La ayuda: el menú por secciones, la sección del staff y los detalles de cada comando."""
+
+from bot.dibujo.estilo import (
+    CIERRE_MENU,
+    LINEA_VACIA,
+    bloque,
+    centrado,
+    encabezado,
+    fila_menu,
+    seccion_menu,
+)
+from bot.textos.base import NOMBRE_BOT, P
+
+#la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
+#clave -> (título, de qué va, filas (comando, descripción corta))
+SECCIONES_AYUDA = {
+    "comunidad": ("Comunidad", "reglas, perfiles, cumpleaños y rankings", [
+        (f"{P}reglas", "las reglas de la comunidad"),
+        (f"{P}staff", "quién es el staff"),
+        (f"{P}perfil", "tu ficha o la de otro"),
+        (f"{P}cumple", "15/03: te felicito ese día"),
+        (f"{P}cumples", "los de esta semana"),
+        (f"{P}gracias", "@alguien: dale las gracias"),
+        (f"{P}unete", "enlace: llévame a otro chat"),
+        (f"{P}top-gracias", "los más agradecidos"),
+        (f"{P}top-rep", "los de más reputación"),
+        (f"{P}top-actividad", "los más activos de la semana"),
+        (f"{P}top-check", "los de más días de check-in"),
+        (f"{P}top-quiz", "los mejores en los quizzes"),
+    ]),
+    "juegos": ("Juegos", "trivia, ship, ruleta y más", [
+        (f"{P}trivia", "una pregunta de Minecraft"),
+        (f"{P}top-trivia", "los que más aciertan"),
+        (f"{P}ship", "@a @b: ¿hacen buena pareja?"),
+        (f"{P}8ball", "pregúntale a mi bola mágica"),
+        (f"{P}ruleta", "a ver qué te toca"),
+        (f"{P}server", "dirección: ¿está encendido?"),
+        (f"{P}dado", "tiro un dado con la patita"),
+        (f"{P}consejo", "un consejo de minero"),
+        (f"{P}creeper", "...ssssss"),
+    ]),
+    "roleplay": ("Roleplay", "abrazos, regalos y más", [
+        (f"{P}abrazar", "@alguien: un abrazo"),
+        (f"{P}acariciar", "@alguien: como a un lobo"),
+        (f"{P}chocar", "@alguien: chocad esos cinco"),
+        (f"{P}saludar", "@alguien: hola desde una torre"),
+        (f"{P}regalar", "@alguien: un diamante o algo mejor"),
+        (f"{P}pastel", "@alguien: compartid un pastel"),
+        (f"{P}proteger", "@alguien: fuera, creepers"),
+        (f"{P}domesticar", "@alguien: un hueso y listo"),
+        (f"{P}golpear", "@alguien: con espada de madera"),
+        (f"{P}empujar", "@alguien: al lago, no a la lava"),
+        (f"{P}flecha", "@alguien: de juguete, tranquilo"),
+        (f"{P}bola", "@alguien: bola de nieve"),
+        (f"{P}bailar", "también llorar, dormir, comer..."),
+        (f"{P}casarse", "@alguien: pide matrimonio"),
+        (f"{P}bloquear", "@alguien: que no te haga roleplay"),
+    ]),
+    "economia": ("Economía", "esmeraldas, minar y vender", [
+        (f"{P}diario", "esmeraldas gratis cada día"),
+        (f"{P}minar", "piedra, hierro, diamantes..."),
+        (f"{P}pescar", "peces y alguna sorpresa"),
+        (f"{P}talar", "troncos y manzanas"),
+        (f"{P}inventario", "lo que llevas encima"),
+        (f"{P}vender", "diamante 2, o todo"),
+        (f"{P}recetas", "lo que se puede craftear"),
+        (f"{P}craftear", "pico de hierro, palos..."),
+        (f"{P}misiones", "tus misiones de hoy"),
+        (f"{P}esmeraldas", "tu saldo o el de @alguien"),
+        (f"{P}top-esmeraldas", "los más ricos"),
+    ]),
+    "tienda": ("Tienda y mercado", "títulos, mascotas y comercio", [
+        (f"{P}tienda", "títulos y mascotas a la venta"),
+        (f"{P}comprar", "lobo, leyenda..."),
+        (f"{P}titulo", "el título que se ve en tu perfil"),
+        (f"{P}mascota", "tu mascota hace algo"),
+        (f"{P}dar", "@alguien 50, o 3 diamante"),
+        (f"{P}mercado", "compra y vende a otros"),
+    ]),
+    "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
+        (f"{P}encuesta", "pregunta / opción / opción"),
+        (f"{P}votar", "vota en la encuesta del chat"),
+        (f"{P}participar", "apúntate al sorteo del chat"),
+        (f"{P}recordar", "30m regar el trigo"),
+        (f"{P}eventos", "lo que viene en la comunidad"),
+        (f"{P}voy", "apúntate al próximo evento"),
+    ]),
+}
+#solo para líderes y curadores
+SECCION_STAFF = ("Staff", "herramientas para moderar", [
+    (f"{P}estado", "cómo estoy funcionando"),
+    (f"{P}borrados", "mensajes borrados del chat"),
+    (f"{P}sorteo", "30m premio: abre un sorteo"),
+    (f"{P}sortear", "termina el sorteo ya"),
+    (f"{P}salir", "me voy de este chat"),
+    (f"{P}novedades", "aquí: aviso de versiones nuevas"),
+    (f"{P}mantenimiento", "motivo: aviso y me apago"),
+    (f"{P}config", "mis ajustes"),
+    (f"{P}regla", "añadir o quitar normas"),
+    (f"{P}evento", "5/12 18:00 título: crea un evento"),
+])
+
+#más detalles de cada comando, para !ayuda <comando>
+DETALLES_AYUDA = {
+    "perfil": f"Con {P}perfil ves tu ficha. Con {P}perfil @alguien, la suya. "
+              f"{P}perfil texto la da escrita.",
+    "top": f"Rankings: {P}top-rep, {P}top-actividad (semana), {P}top-dia, {P}top-semana, "
+           f"{P}top-check, {P}top-quiz, {P}top-trivia y {P}top-mensajes. {P}top solo es "
+           "la reputación.",
+    "top-actividad": "Los más activos de la semana en AltAmino. Para hoy: " + f"{P}top-dia.",
+    "top-mensajes": "Los que más mensajes han escrito con Bigotes delante.",
+    "top-quiz": "Sale cuando haya quizzes en la comunidad.",
+    "trivia": "Responde con la letra (a, b, c, d) o con la respuesta. Solo vale tu primer "
+              "intento y hay 30 segundos.",
+    "encuesta": f"{P}encuesta ¿Mejor bioma? / Jungla / Desierto. De 2 a 6 opciones.",
+    "votar": f"{P}votar 2 o {P}votar desierto. {P}resultados para ver cómo va y {P}cerrar "
+             "para acabarla (quien la creó o el staff).",
+    "participar": f"Te apunta al sorteo abierto. {P}sorteo te dice el premio y cuánto falta.",
+    "recordar": f"{P}recordar 30m regar el trigo. {P}recordatorios para ver los tuyos y "
+                f"{P}olvidar 1 para quitar uno. El tiempo puede ser 30m, 2h, 1d o 1h30m.",
+    "sorteo": f"{P}sorteo 30m Un rango. Para varios ganadores: {P}sorteo 2h 3 Tres rangos.",
+    "cumple": f"{P}cumple 15/03 guarda tu cumpleaños (solo el día y el mes) y ese día te "
+              f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
+              "lo quita.",
+    "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "eventos": f"Los próximos eventos con su número. Apúntate con {P}voy y el número, o {P}voy solo "
+               f"para el próximo de este chat. {P}novoy para borrarte. Te aviso un día antes, una hora "
+               "antes y al empezar.",
+    "voy": f"{P}voy 3 te apunta al evento 3; {P}voy solo, al próximo de este chat. {P}novoy para borrarte.",
+    "evento": f"{P}evento 5/12 18:00 Torneo de construcción crea un evento en este chat (con la hora de "
+              f"la comunidad). {P}evento borrar 3 lo cancela y avisa a los apuntados.",
+    "regla": f"{P}regla añadir texto pone una norma nueva, {P}regla quitar 2 quita la segunda y "
+             f"{P}regla restaurar vuelve a las de siempre. Salen en {P}reglas y en la bienvenida. El "
+             f"enlace al blog de normas se pone con {P}config normas.",
+    "config": f"{P}config enseña los ajustes. {P}config tarjetas no cambia uno y {P}config tarjetas "
+              "quitar lo deja como estaba.",
+    "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
+                     "en mi biografía y me apago. Al encenderme otra vez, aviso de que he vuelto.",
+    "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",
+    "minar": f"Consigues materiales y luego hay que esperar 10 minutos. Igual con {P}pescar y "
+             f"{P}talar. Véndelos con {P}vender.",
+    "inventario": f"Tus esmeraldas y materiales, y lo que vale cada cosa. También {P}bolsa. "
+                  f"Con @alguien, el suyo.",
+    "recetas": f"Lo que se craftea y con qué. Las herramientas mejoran {P}minar, {P}pescar o "
+               f"{P}talar para siempre: dan más y mejores cosas.",
+    "craftear": f"{P}craftear palos (con 1 tronco), {P}craftear pico de hierro... Mira "
+                f"{P}recetas para ver qué necesitas.",
+    "misiones": "Tres misiones cada día, distintas para cada uno. Al completarlas ganas "
+                "esmeraldas sin hacer nada más.",
+    "comprar": f"{P}comprar lobo o {P}comprar leyenda. Lo que compras se pone solo; con {P}titulo "
+               f"y {P}mascota cambias entre los que tengas.",
+    "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "mascota": f"{P}mascota hace que tu mascota haga algo. {P}mascota lobo cambia a otra de las tuyas.",
+    "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. {P}dar @alguien 3 diamante le da materiales.",
+    "mercado": f"{P}mercado enseña las ofertas. {P}mercado vender diamante 3 100 pone 3 diamantes "
+               f"a la venta por 100 esmeraldas. {P}mercado comprar 2 compra la oferta #2 y "
+               f"{P}mercado quitar 2 retira la tuya. Hasta 3 ofertas por persona.",
+    "vender": f"{P}vender diamante 2, {P}vender carbón (todo el carbón) o {P}vender todo. "
+              f"Mira lo que vale cada cosa en {P}inventario.",
+    "server": f"{P}server mc.ejemplo.com dice si un servidor de Minecraft Java está encendido, "
+              "cuántos juegan y su versión.",
+    "novedades": f"{P}novedades aquí: aviso en este chat cuando sale una versión o snapshot de "
+                 f"Minecraft. {P}novedades no lo quita.",
+    "unete": f"{P}unete y el enlace de un chat público de la comunidad: entro y saludo. "
+             f"Para que me vaya de un chat, el staff o su anfitrión escribe allí {P}salir.",
+    "ship": f"{P}ship @a @b mira cuánto pegan dos personas. Con una sola mención, tú y esa "
+            "persona. El resultado de cada pareja es siempre el mismo, así que no vale repetir.",
+    "8ball": f"{P}8ball ¿Encontraré diamantes hoy? y la bola mágica de Bigotes te responde.",
+    "bailar": f"Acciones sin mención: {P}bailar, {P}llorar, {P}dormir, {P}comer, {P}saltar y "
+              f"{P}construir.",
+    "casarse": f"{P}casarse @alguien. Tiene 5 minutos para {P}aceptar o {P}rechazar. "
+               f"Sale en el perfil de los dos. {P}divorcio para separaros.",
+    "bloquear": f"{P}bloquear @alguien hace que no pueda usar el roleplay contigo. "
+                f"{P}desbloquear @alguien lo quita.",
+    "gracias": f"{P}gracias @alguien le da un punto de agradecimiento (también vale {P}rep). "
+               "Hasta 3 al día, a personas distintas. Salen en su perfil y en "
+               f"{P}top-gracias.",
+    "borrados": f"{P}borrados muestra 5; {P}borrados 10, hasta 15. Solo la última hora.",
+}
+
+_PIE_AYUDA = bloque(LINEA_VACIA, centrado(f"Más detalles: {P}ayuda y el comando"), CIERRE_MENU)
+
+
+def _indice(staff: bool) -> str:
+    """!ayuda: el índice, con el comando de cada sección."""
+    filas = [(f"{P}ayuda-{clave}", de_que) for clave, (_, de_que, _) in SECCIONES_AYUDA.items()]
+    if staff:
+        filas.append((f"{P}ayuda-staff", SECCION_STAFF[1]))
+    return bloque(
+        encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
+        LINEA_VACIA,
+        seccion_menu("Menú", filas),
+        _PIE_AYUDA,
+    )
+
+
+AYUDA = _indice(staff=False)
+AYUDA_CON_STAFF = _indice(staff=True)
+
+
+def ayuda_seccion(titulo: str, filas: list[tuple[str, str]]) -> str:
+    """!ayuda-juegos y compañía: solo los comandos de esa sección."""
+    return bloque(seccion_menu(titulo, filas), _PIE_AYUDA)
+
+
+AYUDA_SECCIONES = {clave: ayuda_seccion(titulo, filas)
+                   for clave, (titulo, _, filas) in SECCIONES_AYUDA.items()}
+AYUDA_STAFF = ayuda_seccion(SECCION_STAFF[0], SECCION_STAFF[2])
+
+
+def ayuda_comando(fila: tuple[str, str], detalle: str | None) -> str:
+    """La ayuda de un solo comando: !ayuda trivia."""
+    return bloque(
+        fila_menu(*fila) if fila[1] else centrado("𓏲 " + fila[0]),
+        *([LINEA_VACIA, centrado(detalle)] if detalle else []),
+    )

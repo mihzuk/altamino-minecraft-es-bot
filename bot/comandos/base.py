@@ -2,14 +2,15 @@
 
 from dataclasses import dataclass, field
 
-from bot import textos, tiempo
-from bot.ajustes import Ajustes
-from bot.borrados import RegistroBorrados
-from bot.db import BaseDeDatos
-from bot.encuestas import GestorEncuestas
-from bot.matrimonio import GestorPropuestas
-from bot.tiempo import escribir_duracion
-from bot.trivia import GestorTrivia
+from bot import textos
+from bot.nucleo import tiempo
+from bot.nucleo.ajustes import Ajustes
+from bot.nucleo.db import BaseDeDatos
+from bot.nucleo.tiempo import escribir_duracion
+from bot.sistemas.borrados import RegistroBorrados
+from bot.sistemas.encuestas import GestorEncuestas
+from bot.sistemas.matrimonio import GestorPropuestas
+from bot.sistemas.trivia import GestorTrivia
 
 
 @dataclass

@@ -1,0 +1,285 @@
+"""Perfil, normas, staff, bienvenidas, rankings, cumpleaños, agradecimientos y otros chats."""
+
+from bot.dibujo.estilo import (
+    SEPARADOR,
+    VIÑETA,
+    bloque,
+    centrado,
+    cierre,
+    encabezado,
+    lista,
+    mencion,
+    seccion,
+)
+from bot.textos.base import NOMBRE_BOT, P, nombre
+
+#las filas de la ficha cambian según lo que se sepa de la persona
+PERFIL_ENCABEZADO = encabezado("Ficha de {nombre}", "según mis bigotes")
+ETIQUETA_NIVEL = "Nivel"
+ETIQUETA_REPUTACION = "Reputación"
+ETIQUETA_MENSAJES = "Mensajes"
+ETIQUETA_DESDE = "Le conozco desde"
+ETIQUETA_TRIVIA = "Aciertos en la trivia"
+ETIQUETA_GRACIAS = "Gracias recibidas"
+ETIQUETA_PAREJA = "Casado/a con"
+ETIQUETA_ESMERALDAS = "Esmeraldas"
+ETIQUETA_TITULO = "Título"
+ETIQUETA_MASCOTA = "Mascota"
+
+#tarjeta de perfil: la línea bajo el nombre y el texto corto que acompaña a la imagen
+TARJETA_DESDE = "Le conozco desde el {desde}"
+TARJETA_SIN_MENSAJES = "Aún no le he visto escribir por aquí"
+TARJETA_CASADO = "Casado/a con {pareja}"
+PIE_PERFIL = "[C]✦ ꜰɪᴄʜᴀ ᴅᴇ {nombre} ✦\n[CI]según mis bigotes"
+
+
+def perfil(nombre: str, filas: list[tuple[str, str]]) -> str:
+    return bloque(
+        PERFIL_ENCABEZADO.format(nombre=nombre),
+        "",
+        lista(filas, etiquetas_versalitas=True),
+    )
+
+
+#cuando Bigotes ve que alguien ha subido de nivel en AltAmino
+SUBIDA_NIVEL = bloque(
+    "[CB]✦ ¡{nombre} ha subido al nivel {nivel}! ✦",
+    centrado("¡Enhorabuena! Sigue así y llegarás lejos"),
+    cierre(),
+)
+
+#easter egg: cuando piden el perfil del propio bot
+PERFIL_YO = bloque(
+    encabezado("¡Oye, pero ese soy yo!", "bueno, ahí va mi ficha"),
+    "",
+    lista([
+        ("Vidas", "9 (de momento)"),
+        ("Creepers que han pasado", "0"),
+        ("Siestas al día", "todas las que puedo"),
+    ], etiquetas_versalitas=True),
+    "",
+    cierre(),
+)
+
+PERFIL_DESCONOCIDO = "Mmm, a esa persona todavía no la he olido por aquí. Que escriba algo y la apunto."
+
+
+#las normas están en bot/datos/reglas.json y el staff las cambia con !regla
+def reglas(normas: list[str], enlace: str = "") -> str:
+    return bloque(
+        encabezado("Reglas de la casa", "las vigilo desde el tejado"),
+        "",
+        *(f"{i}. {norma}" for i, norma in enumerate(normas, start=1)),
+        *(["", f"[I]Todas las normas: {enlace}"] if enlace else []),
+        "",
+        SEPARADOR,
+    )
+
+
+#cuántas normas salen en la bienvenida (las primeras)
+NORMAS_EN_BIENVENIDA = 3
+
+
+def _resumen_normas(normas: list[str], enlace: str) -> list[str]:
+    lineas = [f"{i}. {norma}" for i, norma in enumerate(normas[:NORMAS_EN_BIENVENIDA], start=1)]
+    lineas.append(f"[I]Todas las normas: {enlace}" if enlace else f"[I]Todas las normas: {P}reglas")
+    return lineas
+
+
+def _lineas_staff(lideres: list[str], curadores: list[str]) -> list[str]:
+    lineas = []
+    if lideres:
+        lineas.append(f"{VIÑETA} Líderes: " + ", ".join(nombre(n) for n in lideres))
+    if curadores:
+        lineas.append(f"{VIÑETA} Curadores: " + ", ".join(nombre(n) for n in curadores))
+    return lineas
+
+
+def staff_actual(lideres: list[str], curadores: list[str]) -> str:
+    if not lideres and not curadores:
+        return STAFF_DESCONOCIDO
+    return bloque(
+        seccion("El staff de la comunidad"),
+        *_lineas_staff(lideres, curadores),
+        "",
+        "Si tienes un problema o una duda, escríbeles",
+    )
+
+
+STAFF_DESCONOCIDO = "Ahora mismo no puedo ver quién es el staff. Prueba en un rato."
+REGLA_FORMATO = (f"Así: {P}regla añadir texto, {P}regla quitar 2 o {P}regla restaurar "
+                 "(vuelve a las de siempre)")
+REGLA_ANADIDA = "Hecho, norma añadida. Ya hay {total}."
+REGLA_NO_ANADIDA = "No he podido añadirla: como mucho 15 normas de 200 letras cada una."
+REGLA_QUITADA = "Hecho, quitada la norma: {texto}"
+REGLA_NO_EXISTE = f"No hay norma con ese número. Mira la lista con {P}reglas"
+REGLAS_RESTAURADAS = "Hecho, vuelven a estar las normas de siempre."
+
+
+def bienvenida(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
+               curadores: list[str]) -> str:
+    """Bienvenida en el chat a quien entra: las normas más importantes, el staff y por dónde empezar."""
+    staff = _lineas_staff(lideres, curadores)
+    return bloque(
+        encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de la comunidad")
+        .replace("{nombre}", nombre_nuevo),
+        "",
+        seccion("Lo más importante"),
+        *_resumen_normas(normas, enlace),
+        *(["", seccion("El staff"), *staff] if staff else []),
+        "",
+        centrado(f"Para empezar: {P}ayuda, {P}perfil y {P}diario"),
+        cierre(),
+    )
+
+
+def bienvenida_muro(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
+                    curadores: list[str]) -> str:
+    """Bienvenida en el muro de quien entra en la comunidad."""
+    staff = _lineas_staff(lideres, curadores)
+    return bloque(
+        encabezado("¡Bienvenido/a, {nombre}!", "a la comunidad").replace("{nombre}", nombre_nuevo),
+        centrado("Soy " + NOMBRE_BOT + ", el gato guardián de por aquí"),
+        "",
+        seccion("Lo más importante"),
+        *_resumen_normas(normas, enlace),
+        *(["", seccion("El staff"), *staff] if staff else []),
+        "",
+        centrado("Pásate por el chat general y escribe " + P + "ayuda para conocerme"),
+        cierre(),
+    )
+
+
+#ranking de la comunidad
+TOP_SUBTITULOS = {
+    "reputacion": "reputación total en AltAmino",
+    "dia": "los más activos de hoy en AltAmino",
+    "semana": "los más activos de la semana en AltAmino",
+    "check": "días seguidos de check-in en AltAmino",
+    "quiz": "los mejores en los quizzes de AltAmino",
+    "trivia": "aciertos en la trivia de Minecraft",
+    "mensajes": "mensajes que les he visto escribir",
+    "gracias": f"gracias recibidas con {P}gracias",
+    "esmeraldas": "los que más esmeraldas tienen",
+}
+#{valor} y {nivel} se rellenan con los datos de cada puesto
+TOP_FILA_NATIVA = "{valor} de reputación · nivel {nivel}"
+TOP_FILA_ACTIVIDAD = "nivel {nivel}"
+TOP_FILA_CHECKIN = "{dias} días seguidos · nivel {nivel}"
+
+#tarjeta del ranking
+TITULO_TOP = "Top de la comunidad"
+PIE_TOP = "[C]✦ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ✦\n[CI]{subtitulo}"
+TOP_FILA_TRIVIA = "{valor} aciertos"
+TOP_FILA_MENSAJES = "{valor} mensajes"
+TOP_FILA_GRACIAS = "{valor} gracias"
+TOP_FILA_ESMERALDAS = "{valor} esmeraldas"
+
+TOP_AYUDA = bloque(
+    seccion("Rankings disponibles"),
+    lista([
+        (f"{P}top-rep", "reputación total en AltAmino"),
+        (f"{P}top-actividad", "los más activos de la semana"),
+        (f"{P}top-dia", "los más activos de hoy"),
+        (f"{P}top-check", "días seguidos de check-in"),
+        (f"{P}top-quiz", "los mejores en los quizzes"),
+        (f"{P}top-trivia", "aciertos en la trivia de Bigotes"),
+        (f"{P}top-mensajes", "mensajes que he visto"),
+        (f"{P}top-gracias", "gracias recibidas de otros miembros"),
+        (f"{P}top-esmeraldas", "los más ricos de la comunidad"),
+    ]),
+)
+TOP_VACIO = "Todavía no hay nadie en este ranking. ¡Sé el primero!"
+TOP_ERROR = (
+    "No he podido consultar el ranking de AltAmino ahora mismo. "
+    f"Prueba con {P}top-trivia o {P}top-mensajes."
+)
+
+
+def top(subtitulo: str, filas: list[tuple[str, str]]) -> str:
+    lineas = []
+    for puesto, (quien, valor) in enumerate(filas, start=1):
+        linea = f"{VIÑETA} {puesto}. {quien} — {valor}"
+        #los tres primeros en negrita
+        lineas.append("[B]" + linea if puesto <= 3 else linea)
+    return bloque(
+        encabezado("Top de la comunidad", subtitulo),
+        "",
+        *lineas,
+        "",
+        cierre(),
+    )
+
+
+#cumpleaños
+CUMPLE_FORMATO = bloque(
+    seccion("Cómo guardar tu cumpleaños"),
+    f"Escribe {P}cumple y el día y el mes",
+    f"Por ejemplo: {P}cumple 15/03",
+    "Solo guardo el día y el mes, nunca el año",
+)
+CUMPLE_OK = "¡Apuntado! El {fecha} te felicitaré en este chat. Los gatos nunca olvidan."
+CUMPLE_TUYO = f"Tengo apuntado tu cumpleaños el {{fecha}}. Para quitarlo: {P}cumple borrar."
+CUMPLE_BORRADO = "Hecho, ya no tengo apuntado tu cumpleaños."
+CUMPLE_NO_HAY = f"No tengo apuntado tu cumpleaños. Guárdalo con {P}cumple 15/03."
+CUMPLES_VACIO = f"Nadie cumple años esta semana. Guarda el tuyo con {P}cumple 15/03."
+
+
+def cumples(filas: list[tuple[str, str]]) -> str:
+    """!cumples: (nombre, cuándo)."""
+    return bloque(
+        seccion("Cumpleaños de la semana"),
+        lista(filas),
+        "",
+        f"Guarda el tuyo con {P}cumple 15/03",
+    )
+
+
+def felicitacion(nombre: str) -> str:
+    return bloque(
+        encabezado("¡Feliz cumpleaños!", "de parte de toda la comunidad"),
+        "",
+        f"[CB]{mencion(nombre)}",
+        "",
+        centrado("Que tengas un día lleno de diamantes y sin creepers"),
+        centrado("Te traigo un pescado de regalo, no preguntes de dónde"),
+        cierre(),
+    )
+
+
+#agradecimientos (!gracias)
+GRACIAS_FORMATO = f"¿A quién le das las gracias? Menciónalo: {P}gracias @alguien"
+GRACIAS_A_TI_MISMO = "Darte las gracias a ti mismo... muy de gato, pero no cuenta."
+GRACIAS_AL_BOT = "¡Miau! Me lo apunto en el corazón, pero los puntos son para los demás."
+GRACIAS_REPETIDAS = "Ya le has dado las gracias hoy. Vuelve mañana."
+GRACIAS_LIMITE = "Hoy ya has dado las gracias {maximo} veces. Mañana podrás dar más."
+GRACIAS_OK = bloque(
+    "[CB]✦ ¡{de} le da las gracias a {para}! ✦",
+    centrado("Ya tiene {total} {puntos} de agradecimiento"),
+)
+
+
+#llevar a Bigotes a otros chats
+UNETE_FORMATO = (f"Pásame el enlace del chat: {P}unete y el enlace. "
+                 "Lo sacas en el chat, con Compartir.")
+UNETE_NO_ES_CHAT = "Ese enlace no es de un chat, o no lo entiendo. Cópialo con Compartir en el chat."
+UNETE_OTRA_COMUNIDAD = "Ese chat es de otra comunidad. Solo voy a chats de esta."
+UNETE_NO_PUBLICO = "Solo puedo entrar en chats públicos."
+UNETE_YA_ESTOY = "¡Ya estoy en ese chat! Los gatos no pueden estar en dos sitios a la vez... ¿o sí?"
+UNETE_LLENO = (f"Ya estoy en {{maximo}} chats, no doy para más. El staff puede sacarme de alguno "
+               f"con {P}salir.")
+UNETE_ERROR = "No he podido entrar en ese chat ahora mismo. Prueba en un rato."
+UNETE_OK = "¡Hecho! Ya estoy en «{titulo}». Allá voy, con los bigotes bien peinados."
+SALUDO_UNETE = bloque(
+    "[CB]✦ ¡Hola a todos! ✦",
+    centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
+    centrado("Me ha traído {nombre}"),
+    centrado(f"Escribe {P}ayuda para conocerme"),
+)
+SALIR_NO = "Solo el staff o el anfitrión del chat pueden pedirme que me vaya."
+SALIR_ERROR = "No he podido salir del chat. Prueba otra vez en un rato."
+DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrarme. ᓚᘏᗢ"
+
+
+#cuando alguien se va de un chat (solo si BOT_DESPEDIDA=si)
+DESPEDIDA = "{nombre} se ha ido del chat. ¡Hasta pronto! Bigotes le guarda el sitio. ᓚᘏᗢ"
