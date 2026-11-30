@@ -66,6 +66,8 @@ class Contexto:
     ahorcados: GestorAhorcado | None = None
     blackjack: GestorBlackjack | None = None
     encadenadas: GestorEncadenada | None = None
+    #la IA de Bigotes (para !bigotes)
+    ia: object | None = None
 
 
 @dataclass(frozen=True)

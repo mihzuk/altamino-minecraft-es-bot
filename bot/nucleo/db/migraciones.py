@@ -266,4 +266,14 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id, clave)
     );
     """,
+    #19: cuántas preguntas ha hecho cada persona a la IA cada día (para el límite diario)
+    """
+    CREATE TABLE ia_uso (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        usos INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id, dia)
+    );
+    """,
 ]

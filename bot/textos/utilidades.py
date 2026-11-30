@@ -84,3 +84,14 @@ def sugerencia_resuelta(numero: int, nombre: str, texto: str, aceptada: bool, no
         f"[CI]«{texto}»",
         centrado("Respuesta: " + (nota or ("¡Adelante con ella!" if aceptada else "Esta vez no, ¡pero gracias!"))),
     )
+
+
+#la IA (!bigotes y las menciones)
+IA_USO = f"Pregúntame algo así: {P}bigotes cómo hago un portal al Nether"
+IA_APAGADA = f"Ahora mismo solo hablo con comandos, miau. El staff puede despertar mi IA con {P}config ia si."
+IA_SIN_CLAVE = "Mi IA está encendida, pero falta su clave (BOT_IA_CLAVE) en el .env del servidor."
+IA_LIMITE_PERSONA = "Por hoy ya me has hecho {limite} preguntas, {nombre}. ¡Mañana más, miau!"
+IA_LIMITE_GLOBAL = "Hoy he hablado tanto que me he quedado sin maullidos. Vuelve mañana."
+IA_SATURADA = "Estoy atendiendo a demasiados gatos a la vez. Prueba dentro de un minuto."
+IA_FALLO = "Se me ha enredado el ovillo y no pude pensar la respuesta. Prueba más tarde."
+IA_OLVIDADA = "Listo, ya no recuerdo nada de lo que hablamos en este chat. Miau."

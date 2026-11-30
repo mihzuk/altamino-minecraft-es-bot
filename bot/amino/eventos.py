@@ -20,9 +20,11 @@ from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 from bot.sistemas import afk, agenda, cumpleanos, externo, logros, muro, resumen, tags
 from bot.sistemas import bienvenidas as bienvenidas_mod
 from bot.sistemas import encuestas as encuestas_mod
+from bot.sistemas import ia as ia_mod
 from bot.sistemas import sorteos as sorteos_mod
 from bot.sistemas import trivia as trivia_mod
 from bot.sistemas.borrados import RegistroBorrados
+from bot.sistemas.ia import IA
 from bot.sistemas.juegos.ahorcado import GestorAhorcado
 from bot.sistemas.juegos.base import GestorPartidas
 from bot.sistemas.juegos.blackjack import GestorBlackjack
@@ -100,6 +102,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     ahorcados = GestorAhorcado()
     blackjack = GestorBlackjack()
     encadenadas = GestorEncadenada()
+    cerebro = IA(config.ia_clave, config.ia_url)
 
     async def revisar_sorteos() -> None:
         """Sortea los que ya han terminado y anuncia a los ganadores en su chat."""
@@ -557,6 +560,18 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #solo los comandos que existen gastan el límite anti-spam
         separado = comandos.separar(msg.content)
         if separado is None:
+            #si mencionan a Bigotes (y su IA está encendida), contesta
+            if client.userId in (msg.mentionUserIds or []) and ajustes.si("ia") and msg.content:
+                limite_comandos.espera = ajustes.numero("espera")
+                if not limite_comandos.permitir(msg.chatId, autor.userId):
+                    return
+                pregunta = ia_mod.limpiar_pregunta(msg.content, "Bigotes")
+                if pregunta:
+                    texto = await comandos.utilidades.charlar(
+                        db, ajustes, cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
+                        pregunta)
+                    if texto:
+                        await enviar(event.sub_client, msg.chatId, texto, replyId=msg.messageId)
             return
         if separado[0] not in comandos.COMANDOS:
             texto_tag = tags.obtener(db, str(event.comId), separado[0])
@@ -599,6 +614,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             ahorcados=ahorcados,
             blackjack=blackjack,
             encadenadas=encadenadas,
+            ia=cerebro,
             cliente=client,
             apagar=apagar,
         )

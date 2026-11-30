@@ -123,10 +123,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         equipo.olvidar()
 
     def preparar(self, comunidad_id="", espera=3.0, staff_ids=frozenset(), formato=True,
-                 tarjetas=False, despedida=False):
+                 tarjetas=False, despedida=False, ia_clave=""):
         config = Config(email="", password="", device_id="0" * 82, comunidad_id=comunidad_id,
                         espera_comandos=espera, staff_ids=staff_ids, formato=formato,
-                        tarjetas=tarjetas, despedida=despedida)
+                        tarjetas=tarjetas, despedida=despedida, ia_clave=ia_clave)
         self.db = BaseDeDatos()
         self.addCleanup(self.db.cerrar)
         client = crear_cliente(config, self.db)
@@ -161,6 +161,33 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados, [])
         #y tampoco se cuenta a sí mismo
         self.assertIsNone(self.db.usuario("123", UID_BOT))
+
+    async def test_la_ia_contesta_si_la_mencionan(self):
+        recibidas = []
+
+        async def falso(url, cabeceras, cuerpo):
+            recibidas.append(cuerpo)
+            return 200, {"choices": [{"message": {"content": "Miau, hola."}}]}
+
+        with mock.patch("bot.sistemas.ia._pedir_http", falso):
+            client, sub = self.preparar()
+        #apagada: no contesta a la mención
+        await client.call(evento("‎‏@Bigotes ‌‬‭ hola", menciones=[UID_BOT]))
+        self.assertEqual(sub.enviados, [])
+        self.db.guardar_ajuste("config:ia", "si")
+        await client.call(evento("‎‏@Bigotes ‌‬‭ hola", menciones=[UID_BOT]))
+        #sin clave avisa de que falta
+        self.assertEqual(sub.enviados[-1]["mensaje"], textos.IA_SIN_CLAVE)
+        with mock.patch("bot.sistemas.ia._pedir_http", falso):
+            client, sub = self.preparar(ia_clave="clave")
+        self.db.guardar_ajuste("config:ia", "si")
+        await client.call(evento("‎‏@Bigotes ‌‬‭ qué tal", menciones=[UID_BOT]))
+        self.assertEqual(sub.enviados[-1]["mensaje"], "Miau, hola.")
+        self.assertEqual(recibidas[-1]["messages"][-1]["content"], "Steve: qué tal")
+        #si mencionan a otra persona, nada
+        antes = len(sub.enviados)
+        await client.call(evento("@Alex hola", menciones=["uid-alex"], autor="uid-otro"))
+        self.assertEqual(len(sub.enviados), antes)
 
     async def test_bienvenida(self):
         client, sub = self.preparar()

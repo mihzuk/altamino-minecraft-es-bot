@@ -89,7 +89,8 @@ SECCIONES_AYUDA = {
         (f"{P}dar", "@alguien 50, o 3 diamante"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
-    "utilidades": ("Utilidades", "afk, citas, sugerencias y tags", [
+    "utilidades": ("Utilidades", "charla, afk, citas, sugerencias y tags", [
+        (f"{P}bigotes", "pregunta: charla conmigo"),
         (f"{P}afk", "motivo: avisa de que no estás"),
         (f"{P}cita", "respondiendo: guarda; sola: una al azar"),
         (f"{P}sugerir", "una idea para el staff"),
@@ -123,6 +124,9 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "bigotes": f"Pregúntame lo que quieras ({P}bigotes cómo hago un portal) o menciona a Bigotes. "
+               "Contesto con IA, así que puedo equivocarme; hay un límite de preguntas al día. "
+               f"{P}bigotes olvidar borra lo que recuerdo de esta charla.",
     "perfil": f"Con {P}perfil ves tu ficha. Con {P}perfil @alguien, la suya. "
               f"{P}perfil texto la da escrita.",
     "top": f"Rankings: {P}top-rep, {P}top-actividad (semana), {P}top-dia, {P}top-semana, "

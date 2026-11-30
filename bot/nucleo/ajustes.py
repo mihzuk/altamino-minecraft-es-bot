@@ -5,6 +5,7 @@ cambia aquí sin tocar el servidor. Si un ajuste no se ha cambiado nunca con !co
 diga el .env (para no romper instalaciones antiguas) y, si tampoco, su valor por defecto.
 """
 
+import re
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -20,7 +21,7 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace" o "zona"
+    #"si-no", "numero", "enlace", "zona" o "texto"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
@@ -40,6 +41,10 @@ AJUSTES: dict[str, Ajuste] = {
                            "America/Bogota", "zona_horaria"),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
+    "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",
+                 "si-no", "no"),
+    "ia-limite": Ajuste("preguntas a la IA por persona y día", "numero", "15"),
+    "ia-modelo": Ajuste("el modelo de IA que se usa", "texto", "openai/gpt-oss-120b"),
 }
 
 
@@ -69,6 +74,8 @@ def validar(clave: str, valor: str) -> str | None:
         return _texto_env(numero) if 0 <= numero <= 600 else None
     if ajuste.tipo == "enlace":
         return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
+    if ajuste.tipo == "texto":
+        return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
     if ajuste.tipo == "zona":
         try:
             ZoneInfo(valor)

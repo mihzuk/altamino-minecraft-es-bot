@@ -87,6 +87,7 @@ CONFIG_TIPOS = {
     "numero": "un número de 0 a 600",
     "enlace": "un enlace que empiece por https://",
     "zona": "una zona horaria como America/Bogota o Europe/Madrid",
+    "texto": "un nombre sin espacios (letras, números, puntos o guiones)",
 }
 
 

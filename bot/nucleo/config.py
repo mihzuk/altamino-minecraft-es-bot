@@ -64,6 +64,10 @@ class Config:
     despedida: bool = False
     #la hora de la comunidad, para cumpleaños, !diario y misiones (en un servidor suele ser UTC)
     zona_horaria: str = "America/Bogota"
+    #la IA (opcional): la clave de la API y su dirección (por defecto, Groq). La clave es secreta:
+    #solo va en el .env del servidor
+    ia_clave: str = ""
+    ia_url: str = "https://api.groq.com/openai/v1/chat/completions"
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -83,4 +87,6 @@ class Config:
             not in ("no", "0", "false"),
             despedida=os.environ.get("BOT_DESPEDIDA", "no").strip().lower() in ("si", "sí", "1", "true"),
             zona_horaria=_zona("BOT_ZONA_HORARIA", "America/Bogota"),
+            ia_clave=os.environ.get("BOT_IA_CLAVE", "").strip(),
+            ia_url=os.environ.get("BOT_IA_URL", "").strip() or "https://api.groq.com/openai/v1/chat/completions",
         )

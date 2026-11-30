@@ -146,10 +146,15 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 
 | Comando | Qué hace |
 |---|---|
+| `!bigotes` | `!bigotes cómo hago un portal al Nether`: Bigotes contesta con IA y su personalidad (también si le mencionas). Recuerda la charla un rato; `!bigotes olvidar` la borra |
 | `!afk` | `!afk comiendo` avisa a quien te mencione de que no estás; al volver, Bigotes te dice quién te buscó |
 | `!cita` | Respondiendo a un mensaje lo guarda como cita; sin responder, saca una al azar (`!cita @alguien`, una suya) |
 | `!sugerir` | Manda una idea al staff; Bigotes te avisa cuando la acepten o la rechacen |
 | `!tags` | Respuestas que crea el staff: con `!tag crear ip-server mc.ejemplo.com`, cualquiera puede escribir `!ip-server` |
+
+### IA
+
+La IA es opcional y viene apagada. Usa [Groq](https://console.groq.com), que tiene un plan gratuito: crea una clave, ponla en el `.env` del servidor como `BOT_IA_CLAVE` y enciéndela con `!config ia si`. Cada persona puede hacer 15 preguntas al día (`!config ia-limite`) y la comunidad 300 en total, para no pasar del plan gratuito. A Groq solo se manda la pregunta, el apodo de quien pregunta y los últimos mensajes de esa charla. Las respuestas las escribe una IA y pueden tener errores. La personalidad está en [`bot/datos/personalidad.txt`](bot/datos/personalidad.txt).
 
 ### Herramientas de staff
 
@@ -163,7 +168,7 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
-| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, despedida, espera entre comandos, zona horaria y enlace a las normas |
+| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, despedida, espera entre comandos, zona horaria, enlace a las normas y la IA (encendida, modelo y preguntas por persona al día) |
 | `!regla` | `!regla añadir texto`, `!regla quitar 2` o `!regla restaurar`: cambia las normas que salen en `!reglas` y en la bienvenida |
 | `!evento 5/12 18:00 título` | Crea un evento en ese chat (con la hora de la comunidad); `!evento borrar 3` lo cancela y avisa a los apuntados |
 | `!sugerencias aquí` | Las sugerencias nuevas llegan a ese chat; `!sugerencia aceptar 3` o `rechazar 3` (con una nota) responde a quien la hizo |

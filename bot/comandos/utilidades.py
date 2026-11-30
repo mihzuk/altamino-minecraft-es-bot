@@ -1,8 +1,48 @@
-"""Utilidades de la comunidad: !afk, !tag, !cita y !sugerir."""
+"""Utilidades de la comunidad: !bigotes (la IA), !afk, !tag, !cita y !sugerir."""
+
+import logging
 
 from bot import textos
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de
-from bot.sistemas import afk, citas, sugerencias, tags
+from bot.sistemas import afk, citas, ia, sugerencias, tags
+
+log = logging.getLogger(__name__)
+
+
+async def charlar(db, ajustes, cerebro, com_id: str, chat_id: str, autor_id: str, nick: str | None,
+                  pregunta: str) -> str | None:
+    """La respuesta de la IA a una pregunta, o el aviso de por qué no. None si la IA está apagada
+    (así las menciones no contestan nada)."""
+    if cerebro is None or ajustes is None or not ajustes.si("ia"):
+        return None
+    if not cerebro.disponible:
+        return textos.IA_SIN_CLAVE
+    limite = int(ajustes.numero("ia-limite"))
+    if ia.usos_hoy(db, com_id, autor_id) >= limite:
+        return textos.IA_LIMITE_PERSONA.format(limite=limite, nombre=textos.nombre(nick))
+    if ia.usos_totales_hoy(db, com_id) >= ia.LIMITE_GLOBAL:
+        return textos.IA_LIMITE_GLOBAL
+    try:
+        respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"))
+    except ia.ErrorIA as error:
+        log.warning("La IA no contestó: %s", error)
+        return textos.IA_SATURADA if error.tipo == "limite" else textos.IA_FALLO
+    ia.sumar_uso(db, com_id, autor_id)
+    return respuesta
+
+
+@comando("bigotes")
+async def _bigotes(ctx: Contexto) -> str | None:
+    if ctx.args and ctx.args[0].lower() == "olvidar" and len(ctx.args) == 1:
+        if ctx.ia is not None:
+            ctx.ia.olvidar(ctx.chat_id)
+        return textos.IA_OLVIDADA
+    pregunta = ia.limpiar_pregunta(" ".join(ctx.args))
+    if not pregunta:
+        return textos.IA_USO
+    respuesta = await charlar(ctx.db, ctx.ajustes, ctx.ia, ctx.com_id, ctx.chat_id, ctx.autor_id,
+                              ctx.autor_nick, pregunta)
+    return respuesta or textos.IA_APAGADA
 
 
 @comando("afk")
