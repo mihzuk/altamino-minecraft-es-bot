@@ -95,7 +95,7 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | Comando | Qué hace |
 |---|---|
 | `!trivia` | Una pregunta de Minecraft: el primero que acierte se lleva el punto |
-| `!reto` | `!reto 3raya @alguien` o `!reto conecta4 @alguien`, con apuesta opcional de esmeraldas (`!reto 3raya @alguien 50`). Se acepta con `!acepto`, se mueve escribiendo el número en el chat y `!rendirse` abandona. `!juegos` los lista |
+| `!reto` | Juegos para dos: `!reto ajedrez @alguien` (también `damas`, `duelo`, `3raya` y `conecta4`), con apuesta opcional de esmeraldas (`!reto ajedrez @alguien 50`). Se acepta con `!acepto` y se mueve escribiendo en el chat (`e2e4` en el ajedrez, `atacar` en el duelo). El ajedrez y las damas se ven como imagen. `!rendirse` abandona y `!juegos` los lista |
 | `!ahorcado` | Palabras de Minecraft para todo el chat: cada letra suelta cuenta, `!resolver palabra` prueba la entera |
 | `!ship` | `!ship @a @b` calcula siempre el mismo resultado para cada pareja y crea una tarjeta. También `!8ball pregunta` y `!ruleta` |
 | `!top-trivia` | Ranking de quienes más aciertan en la trivia |

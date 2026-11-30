@@ -88,6 +88,19 @@ class Partida(ABC):
     def tablero(self) -> str:
         """El tablero en texto."""
 
+    def preparar(self, db, com_id) -> None:
+        """Se llama al empezar la partida, por si el juego necesita datos de la base de datos. La
+        mayoría no necesita nada."""
+        return None
+
+    def imagen(self) -> bytes | None:
+        """El tablero como imagen, si el juego la tiene (si no, se usa el texto)."""
+        return None
+
+    def aviso(self) -> str:
+        """Algo que decir en el turno (por ejemplo, "¡Jaque!")."""
+        return ""
+
 
 @dataclass
 class Reto:

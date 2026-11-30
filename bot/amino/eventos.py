@@ -293,11 +293,29 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         await sub_client.send_message(chat_id, texto, **opciones)
 
     async def enviar_imagen(sub_client, chat_id: str, texto: str, imagen: bytes,
-                            reply_id: str | None = None) -> None:
+                            reply_id: str | None = None, menciones: list[str] | None = None) -> None:
         """Imagen y texto en un mismo mensaje."""
         if not ajustes.si("formato"):
             texto = estilo.quitar_formato(texto)
-        await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id)
+        await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id, menciones)
+
+    async def contestar(sub_client, chat_id: str, respuesta, reply_id: str | None = None) -> None:
+        """Manda una respuesta de un comando o de un juego: texto, texto con menciones, o una
+        imagen con su texto (si la imagen no se puede enviar, va el texto completo)."""
+        if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
+            try:
+                await enviar_imagen(sub_client, chat_id, respuesta.texto, respuesta.imagen, reply_id,
+                                    respuesta.menciones or None)
+                return
+            except Exception as error:
+                log.warning("No pude enviar la imagen, mando el texto: %s", error)
+            await enviar(sub_client, chat_id, respuesta.respaldo or respuesta.texto, replyId=reply_id,
+                         mentionUserIds=respuesta.menciones or None)
+        elif isinstance(respuesta, comandos.Respuesta):
+            await enviar(sub_client, chat_id, respuesta.texto, replyId=reply_id,
+                         mentionUserIds=respuesta.menciones or None)
+        else:
+            await enviar(sub_client, chat_id, respuesta, replyId=reply_id)
 
     async def consultar_perfil(sub_client, user_id: str):
         """El perfil de AltAmino de un miembro, o None si no se pudo consultar."""
@@ -485,15 +503,11 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #¿es un movimiento de una partida o una letra del ahorcado?
         if comandos.separar(msg.content) is None and msg.content:
             respuesta_juego = comandos.mesa.jugar_mensaje(db, partidas, str(event.comId), msg.chatId,
-                                                          autor.userId, msg.content)
+                                                          autor.userId, msg.content, ajustes.si("tarjetas"))
             if respuesta_juego is None:
                 respuesta_juego = comandos.mesa.letra_ahorcado(ahorcados, msg.chatId, autor.nickname, msg.content)
             if respuesta_juego is not None:
-                if isinstance(respuesta_juego, comandos.Respuesta):
-                    await enviar(event.sub_client, msg.chatId, respuesta_juego.texto,
-                                 mentionUserIds=respuesta_juego.menciones or None)
-                else:
-                    await enviar(event.sub_client, msg.chatId, respuesta_juego)
+                await contestar(event.sub_client, msg.chatId, respuesta_juego)
                 return
 
         #solo los comandos que existen gastan el límite anti-spam
@@ -561,21 +575,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         if not respuesta:
             return
         estado["comandos_respondidos"] += 1
-        #algunas respuestas mencionan a alguien (por ejemplo, a los ganadores de un sorteo)
-        if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
-            #tarjeta: si no se puede enviar la imagen, va el texto completo
-            try:
-                await enviar_imagen(event.sub_client, msg.chatId, respuesta.texto, respuesta.imagen,
-                                    reply_id=msg.messageId)
-            except Exception as error:
-                log.warning("No pude enviar la tarjeta, mando el texto: %s", error)
-                await enviar(event.sub_client, msg.chatId, respuesta.respaldo or respuesta.texto,
-                             replyId=msg.messageId)
-        elif isinstance(respuesta, comandos.Respuesta):
-            await enviar(event.sub_client, msg.chatId, respuesta.texto, replyId=msg.messageId,
-                         mentionUserIds=respuesta.menciones or None)
-        else:
-            await enviar(event.sub_client, msg.chatId, respuesta, replyId=msg.messageId)
+        await contestar(event.sub_client, msg.chatId, respuesta, msg.messageId)
         #si el comando ha empezado una trivia, programo el final por tiempo
         partida = trivia.activa(msg.chatId)
         if partida is not None and partida.tarea is None:

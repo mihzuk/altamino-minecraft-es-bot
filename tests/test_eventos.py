@@ -502,6 +502,16 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("7", autor="uid-alex", nick="Alex"))
         self.assertEqual(len(sub.enviados), enviados)
 
+    async def test_ajedrez_con_tablero_como_imagen(self):
+        client, sub = self.preparar(espera=0, tarjetas=True)
+        await client.call(evento("!reto ajedrez @Alex", menciones=["uid-alex"]))
+        await client.call(evento("!acepto", autor="uid-alex", nick="Alex"))
+        #el tablero va como imagen y menciona a quien le toca
+        self.assertEqual(sub.imagenes[-1]["extensions"]["mentionedArray"], [{"uid": "uid-usuario"}])
+        await client.call(evento("e2e4", autor="uid-usuario", nick="Steve"))
+        self.assertEqual(sub.imagenes[-1]["extensions"]["mentionedArray"], [{"uid": "uid-alex"}])
+        self.assertEqual(len(sub.imagenes), 2)
+
     async def test_boda_entre_dos_mensajes(self):
         client, sub = self.preparar()
         await client.call(evento("!casarse @Alex", menciones=["uid-alex"], message_id="m-1"))

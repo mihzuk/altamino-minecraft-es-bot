@@ -13,14 +13,28 @@ from bot.sistemas.juegos.base import GestorPartidas, Jugador, Partida
 MAX_APUESTA = 10_000
 
 
-def _turno(partida: Partida) -> Respuesta:
+def _con_imagen(partida: Partida, texto_corto: str, texto_completo: str, menciones: list[str],
+                con_imagen: bool) -> Respuesta:
+    """Si el juego tiene imagen (y las tarjetas están activas), el tablero va como imagen con un
+    texto corto; si no, todo en texto."""
+    imagen = partida.imagen() if con_imagen else None
+    if imagen is None:
+        return Respuesta(texto_completo, menciones=menciones)
+    return Respuesta(texto_corto, menciones=menciones, imagen=imagen, respaldo=texto_completo)
+
+
+def _turno(partida: Partida, con_imagen: bool = True) -> Respuesta:
     actual = partida.jugador_actual
-    return Respuesta(textos.turno(partida.nombre, partida.tablero(), textos.nombre(actual.nick),
-                                  partida.como_mover, partida.apuesta), menciones=[actual.user_id])
+    nombre = textos.nombre(actual.nick)
+    completo = textos.turno(partida.nombre, partida.tablero(), nombre, partida.como_mover, partida.apuesta,
+                            partida.aviso())
+    corto = textos.turno(partida.nombre, "", nombre, partida.como_mover, partida.apuesta, partida.aviso())
+    return _con_imagen(partida, corto, completo, [actual.user_id], con_imagen)
 
 
-def cerrar(db, com_id, partida: Partida, ganador: Jugador | None, motivo: str = "") -> str:
-    """Reparte la apuesta (todo al ganador, o se devuelve si hay empate) y da el texto final."""
+def cerrar(db, com_id, partida: Partida, ganador: Jugador | None, motivo: str = "", con_imagen: bool = False):
+    """Reparte la apuesta (todo al ganador, o se devuelve si hay empate) y da el texto final
+    (con la imagen del tablero, si el juego la tiene y con_imagen es True)."""
     premio = partida.apuesta * len(partida.jugadores)
     if partida.apuesta:
         if ganador is None:
@@ -28,8 +42,11 @@ def cerrar(db, com_id, partida: Partida, ganador: Jugador | None, motivo: str = 
                 db.pagar_esmeraldas(com_id, j.user_id, j.nick, partida.apuesta)
         else:
             db.pagar_esmeraldas(com_id, ganador.user_id, ganador.nick, premio)
-    return textos.final(partida.nombre, partida.tablero(), textos.nombre(ganador.nick) if ganador else None,
-                        premio, motivo)
+    nombre = textos.nombre(ganador.nick) if ganador else None
+    completo = textos.final(partida.nombre, partida.tablero(), nombre, premio, motivo)
+    if not con_imagen or partida.imagen() is None:
+        return completo
+    return _con_imagen(partida, textos.final(partida.nombre, "", nombre, premio, motivo), completo, [], True)
 
 
 @comando("juegos")
@@ -88,8 +105,9 @@ def _acepto(ctx: Contexto):
             cobrados.append(j)
     partida = reto.juego([reto.retador, Jugador(ctx.autor_id, ctx.autor_nick or reto.retado.nick)], reto.apuesta)
     partida.com_id = ctx.com_id
+    partida.preparar(ctx.db, ctx.com_id)
     ctx.partidas.empezar(ctx.chat_id, partida)
-    return _turno(partida)
+    return _turno(partida, ctx.tarjetas)
 
 
 @comando("rechazo")
@@ -111,16 +129,18 @@ def _rendirse(ctx: Contexto) -> str:
         return textos.NO_JUEGAS
     ctx.partidas.terminar(ctx.chat_id)
     ganador = next(j for j in partida.jugadores if j.user_id != ctx.autor_id)
-    return cerrar(ctx.db, ctx.com_id, partida, ganador, textos.RENDICION.format(nombre=textos.nombre(ctx.autor_nick)))
+    return cerrar(ctx.db, ctx.com_id, partida, ganador, textos.RENDICION.format(nombre=textos.nombre(ctx.autor_nick)),
+                  ctx.tarjetas)
 
 
 @comando("tablero")
 def _tablero(ctx: Contexto):
     partida = ctx.partidas.partida(ctx.chat_id) if ctx.partidas else None
-    return _turno(partida) if partida else textos.SIN_PARTIDA
+    return _turno(partida, ctx.tarjetas) if partida else textos.SIN_PARTIDA
 
 
-def jugar_mensaje(db, partidas: GestorPartidas, com_id, chat_id: str, user_id: str, texto: str):
+def jugar_mensaje(db, partidas: GestorPartidas, com_id, chat_id: str, user_id: str, texto: str,
+                  con_imagen: bool = False):
     """Un mensaje normal del chat que puede ser un movimiento. None si no lo es."""
     partida = partidas.partida(chat_id)
     if partida is None:
@@ -132,8 +152,8 @@ def jugar_mensaje(db, partidas: GestorPartidas, com_id, chat_id: str, user_id: s
         return jugada.error
     if jugada.terminada:
         partidas.terminar(chat_id)
-        return cerrar(db, com_id, partida, jugada.ganador)
-    return _turno(partida)
+        return cerrar(db, com_id, partida, jugada.ganador, con_imagen=con_imagen)
+    return _turno(partida, con_imagen)
 
 
 def caducada(db, com_id, partida: Partida) -> str:

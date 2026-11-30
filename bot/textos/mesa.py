@@ -4,7 +4,8 @@ from bot.dibujo.estilo import VIÑETA, bloque, centrado, mencion, seccion
 from bot.textos.base import P
 
 #retos
-RETO_FORMATO = (f"Así: {P}reto 3raya @alguien (o conecta4). Con apuesta: {P}reto 3raya @alguien 50. "
+RETO_FORMATO = (f"Así: {P}reto ajedrez @alguien (o 3raya, conecta4, damas, duelo). Con apuesta: "
+                f"{P}reto ajedrez @alguien 50. "
                 f"Mira los juegos con {P}juegos")
 RETO_JUEGO_NO = f"No conozco ese juego. Mira cuáles hay con {P}juegos"
 RETO_A_TI_MISMO = "Jugar contra ti mismo siempre acaba en empate. Reta a otra persona."
@@ -28,10 +29,11 @@ def reto(retador: str, retado: str, juego: str, apuesta: int) -> str:
     )
 
 
-def turno(juego: str, tablero: str, jugador: str, como_mover: str, apuesta: int) -> str:
+def turno(juego: str, tablero: str, jugador: str, como_mover: str, apuesta: int, aviso: str = "") -> str:
     return bloque(
         f"[CB]✦ {juego} ✦" + (f" · bote: {apuesta * 2} esmeraldas" if apuesta else ""),
-        tablero,
+        *([tablero] if tablero else []),
+        *([f"[CB]{aviso}"] if aviso else []),
         centrado(f"Te toca, {mencion(jugador)}: {como_mover}"),
     )
 

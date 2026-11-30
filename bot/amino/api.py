@@ -75,7 +75,7 @@ async def historial(sub_client, com_id, chat_id: str, cantidad: int = 100) -> li
 
 
 async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: bytes,
-                        reply_id: str | None = None) -> None:
+                        reply_id: str | None = None, menciones: list[str] | None = None) -> None:
     """Una imagen JPEG y un texto en el mismo mensaje."""
     datos = {
         "type": 0,
@@ -87,6 +87,8 @@ async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: by
     }
     if reply_id:
         datos["replyMessageId"] = reply_id
+    if menciones:
+        datos["extensions"] = {"mentionedArray": [{"uid": uid} for uid in menciones]}
     await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread/{chat_id}/message", datos)
 
 
