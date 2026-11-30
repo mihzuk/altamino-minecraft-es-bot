@@ -95,7 +95,7 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | Comando | Qué hace |
 |---|---|
 | `!trivia` | Una pregunta de Minecraft (más de 100): el primero que acierte se lleva el punto. Por temas: `!trivia mobs`, `bloques`, `mundo`, `redstone`, `crafteo` o `historia` |
-| `!reto` | Juegos para dos: `!reto ajedrez @alguien` (también `damas`, `duelo`, `3raya` y `conecta4`), con apuesta opcional de esmeraldas (`!reto ajedrez @alguien 50`). Se acepta con `!acepto` y se mueve escribiendo en el chat (`e2e4` en el ajedrez, `atacar` en el duelo). El ajedrez y las damas se ven como imagen. `!rendirse` abandona y `!juegos` los lista |
+| `!reto` | Juegos para dos: `!reto ajedrez @alguien` (también `damas`, `domino`, `ocholoco`, `duelo`, `3raya` y `conecta4`; en el dominó y el ocho loco cada uno recibe sus fichas o cartas por mensaje privado), con apuesta opcional de esmeraldas (`!reto ajedrez @alguien 50`). Se acepta con `!acepto` y se mueve escribiendo en el chat (`e2e4` en el ajedrez, `atacar` en el duelo). El ajedrez y las damas se ven como imagen. `!rendirse` abandona y `!juegos` los lista |
 | `!ahorcado` | Palabras de Minecraft para todo el chat: cada letra suelta cuenta, `!resolver palabra` prueba la entera |
 | `!encadenada` | Palabra encadenada: cada palabra empieza por la última letra de la anterior |
 | `!queprefieres` | Un dilema de Minecraft para votar con `!votar 1` o `!votar 2` |

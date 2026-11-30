@@ -314,21 +314,46 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     async def contestar(sub_client, chat_id: str, respuesta, reply_id: str | None = None) -> None:
         """Manda una respuesta de un comando o de un juego: texto, texto con menciones, o una
-        imagen con su texto (si la imagen no se puede enviar, va el texto completo)."""
-        if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
+        imagen con su texto (si la imagen no se puede enviar, va el texto completo). Después,
+        los mensajes privados que lleve (por ejemplo, las fichas del dominó)."""
+        if not isinstance(respuesta, comandos.Respuesta):
+            await enviar(sub_client, chat_id, respuesta, replyId=reply_id)
+            return
+        enviada = False
+        if respuesta.imagen:
             try:
                 await enviar_imagen(sub_client, chat_id, respuesta.texto, respuesta.imagen, reply_id,
                                     respuesta.menciones or None)
-                return
+                enviada = True
             except Exception as error:
                 log.warning("No pude enviar la imagen, mando el texto: %s", error)
-            await enviar(sub_client, chat_id, respuesta.respaldo or respuesta.texto, replyId=reply_id,
-                         mentionUserIds=respuesta.menciones or None)
-        elif isinstance(respuesta, comandos.Respuesta):
-            await enviar(sub_client, chat_id, respuesta.texto, replyId=reply_id,
-                         mentionUserIds=respuesta.menciones or None)
-        else:
-            await enviar(sub_client, chat_id, respuesta, replyId=reply_id)
+        if not enviada:
+            #si la imagen falló, va el texto completo (respaldo)
+            texto = (respuesta.respaldo or respuesta.texto) if respuesta.imagen else respuesta.texto
+            await enviar(sub_client, chat_id, texto, replyId=reply_id, mentionUserIds=respuesta.menciones or None)
+        for user_id, texto in respuesta.privados.items():
+            try:
+                await enviar_privado(sub_client, user_id, texto)
+            except Exception as error:
+                log.warning("No pude mandar un mensaje privado a %s: %s", user_id, error)
+
+    async def enviar_privado(sub_client, user_id: str, texto: str) -> None:
+        """Un mensaje privado. El chat privado con cada persona se abre una vez y se recuerda; si ya
+        no sirve (porque esa persona lo dejó), se abre otro."""
+        com_id = str(sub_client.comId)
+        clave = f"privado:{com_id}:{user_id}"
+        if not ajustes.si("formato"):
+            texto = estilo.quitar_formato(texto)
+        chat_privado = db.ajuste(clave)
+        if chat_privado:
+            try:
+                await sub_client.send_message(chat_privado, texto)
+                return
+            except Exception:
+                db.guardar_ajuste(clave, None)
+        chat_privado = await api.abrir_chat_privado(sub_client, com_id, user_id, texto)
+        if chat_privado:
+            db.guardar_ajuste(clave, chat_privado)
 
     async def consultar_perfil(sub_client, user_id: str):
         """El perfil de AltAmino de un miembro, o None si no se pudo consultar."""

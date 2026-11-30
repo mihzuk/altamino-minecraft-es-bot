@@ -139,6 +139,8 @@ class Respuesta:
     imagen: bytes | None = None
     #el texto completo por si la imagen no se puede enviar
     respaldo: str | None = None
+    #mensajes privados que van con la respuesta: {user_id: texto} (por ejemplo, las fichas)
+    privados: dict[str, str] = field(default_factory=dict)
 
 
 def objetivo_perfil(menciones: list[str], autor_id: str) -> str:

@@ -4,7 +4,8 @@ from bot.dibujo.estilo import VIÑETA, bloque, centrado, mencion, seccion
 from bot.textos.base import P
 
 #retos
-RETO_FORMATO = (f"Así: {P}reto ajedrez @alguien (o 3raya, conecta4, damas, duelo). Con apuesta: "
+RETO_FORMATO = (f"Así: {P}reto ajedrez @alguien (o damas, domino, ocholoco, duelo, 3raya, conecta4). "
+                f"Con apuesta: "
                 f"{P}reto ajedrez @alguien 50. "
                 f"Mira los juegos con {P}juegos")
 RETO_JUEGO_NO = f"No conozco ese juego. Mira cuáles hay con {P}juegos"

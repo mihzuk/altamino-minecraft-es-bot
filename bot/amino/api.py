@@ -67,6 +67,14 @@ async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None
     return chats
 
 
+async def abrir_chat_privado(sub_client, com_id, user_id: str, texto: str) -> str | None:
+    """Abre un chat privado con alguien, con un primer mensaje. Devuelve el ID del chat."""
+    datos = await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread", {
+        "type": CHAT_PRIVADO, "inviteeUids": [user_id], "title": None, "content": None,
+        "initialMessageContent": texto, "timestamp": int(time.time() * 1000)})
+    return (datos.get("thread") or {}).get("threadId")
+
+
 async def historial(sub_client, com_id, chat_id: str, cantidad: int = 100) -> list[dict]:
     """Los últimos mensajes de un chat, del más nuevo al más antiguo."""
     datos = await _pedir(sub_client, "GET",

@@ -31,7 +31,7 @@ SECCIONES_AYUDA = {
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
         (f"{P}trivia", "una pregunta de Minecraft"),
-        (f"{P}juegos", "ajedrez, damas, duelo, conecta 4..."),
+        (f"{P}juegos", "ajedrez, damas, dominó, ocho loco..."),
         (f"{P}reto", "3raya @alguien: reta a alguien"),
         (f"{P}ahorcado", "palabras de Minecraft"),
         (f"{P}encadenada", "cada palabra empieza por la última letra"),

@@ -30,6 +30,8 @@ class Jugada:
     terminada: bool = False
     #None con terminada=True es un empate
     ganador: Jugador | None = None
+    #True si el turno no pasa al siguiente (por ejemplo, al robar ficha en el dominó)
+    repite: bool = False
 
 
 class Partida(ABC):
@@ -72,7 +74,7 @@ class Partida(ABC):
         jugada = self.aplicar(movimiento)
         if jugada.valida:
             self.ultima_jugada = self._reloj()
-            if not jugada.terminada:
+            if not jugada.terminada and not jugada.repite:
                 self.pasar_turno()
         return jugada
 
@@ -95,6 +97,11 @@ class Partida(ABC):
 
     def imagen(self) -> bytes | None:
         """El tablero como imagen, si el juego la tiene (si no, se usa el texto)."""
+        return None
+
+    def privado(self, jugador: Jugador) -> str | None:
+        """Lo que solo debe ver ese jugador (sus fichas o sus cartas), por mensaje privado. None si
+        el juego no tiene nada oculto."""
         return None
 
     def aviso(self) -> str:

@@ -59,10 +59,17 @@ class SubClientFalso:
         self.comentarios = []
         #los comentarios del muro de Bigotes, del más nuevo al más antiguo
         self.muro = []
+        #chats privados abiertos por el bot: {"para", "mensaje"}
+        self.privados = []
 
     async def make_async_request(self, metodo, ruta, datos_enviados=None):
         if metodo == "POST" and ruta.endswith("/comment"):
             self.comentarios.append({"ruta": ruta, **datos_enviados})
+        if metodo == "POST" and ruta.endswith("/s/chat/thread"):
+            #abrir un chat privado: el primer mensaje va dentro
+            uid = datos_enviados["inviteeUids"][0]
+            self.privados.append({"para": uid, "mensaje": datos_enviados["initialMessageContent"]})
+            return RespuestaJson({"thread": {"threadId": f"privado-{uid}"}})
         if metodo == "GET" and "/comment?" in ruta:
             return RespuestaJson({"commentList": self.muro})
         if "type=recent" in ruta:
@@ -511,6 +518,20 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("e2e4", autor="uid-usuario", nick="Steve"))
         self.assertEqual(sub.imagenes[-1]["extensions"]["mentionedArray"], [{"uid": "uid-alex"}])
         self.assertEqual(len(sub.imagenes), 2)
+
+    async def test_domino_con_fichas_por_privado(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!reto domino @Alex", menciones=["uid-alex"]))
+        await client.call(evento("!acepto", autor="uid-alex", nick="Alex"))
+        #cada uno recibe sus fichas en un chat privado nuevo
+        self.assertEqual(sorted(p["para"] for p in sub.privados), ["uid-alex", "uid-usuario"])
+        self.assertTrue(all(p["mensaje"].startswith("Tus fichas de dominó") for p in sub.privados))
+        #y las fichas no salen en el chat
+        self.assertNotIn("Tus fichas de dominó", sub.enviados[-1]["mensaje"])
+        #la siguiente vez se usa el mismo chat privado, sin abrir otro
+        await client.call(evento("!tablero", autor="uid-usuario"))
+        self.assertEqual(len(sub.privados), 2)
+        self.assertTrue(any(e["chatId"] == "privado-uid-usuario" for e in sub.enviados))
 
     async def test_boda_entre_dos_mensajes(self):
         client, sub = self.preparar()

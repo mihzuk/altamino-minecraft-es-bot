@@ -14,22 +14,36 @@ MAX_APUESTA = 10_000
 
 
 def _con_imagen(partida: Partida, texto_corto: str, texto_completo: str, menciones: list[str],
-                con_imagen: bool) -> Respuesta:
+                con_imagen: bool, privados: dict[str, str] | None = None) -> Respuesta:
     """Si el juego tiene imagen (y las tarjetas están activas), el tablero va como imagen con un
     texto corto; si no, todo en texto."""
     imagen = partida.imagen() if con_imagen else None
     if imagen is None:
-        return Respuesta(texto_completo, menciones=menciones)
-    return Respuesta(texto_corto, menciones=menciones, imagen=imagen, respaldo=texto_completo)
+        return Respuesta(texto_completo, menciones=menciones, privados=privados or {})
+    return Respuesta(texto_corto, menciones=menciones, imagen=imagen, respaldo=texto_completo,
+                     privados=privados or {})
 
 
-def _turno(partida: Partida, con_imagen: bool = True) -> Respuesta:
+def _privados(partida: Partida, jugadores: list[Jugador]) -> dict[str, str]:
+    """Lo que cada jugador debe ver en privado (sus fichas o cartas), si el juego lo tiene."""
+    privados = {}
+    for jugador in jugadores:
+        texto = partida.privado(jugador)
+        if texto:
+            privados[jugador.user_id] = texto
+    return privados
+
+
+def _turno(partida: Partida, con_imagen: bool = True, a_quien: list[Jugador] | None = None) -> Respuesta:
+    """El tablero y a quién le toca. En privado, a cada uno de a_quien (por defecto, a quien le toca)
+    le llegan sus fichas."""
     actual = partida.jugador_actual
     nombre = textos.nombre(actual.nick)
     completo = textos.turno(partida.nombre, partida.tablero(), nombre, partida.como_mover, partida.apuesta,
                             partida.aviso())
     corto = textos.turno(partida.nombre, "", nombre, partida.como_mover, partida.apuesta, partida.aviso())
-    return _con_imagen(partida, corto, completo, [actual.user_id], con_imagen)
+    return _con_imagen(partida, corto, completo, [actual.user_id], con_imagen,
+                       _privados(partida, a_quien if a_quien is not None else [actual]))
 
 
 def cerrar(db, com_id, partida: Partida, ganador: Jugador | None, motivo: str = "", con_imagen: bool = False):
@@ -107,7 +121,8 @@ def _acepto(ctx: Contexto):
     partida.com_id = ctx.com_id
     partida.preparar(ctx.db, ctx.com_id)
     ctx.partidas.empezar(ctx.chat_id, partida)
-    return _turno(partida, ctx.tarjetas)
+    #al empezar, cada uno recibe sus fichas o cartas (si el juego las tiene)
+    return _turno(partida, ctx.tarjetas, partida.jugadores)
 
 
 @comando("rechazo")
