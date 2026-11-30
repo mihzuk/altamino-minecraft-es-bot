@@ -47,15 +47,3 @@ def a_quien_saludar(db: BaseDeDatos, com_id, perfiles: list[dict], bot_id: str |
             continue
         saludar.append((uid, perfil.get("nickname")))
     return saludar[-MAX_POR_VUELTA:]
-
-
-async def miembros_recientes(sub_client, com_id, cantidad: int = CANTIDAD) -> list[dict]:
-    ruta = f"/x{com_id}/s/user-profile?type=recent&start=0&size={cantidad}"
-    respuesta = await sub_client.req.make_async_request("GET", ruta)
-    return (await respuesta.json()).get("userProfileList", [])
-
-
-async def comentar_en_muro(sub_client, com_id, user_id: str, texto: str) -> None:
-    """La librería no trae esta función: se pide directamente al servidor."""
-    datos = {"content": texto, "mediaList": [], "eventSource": "UserProfileView"}
-    await sub_client.req.make_async_request("POST", f"/x{com_id}/s/user-profile/{user_id}/comment", datos)

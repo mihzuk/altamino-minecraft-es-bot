@@ -71,7 +71,7 @@ copy .env.example .env
 python main.py
 ```
 
-Antes de arrancar, pon el correo y la contraseña de la cuenta del bot en `.env`. Las demás opciones están explicadas en [`.env.example`](.env.example).
+Antes de arrancar, pon el correo y la contraseña de la cuenta del bot en `.env` (lo demás está explicado en [`.env.example`](.env.example)). Los ajustes del día a día se cambian desde el chat con `!config`.
 
 Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a los chats donde debe responder.
 
@@ -146,10 +146,11 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
+| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, despedida, espera entre comandos, zona horaria y enlace a las normas |
 
-Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco.
+Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 
-Cuando alguien entra en la comunidad, Bigotes le deja un comentario de bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `BOT_BIENVENIDA_MURO=no` en `.env`. Con `BOT_DESPEDIDA=si`, Bigotes también se despide en el chat cuando alguien se va.
+Cuando alguien entra en la comunidad, Bigotes le deja un comentario de bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
 
 Para `!server` y los avisos de versiones, Bigotes pregunta a dos servicios públicos: [mcsrvstat.us](https://mcsrvstat.us) (solo se le manda la dirección del servidor) y la lista oficial de versiones de Minecraft. No se les manda nada de la comunidad ni de quien escribe.
 

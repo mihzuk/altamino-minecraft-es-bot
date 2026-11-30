@@ -1,0 +1,113 @@
+"""Ajustes del bot que el staff cambia desde el chat con !config, guardados en la base de datos.
+
+El .env queda para los secretos y el arranque (cuenta, comunidad, base de datos). Lo demás se
+cambia aquí sin tocar el servidor. Si un ajuste no se ha cambiado nunca con !config, vale lo que
+diga el .env (para no romper instalaciones antiguas) y, si tampoco, su valor por defecto.
+"""
+
+from dataclasses import dataclass
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from bot.config import Config
+
+#prefijo de las claves en la tabla de ajustes
+CLAVE = "config:"
+
+SI = ("si", "sí", "1", "true", "on")
+NO = ("no", "0", "false", "off")
+
+
+@dataclass(frozen=True)
+class Ajuste:
+    descripcion: str
+    #"si-no", "numero", "enlace" o "zona"
+    tipo: str
+    por_defecto: str
+    #el campo de Config (.env) que hacía esto antes, si lo había
+    campo_env: str | None = None
+
+
+AJUSTES: dict[str, Ajuste] = {
+    "formato": Ajuste("usar los códigos de formato de Amino ([C], [B]...)", "si-no", "si", "formato"),
+    "tarjetas": Ajuste("responder a !perfil, !top y !ship con una tarjeta como imagen", "si-no", "si",
+                       "tarjetas"),
+    "bienvenida-muro": Ajuste("dar la bienvenida en el muro a quien entra en la comunidad", "si-no", "si",
+                              "bienvenida_muro"),
+    "despedida": Ajuste("despedirse en el chat cuando alguien se va", "si-no", "no", "despedida"),
+    "espera": Ajuste("segundos que espera cada persona entre comandos (anti-spam)", "numero", "3",
+                     "espera_comandos"),
+    "zona-horaria": Ajuste("la hora de la comunidad (cumpleaños, !diario, misiones)", "zona",
+                           "America/Bogota", "zona_horaria"),
+    "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
+}
+
+
+def _texto_env(valor) -> str:
+    if isinstance(valor, bool):
+        return "si" if valor else "no"
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))
+    return str(valor)
+
+
+def validar(clave: str, valor: str) -> str | None:
+    """El valor ya limpio si es válido para ese ajuste, o None si no lo es."""
+    ajuste = AJUSTES[clave]
+    valor = valor.strip()
+    if ajuste.tipo == "si-no":
+        if valor.lower() in SI:
+            return "si"
+        if valor.lower() in NO:
+            return "no"
+        return None
+    if ajuste.tipo == "numero":
+        try:
+            numero = float(valor.replace(",", "."))
+        except ValueError:
+            return None
+        return _texto_env(numero) if 0 <= numero <= 600 else None
+    if ajuste.tipo == "enlace":
+        return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
+    if ajuste.tipo == "zona":
+        try:
+            ZoneInfo(valor)
+        except (ZoneInfoNotFoundError, ValueError):
+            return None
+        return valor
+    return None
+
+
+class Ajustes:
+    def __init__(self, db, config: Config | None = None):
+        self._db = db
+        self._config = config
+
+    def valor(self, clave: str) -> str:
+        guardado = self._db.ajuste(CLAVE + clave)
+        if guardado is not None:
+            return guardado
+        ajuste = AJUSTES[clave]
+        if self._config is not None and ajuste.campo_env:
+            return _texto_env(getattr(self._config, ajuste.campo_env))
+        return ajuste.por_defecto
+
+    def si(self, clave: str) -> bool:
+        return self.valor(clave) == "si"
+
+    def numero(self, clave: str) -> float:
+        return float(self.valor(clave))
+
+    def cambiado(self, clave: str) -> bool:
+        """True si se cambió con !config (si no, vale el .env o el valor por defecto)."""
+        return self._db.ajuste(CLAVE + clave) is not None
+
+    def poner(self, clave: str, valor: str) -> str | None:
+        """Guarda el ajuste. Devuelve el valor guardado, o None si no es válido."""
+        limpio = validar(clave, valor)
+        if limpio is not None:
+            self._db.guardar_ajuste(CLAVE + clave, limpio)
+        return limpio
+
+    def quitar(self, clave: str) -> None:
+        """Vuelve al valor del .env o al de por defecto."""
+        self._db.guardar_ajuste(CLAVE + clave, None)

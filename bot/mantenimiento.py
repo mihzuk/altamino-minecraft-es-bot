@@ -3,48 +3,24 @@ biografía y lo apaga; al volver a encender, avisa de que ha vuelto y deja la bi
 
 Lo necesario para volver (en qué chats avisó y la biografía original) se guarda en la base de
 datos antes de tocar nada, así funciona aunque el ordenador se apague a mitad.
-La librería no trae funciones para la biografía ni para la lista de chats, así que se piden
-directamente al servidor.
 """
 
 import asyncio
 import json
 import logging
-import time
 
-from bot import estilo, textos
+from bot import amino, estilo, textos
 
 log = logging.getLogger("bot")
 
 #clave de ajustes (una por comunidad) donde se guarda que Bigotes se fue a mantenimiento
 CLAVE = "mantenimiento:"
 #tipos de chat donde se avisa: 1 de grupo, 2 público (en los privados, no)
-TIPOS_CON_AVISO = (1, 2)
+TIPOS_CON_AVISO = (amino.CHAT_GRUPO, amino.CHAT_PUBLICO)
 #pausa entre un aviso y el siguiente, para no saturar AltAmino
 PAUSA_ENTRE_AVISOS = 1.0
 #segundos entre el último aviso y el apagado
 ESPERA_APAGADO = 3
-
-
-async def _json(sub_client, metodo: str, ruta: str, datos: dict | None = None) -> dict:
-    return await (await sub_client.req.make_async_request(metodo, ruta, datos)).json()
-
-
-async def chats_del_bot(sub_client, com_id) -> list[str]:
-    """Los chats de grupo y públicos donde está Bigotes en esa comunidad."""
-    datos = await _json(sub_client, "GET", f"/x{com_id}/s/chat/thread?type=joined-me&start=0&size=100")
-    return [c["threadId"] for c in datos.get("threadList", [])
-            if c.get("threadId") and c.get("type") in TIPOS_CON_AVISO]
-
-
-async def leer_biografia(sub_client, com_id, user_id: str) -> str:
-    datos = await _json(sub_client, "GET", f"/x{com_id}/s/user-profile/{user_id}")
-    return (datos.get("userProfile") or {}).get("content") or ""
-
-
-async def poner_biografia(sub_client, com_id, user_id: str, texto: str) -> None:
-    await _json(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}",
-                {"content": texto, "timestamp": int(time.time() * 1000)})
 
 
 async def avisar(enviar, chats: list[str], texto: str) -> None:
@@ -60,13 +36,13 @@ async def avisar(enviar, chats: list[str], texto: str) -> None:
 
 async def irse(db, sub_client, com_id, bot_id: str, motivo: str, enviar) -> list[str]:
     """Todo lo de !mantenimiento menos apagar. Devuelve los chats donde avisó."""
-    chats = await chats_del_bot(sub_client, com_id)
-    biografia = await leer_biografia(sub_client, com_id, bot_id)
+    chats = [c["threadId"] for c in await amino.chats_del_bot(sub_client, com_id, TIPOS_CON_AVISO)]
+    biografia = await amino.leer_biografia(sub_client, com_id, bot_id)
     #primero se apunta todo, por si algo falla después
     db.guardar_ajuste(CLAVE + str(com_id), json.dumps(
         {"chats": chats, "biografia": biografia, "motivo": motivo}, ensure_ascii=False))
     try:
-        await poner_biografia(sub_client, com_id, bot_id,
+        await amino.poner_biografia(sub_client, com_id, bot_id,
                               textos.BIOGRAFIA_MANTENIMIENTO.format(motivo=motivo) + biografia)
     except Exception as error:
         log.warning("No pude poner el aviso en la biografía: %s", error)
@@ -84,7 +60,7 @@ async def volver(client, db, formato: bool = True) -> None:
             guardado = {}
         sub_client = client.get_community_client(int(com_id))
         try:
-            await poner_biografia(sub_client, com_id, client.userId, guardado.get("biografia") or "")
+            await amino.poner_biografia(sub_client, com_id, client.userId, guardado.get("biografia") or "")
         except Exception as error:
             log.warning("No pude dejar la biografía como estaba: %s", error)
         texto = textos.VUELTA_MANTENIMIENTO

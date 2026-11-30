@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 def cargar_env(ruta: str = ".env") -> None:
@@ -19,6 +20,16 @@ def cargar_env(ruta: str = ".env") -> None:
             if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in "\"'":
                 valor = valor[1:-1]
             os.environ.setdefault(clave.strip(), valor)
+
+
+def _zona(nombre: str, por_defecto: str) -> str:
+    valor = os.environ.get(nombre, "").strip() or por_defecto
+    try:
+        ZoneInfo(valor)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise SystemExit(f"{nombre} no es una zona horaria válida: '{valor}'. "
+                         "Usa una como America/Bogota o Europe/Madrid") from None
+    return valor
 
 
 def _numero(nombre: str, por_defecto: float) -> float:
@@ -51,6 +62,8 @@ class Config:
     bienvenida_muro: bool = True
     #despedirse en el chat cuando alguien se va (apagado: en chats con mucho movimiento cansa)
     despedida: bool = False
+    #la hora de la comunidad, para cumpleaños, !diario y misiones (en un servidor suele ser UTC)
+    zona_horaria: str = "America/Bogota"
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -69,4 +82,5 @@ class Config:
             bienvenida_muro=os.environ.get("BOT_BIENVENIDA_MURO", "si").strip().lower()
             not in ("no", "0", "false"),
             despedida=os.environ.get("BOT_DESPEDIDA", "no").strip().lower() in ("si", "sí", "1", "true"),
+            zona_horaria=_zona("BOT_ZONA_HORARIA", "America/Bogota"),
         )

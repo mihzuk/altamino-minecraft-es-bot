@@ -6,6 +6,8 @@ import time
 import unicodedata
 from dataclasses import dataclass, field
 
+from bot import datos
+
 #segundos que hay para responder
 TIEMPO = 30
 
@@ -67,49 +69,8 @@ def _formas(opcion: str) -> set[str]:
 LETRAS = "abcd"
 
 #(pregunta, respuesta correcta, [respuestas incorrectas])
-PREGUNTAS = [
-    ("¿Qué necesitas, además de diamantes y obsidiana, para fabricar una mesa de encantamientos?",
-     "Un libro", ["Un lingote de oro", "Una esmeralda", "Lapislázuli"]),
-    ("¿Cuántos bloques de obsidiana hacen falta como mínimo para un portal al Nether?",
-     "10", ["8", "12", "14"]),
-    ("¿Qué mob deja caer pólvora al morir?",
-     "El creeper", ["El zombi", "El esqueleto", "La araña"]),
-    ("¿En qué dimensión vive el dragón del End?",
-     "En el End", ["En el Nether", "En el Mundo Normal", "En las Tierras Profundas"]),
-    ("¿Con qué se domestica a un lobo?",
-     "Con huesos", ["Con carne cruda", "Con trigo", "Con pescado"]),
-    ("¿Con qué se domestica a un gato?",
-     "Con pescado crudo", ["Con leche", "Con huesos", "Con semillas"]),
-    ("¿Cuántos ojos de ender hacen falta para activar un portal del End vacío?",
-     "12", ["8", "10", "16"]),
-    ("¿Qué pico necesitas como mínimo para picar diamantes?",
-     "De hierro", ["De piedra", "De oro", "De madera"]),
-    ("¿Qué bloque no se puede romper en modo supervivencia?",
-     "La piedra base (bedrock)", ["La obsidiana", "La netherita", "La piedra del End"]),
-    ("¿Qué mob huye de los gatos?",
-     "El creeper", ["El zombi", "El enderman", "La bruja"]),
-    ("¿Qué pasa si intentas dormir en una cama en el Nether?",
-     "Explota", ["Te curas", "Se hace de día", "No pasa nada"]),
-    ("¿Qué mineral usan los aldeanos como moneda?",
-     "Esmeraldas", ["Diamantes", "Oro", "Lapislázuli"]),
-    ("¿Cuántos objetos caben en una pila normal del inventario?",
-     "64", ["32", "100", "128"]),
-    ("¿Qué hace un enderman si lo miras a los ojos?",
-     "Te ataca", ["Huye", "Te regala un bloque", "Se teletransporta lejos"]),
-    ("¿Qué necesitas para construir un gólem de hierro?",
-     "4 bloques de hierro y una calabaza tallada", ["4 bloques de oro y una calabaza",
-     "2 bloques de hierro y una sandía", "4 lingotes de hierro y una antorcha"]),
-    ("¿Qué mob deja caer perlas de ender?",
-     "El enderman", ["El ghast", "El shulker", "El blaze"]),
-    ("¿Con qué ingrediente se prepara la poción de visión nocturna?",
-     "Zanahoria dorada", ["Manzana dorada", "Ojo de araña", "Azúcar"]),
-    ("¿En qué bioma viven las vacas champiñón?",
-     "En los campos de champiñones", ["En el desierto", "En la jungla", "En la taiga"]),
-    ("¿Qué mob suelta varas de blaze?",
-     "El blaze", ["El ghast", "El cubo de magma", "El esqueleto wither"]),
-    ("¿Qué se usa para criar ajolotes?",
-     "Un cubo con pez tropical", ["Trigo", "Semillas", "Zanahorias"]),
-]
+#las preguntas están en bot/datos/trivia.json: (pregunta, respuesta correcta, incorrectas)
+PREGUNTAS = [(p["pregunta"], p["correcta"], p["incorrectas"]) for p in datos.cargar("trivia")["preguntas"]]
 
 
 @dataclass

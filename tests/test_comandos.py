@@ -15,7 +15,7 @@ from datetime import UTC
 from types import SimpleNamespace
 from unittest import mock
 
-from bot import comandos, estilo, ranking, tarjetas, textos
+from bot import comandos, estilo, ranking, tarjetas, textos, tiempo
 from bot.antispam import Limitador
 from bot.borrados import DURACION, MAX_LARGO, RegistroBorrados
 from bot.config import cargar_env
@@ -171,7 +171,7 @@ class TestPerfil(unittest.TestCase):
         respuesta = top("!perfil", db=db)
         self.assertIn("Steve", respuesta)
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ — 2", respuesta)
-        self.assertIn(time.strftime("%d/%m/%Y", time.localtime(1_700_000_000)), respuesta)
+        self.assertIn(tiempo.fecha(1_700_000_000), respuesta)
 
     def test_perfil_de_otro_por_mencion(self):
         db = nueva_db()
@@ -418,7 +418,7 @@ class SubClientRanking:
         self._falla = falla
         self.historial = []
 
-    async def make_async_request(self, metodo, ruta):
+    async def make_async_request(self, metodo, ruta, datos=None):
         self.rutas.append(ruta)
         if self._falla:
             raise ConnectionError("502")
@@ -838,7 +838,7 @@ class TestTarjetas(unittest.TestCase):
         db = nueva_db()
         db.registrar_mensaje("123", "uid-steve", "Steve")
         nativo = SimpleNamespace(level=7, reputation=12.4, nickname="Steve", icon="https://x/f.png")
-        with mock.patch("bot.comandos.descargar_varias", sin_fotos):
+        with mock.patch("bot.fotos.descargar_varias", sin_fotos):
             respuesta = top("!perfil", db=db, perfil_nativo=nativo, tarjetas=True)
             #!perfil texto: la versión escrita aunque las tarjetas estén activadas
             texto = top("!perfil texto", db=db, perfil_nativo=nativo, tarjetas=True)
@@ -850,7 +850,7 @@ class TestTarjetas(unittest.TestCase):
     def test_top_responde_con_tarjeta(self):
         db = nueva_db()
         db.registrar_mensaje("123", "uid-steve", "Steve")
-        with mock.patch("bot.comandos.descargar_varias", sin_fotos):
+        with mock.patch("bot.fotos.descargar_varias", sin_fotos):
             respuesta = top("!top mensajes", db=db, tarjetas=True)
         self.assertIsInstance(respuesta, comandos.Respuesta)
         self.assertEqual(abrir(respuesta.imagen).width, 800)
@@ -1589,7 +1589,7 @@ class TestJuegosRapidos(unittest.TestCase):
         async def sin_fotos(enlaces):
             return [None] * len(enlaces)
 
-        with mock.patch("bot.comandos.descargar_varias", sin_fotos):
+        with mock.patch("bot.fotos.descargar_varias", sin_fotos):
             respuesta = self.j("!ship @a @b", ["uid-2", "uid-3"], tarjetas=True)
         self.assertIsInstance(respuesta, comandos.Respuesta)
         self.assertTrue(respuesta.imagen.startswith(b"\xff\xd8"))
@@ -1696,9 +1696,9 @@ class TestCumpleanos(unittest.TestCase):
         self.assertEqual(len(self.db.cumples_sin_felicitar(2027)), 1)
 
     def test_cumples_de_la_semana(self):
-        from datetime import date, timedelta
+        from datetime import timedelta
         self.assertEqual(self.r("!cumples"), textos.CUMPLES_VACIO)
-        hoy = date.today()
+        hoy = tiempo.hoy()
         manana = hoy + timedelta(days=1)
         lejos = hoy + timedelta(days=20)
         self.r(f"!cumple {manana.day}/{manana.month}", autor="uid-2", nick="Steve")
@@ -1711,6 +1711,145 @@ class TestCumpleanos(unittest.TestCase):
     def test_cada_comunidad_tiene_los_suyos(self):
         self.r("!cumple 15/03")
         self.assertIsNone(self.db.cumple("999", "uid-1"))
+
+
+class TestZonaHoraria(unittest.TestCase):
+    def tearDown(self):
+        tiempo.usar_zona("America/Bogota")
+
+    def test_las_fechas_van_con_la_hora_de_la_comunidad(self):
+        #el 1 de enero de 1970 a las 00:00 UTC en Bogotá aún era 31 de diciembre
+        tiempo.usar_zona("America/Bogota")
+        self.assertEqual(tiempo.fecha(0), "31/12/1969")
+        self.assertEqual(tiempo.fecha(0, "%H:%M"), "19:00")
+        tiempo.usar_zona("Europe/Madrid")
+        self.assertEqual(tiempo.fecha(0), "01/01/1970")
+        self.assertEqual(tiempo.ahora().tzinfo.key, "Europe/Madrid")
+
+    def test_zona_por_defecto_y_zona_mala(self):
+        from bot.config import Config
+        with mock.patch.dict(os.environ, {"BOT_ZONA_HORARIA": ""}), mock.patch("bot.config.cargar_env"):
+            self.assertEqual(Config.desde_entorno().zona_horaria, "America/Bogota")
+        with mock.patch.dict(os.environ, {"BOT_ZONA_HORARIA": "Marte/Base"}),              mock.patch("bot.config.cargar_env"), self.assertRaises(SystemExit):
+            Config.desde_entorno()
+
+
+class TestDatos(unittest.TestCase):
+    """Los archivos de bot/datos/ tienen que estar bien escritos: si alguien añade una pregunta o
+    una frase con un fallo, esta prueba lo dice antes de que llegue al chat."""
+
+    def test_trivia(self):
+        from bot import datos
+        preguntas = datos.cargar("trivia")["preguntas"]
+        vistas = set()
+        for p in preguntas:
+            self.assertEqual(set(p), {"categoria", "pregunta", "correcta", "incorrectas"}, p)
+            self.assertEqual(len(p["incorrectas"]), 3, p["pregunta"])
+            self.assertNotIn(p["correcta"], p["incorrectas"], p["pregunta"])
+            self.assertNotIn(p["pregunta"], vistas, "pregunta repetida")
+            vistas.add(p["pregunta"])
+
+    def test_roleplay(self):
+        from bot import datos
+        rp = datos.cargar("roleplay")
+        for nombre, accion in rp["con_mencion"].items():
+            for frase in accion["frases"]:
+                self.assertIn("{de}", frase, nombre)
+                self.assertIn("{para}", frase, nombre)
+        for nombre, accion in rp["sin_mencion"].items():
+            for frase in accion["frases"]:
+                self.assertIn("{de}", frase, nombre)
+                self.assertNotIn("{para}", frase, nombre)
+        self.assertTrue(all("{de}" in f for f in rp["a_bigotes"]))
+
+    def test_juegos_y_consejos(self):
+        from bot import datos
+        j = datos.cargar("juegos")
+        self.assertTrue(j["respuestas_8ball"])
+        self.assertTrue(all(p["peso"] > 0 for p in j["premios_ruleta"]))
+        #las frases del ship van de mayor a menor y la última empieza en 0
+        desdes = [f["desde"] for f in j["frases_ship"]]
+        self.assertEqual(desdes, sorted(desdes, reverse=True))
+        self.assertEqual(desdes[-1], 0)
+        self.assertTrue(all("{mascota}" in f and "{nombre}" in f for f in j["acciones_mascota"]))
+        self.assertTrue(datos.cargar("consejos")["consejos"])
+
+
+class TestAjustes(unittest.TestCase):
+    def setUp(self):
+        from bot.ajustes import Ajustes
+        from bot.config import Config
+        self.db = nueva_db()
+        #un .env antiguo con las tarjetas apagadas
+        self.config = Config(email="", password="", device_id=None, comunidad_id="", tarjetas=False)
+        self.ajustes = Ajustes(self.db, self.config)
+
+    def tearDown(self):
+        tiempo.usar_zona("America/Bogota")
+
+    def c(self, texto, staff=True):
+        return responder(texto, db=self.db, es_staff=staff, ajustes=self.ajustes)
+
+    def test_por_defecto_vale_el_env_y_si_no_el_de_siempre(self):
+        self.assertFalse(self.ajustes.si("tarjetas"))
+        self.assertTrue(self.ajustes.si("formato"))
+        self.assertEqual(self.ajustes.numero("espera"), 3)
+        self.assertEqual(self.ajustes.valor("normas"), "")
+        from bot.ajustes import Ajustes
+        self.assertEqual(Ajustes(self.db).valor("tarjetas"), "si")
+
+    def test_cambiar_y_quitar(self):
+        self.assertEqual(self.c("!config tarjetas sí"), textos.CONFIG_OK.format(clave="tarjetas", valor="si"))
+        self.assertTrue(self.ajustes.si("tarjetas"))
+        #quitar vuelve a lo del .env
+        self.c("!config tarjetas quitar")
+        self.assertFalse(self.ajustes.si("tarjetas"))
+        self.assertEqual(self.c("!config espera 5"), textos.CONFIG_OK.format(clave="espera", valor="5"))
+        self.c("!config normas https://altamino.top/blog/normas")
+        self.assertEqual(self.ajustes.valor("normas"), "https://altamino.top/blog/normas")
+
+    def test_valores_malos(self):
+        for texto in ["!config tarjetas quizas", "!config espera mucho", "!config espera 9999",
+                      "!config normas no-es-enlace", "!config zona-horaria Marte/Base"]:
+            self.assertTrue(self.c(texto).startswith("Ese valor no sirve"), texto)
+        self.assertEqual(self.c("!config nada si"), textos.CONFIG_NO_EXISTE.format(clave="nada"))
+
+    def test_la_zona_se_aplica_al_momento(self):
+        self.c("!config zona-horaria Europe/Madrid")
+        self.assertEqual(tiempo.ahora().tzinfo.key, "Europe/Madrid")
+
+    def test_lista_y_solo_staff(self):
+        lista = self.c("!config")
+        for clave in ("formato", "tarjetas", "espera", "zona-horaria", "normas"):
+            self.assertIn(clave, lista)
+        self.assertEqual(self.c("!config tarjetas si", staff=False), textos.SOLO_STAFF)
+
+
+class TestCopias(unittest.TestCase):
+    def test_una_copia_al_dia_y_solo_las_ultimas(self):
+        import sqlite3
+
+        from bot import copias
+        with tempfile.TemporaryDirectory() as carpeta:
+            db = nueva_db()
+            db.registrar_mensaje("123", "uid-1", "Alex")
+            ruta = copias.copia_de_hoy(db, carpeta, "2026-11-01", guardar=3)
+            self.assertTrue(ruta.endswith("bot-2026-11-01.db"))
+            #la copia es una base de datos completa
+            con = sqlite3.connect(ruta)
+            self.assertEqual(con.execute("SELECT nickname FROM usuarios").fetchone()[0], "Alex")
+            con.close()
+            #el mismo día no se repite
+            self.assertIsNone(copias.copia_de_hoy(db, carpeta, "2026-11-01", guardar=3))
+            for dia in ("2026-11-02", "2026-11-03", "2026-11-04"):
+                copias.copia_de_hoy(db, carpeta, dia, guardar=3)
+            self.assertEqual(sorted(os.listdir(carpeta)),
+                             ["bot-2026-11-02.db", "bot-2026-11-03.db", "bot-2026-11-04.db"])
+
+    def test_la_carpeta_va_junto_a_la_base_de_datos(self):
+        from bot import copias
+        self.assertEqual(copias.carpeta_de_copias(os.path.join("datos", "bot.db")),
+                         os.path.join(os.path.abspath("datos"), "copias"))
 
 
 class TestAntispam(unittest.TestCase):

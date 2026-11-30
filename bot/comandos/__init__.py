@@ -1,0 +1,27 @@
+"""Los comandos de Bigotes, repartidos por áreas. Importar este paquete los registra todos.
+
+Cada módulo registra sus comandos con @comando al importarse:
+- base: el registro, el contexto de cada mensaje y utilidades comunes
+- ayuda, comunidad, juegos, roleplay, actividades (encuestas, sorteos y recordatorios),
+  economia y staff
+"""
+
+from bot.comandos import actividades, ayuda, comunidad, economia, juegos, roleplay, staff  # noqa: F401
+from bot.comandos.actividades import aviso_recordatorio, resultado_sorteo
+from bot.comandos.base import (
+    COMANDOS,
+    Comando,
+    Contexto,
+    Respuesta,
+    comando,
+    objetivo_perfil,
+    responder,
+    separar,
+)
+from bot.comandos.comunidad import felicitacion, fondo_de_perfil
+from bot.comandos.staff import CLAVE_NOVEDADES
+
+__all__ = [
+    "CLAVE_NOVEDADES", "COMANDOS", "Comando", "Contexto", "Respuesta", "aviso_recordatorio", "comando",
+    "felicitacion", "fondo_de_perfil", "objetivo_perfil", "resultado_sorteo", "responder", "separar",
+]

@@ -15,8 +15,10 @@ pip install -r requirements-dev.txt
 
 1. Crea una rama desde `main`: `git switch -c mi-cambio`.
 2. Haz el cambio. Para añadir un comando, pon su texto en `bot/textos.py`,
-   una función con `@comando("nombre")` en `bot/comandos.py` y una línea en la ayuda.
-   Si es solo para el staff, usa `@comando("nombre", solo_staff=True)` y ponlo en `AYUDA_STAFF`.
+   una función con `@comando("nombre")` en el módulo de su área dentro de `bot/comandos/`
+   (comunidad, juegos, roleplay, actividades, economia o staff) y una línea en la ayuda.
+   Si es solo para el staff, usa `@comando("nombre", solo_staff=True)` y ponlo en `SECCION_STAFF`.
+   Las peticiones directas al servidor de AltAmino van en `bot/amino.py`, nunca sueltas.
 3. Comprueba que todo pasa:
    ```bash
    python -m unittest
@@ -33,8 +35,12 @@ main.py            Arranque del bot
 bot/
 ├── config.py      Lectura de la configuración (.env)
 ├── textos.py      Textos que envía el bot y el prefijo de los comandos
-├── comandos.py    Lógica de los comandos
-├── comandos_economia.py  Comandos de la economía (esmeraldas, tienda, mercado, misiones)
+├── comandos/      Los comandos, un módulo por área (base, ayuda, comunidad, juegos,
+│                  roleplay, actividades, economia, staff)
+├── amino.py       Peticiones directas al servidor de AltAmino (lo que la librería no trae)
+├── copias.py      Copias de seguridad diarias de la base de datos
+├── ajustes.py     Ajustes que el staff cambia con !config (guardados en la base de datos)
+├── datos/         Trivia, consejos y frases en JSON: para ampliarlos no hace falta tocar código
 ├── eventos.py     Qué hace el bot con cada evento del chat
 ├── antispam.py    Límite de tiempo entre comandos
 ├── estilo.py      Piezas de estilo de los mensajes ([C], [B], marcos, viñetas)

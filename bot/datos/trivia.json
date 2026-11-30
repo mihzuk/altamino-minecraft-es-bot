@@ -1,0 +1,204 @@
+{
+  "preguntas": [
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué necesitas, además de diamantes y obsidiana, para fabricar una mesa de encantamientos?",
+      "correcta": "Un libro",
+      "incorrectas": [
+        "Un lingote de oro",
+        "Una esmeralda",
+        "Lapislázuli"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Cuántos bloques de obsidiana hacen falta como mínimo para un portal al Nether?",
+      "correcta": "10",
+      "incorrectas": [
+        "8",
+        "12",
+        "14"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué mob deja caer pólvora al morir?",
+      "correcta": "El creeper",
+      "incorrectas": [
+        "El zombi",
+        "El esqueleto",
+        "La araña"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿En qué dimensión vive el dragón del End?",
+      "correcta": "En el End",
+      "incorrectas": [
+        "En el Nether",
+        "En el Mundo Normal",
+        "En las Tierras Profundas"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Con qué se domestica a un lobo?",
+      "correcta": "Con huesos",
+      "incorrectas": [
+        "Con carne cruda",
+        "Con trigo",
+        "Con pescado"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Con qué se domestica a un gato?",
+      "correcta": "Con pescado crudo",
+      "incorrectas": [
+        "Con leche",
+        "Con huesos",
+        "Con semillas"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Cuántos ojos de ender hacen falta para activar un portal del End vacío?",
+      "correcta": "12",
+      "incorrectas": [
+        "8",
+        "10",
+        "16"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué pico necesitas como mínimo para picar diamantes?",
+      "correcta": "De hierro",
+      "incorrectas": [
+        "De piedra",
+        "De oro",
+        "De madera"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué bloque no se puede romper en modo supervivencia?",
+      "correcta": "La piedra base (bedrock)",
+      "incorrectas": [
+        "La obsidiana",
+        "La netherita",
+        "La piedra del End"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué mob huye de los gatos?",
+      "correcta": "El creeper",
+      "incorrectas": [
+        "El zombi",
+        "El enderman",
+        "La bruja"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué pasa si intentas dormir en una cama en el Nether?",
+      "correcta": "Explota",
+      "incorrectas": [
+        "Te curas",
+        "Se hace de día",
+        "No pasa nada"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué mineral usan los aldeanos como moneda?",
+      "correcta": "Esmeraldas",
+      "incorrectas": [
+        "Diamantes",
+        "Oro",
+        "Lapislázuli"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Cuántos objetos caben en una pila normal del inventario?",
+      "correcta": "64",
+      "incorrectas": [
+        "32",
+        "100",
+        "128"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué hace un enderman si lo miras a los ojos?",
+      "correcta": "Te ataca",
+      "incorrectas": [
+        "Huye",
+        "Te regala un bloque",
+        "Se teletransporta lejos"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué necesitas para construir un gólem de hierro?",
+      "correcta": "4 bloques de hierro y una calabaza tallada",
+      "incorrectas": [
+        "4 bloques de oro y una calabaza",
+        "2 bloques de hierro y una sandía",
+        "4 lingotes de hierro y una antorcha"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué mob deja caer perlas de ender?",
+      "correcta": "El enderman",
+      "incorrectas": [
+        "El ghast",
+        "El shulker",
+        "El blaze"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Con qué ingrediente se prepara la poción de visión nocturna?",
+      "correcta": "Zanahoria dorada",
+      "incorrectas": [
+        "Manzana dorada",
+        "Ojo de araña",
+        "Azúcar"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿En qué bioma viven las vacas champiñón?",
+      "correcta": "En los campos de champiñones",
+      "incorrectas": [
+        "En el desierto",
+        "En la jungla",
+        "En la taiga"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué mob suelta varas de blaze?",
+      "correcta": "El blaze",
+      "incorrectas": [
+        "El ghast",
+        "El cubo de magma",
+        "El esqueleto wither"
+      ]
+    },
+    {
+      "categoria": "general",
+      "pregunta": "¿Qué se usa para criar ajolotes?",
+      "correcta": "Un cubo con pez tropical",
+      "incorrectas": [
+        "Trigo",
+        "Semillas",
+        "Zanahorias"
+      ]
+    }
+  ]
+}

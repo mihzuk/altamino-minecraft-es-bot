@@ -3,6 +3,7 @@
 Los mensajes largos usan las piezas de bot/estilo.py para que todos se vean igual.
 """
 
+from bot import datos
 from bot.estilo import (
     CIERRE_MENU,
     LINEA_VACIA,
@@ -108,6 +109,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}salir", "me voy de este chat"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
+    (f"{P}config", "mis ajustes"),
 ])
 
 #más detalles de cada comando, para !ayuda <comando>
@@ -133,6 +135,8 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "config": f"{P}config enseña los ajustes. {P}config tarjetas no cambia uno y {P}config tarjetas "
+              "quitar lo deja como estaba.",
     "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
                      "en mi biografía y me apago. Al encenderme otra vez, aviso de que he vuelto.",
     "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",
@@ -291,14 +295,8 @@ REGLAS = bloque(
 #el consejo elegido se pone debajo de este título
 TITULO_CONSEJO = seccion("Consejo de Bigotes")
 
-CONSEJOS = [
-    "Nunca caves hacia abajo en línea recta, podrías caer en lava. Los gatos caemos de pie, tú no.",
-    "Lleva siempre un cubo de agua: te salva de caídas y de la lava.",
-    "Duerme en una cama para saltarte la noche y fijar tu punto de reaparición. Yo duermo en la tuya.",
-    "¿Buscas diamantes? Baja cerca de la capa Y=-59, ahí es donde más salen.",
-    "Pon antorchas en las cuevas para que no aparezcan monstruos.",
-    "Ten un gato en casa: los creepers huyen de nosotros. De nada.",
-]
+#los consejos están en bot/datos/consejos.json
+CONSEJOS = datos.cargar("consejos")["consejos"]
 
 DADO = "Empujo el dado con la patita y... ¡te salió un {numero}!"
 
@@ -931,4 +929,28 @@ def mantenimiento(motivo: str) -> str:
         "[CB]✦ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦",
         centrado(f"Me voy a echar una siesta de mantenimiento: {motivo}"),
         centrado("Volveré pronto. Mientras tanto, no respondo a los comandos"),
+    )
+
+
+#!config
+CONFIG_ERROR = "Ahora mismo no puedo cambiar los ajustes."
+CONFIG_NO_EXISTE = f"No conozco el ajuste «{{clave}}». Mira la lista con {P}config"
+CONFIG_UNO = "{clave}: {valor}\n{descripcion}"
+CONFIG_OK = "Hecho: {clave} ahora vale {valor}."
+CONFIG_VALOR_MALO = "Ese valor no sirve para {clave}: tiene que ser {tipo}."
+CONFIG_TIPOS = {
+    "si-no": "si o no",
+    "numero": "un número de 0 a 600",
+    "enlace": "un enlace que empiece por https://",
+    "zona": "una zona horaria como America/Bogota o Europe/Madrid",
+}
+
+
+def config_lista(filas: list[tuple[str, str, str]]) -> str:
+    """(clave, valor, descripción) de cada ajuste."""
+    return bloque(
+        seccion("Ajustes de Bigotes"),
+        *(f"{VIÑETA} {clave}: {valor}\n[I]   {descripcion}" for clave, valor, descripcion in filas),
+        "",
+        f"Cambia uno con {P}config y su nombre: {P}config despedida si",
     )

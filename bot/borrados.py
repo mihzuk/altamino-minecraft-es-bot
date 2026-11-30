@@ -96,10 +96,3 @@ class RegistroBorrados:
             if tipo in TIPOS_BORRADO and self.marcar_borrado(chat_id, m.get("messageId"), TIPOS_BORRADO[tipo]):
                 nuevos += 1
         return nuevos
-
-
-async def historial(sub_client, com_id, chat_id: str, cantidad: int = MENSAJES_HISTORIAL) -> list[dict]:
-    """Los últimos mensajes del chat. La librería no trae esta función, así que llamo yo al servidor."""
-    ruta = f"/x{com_id}/s/chat/thread/{chat_id}/message?v=2&pagingType=t&size={cantidad}"
-    respuesta = await sub_client.req.make_async_request("GET", ruta)
-    return (await respuesta.json()).get("messageList", [])

@@ -3,51 +3,17 @@
 import hashlib
 import random
 
+from bot import datos
+
 #!8ball: lo que contesta la bola mágica de Bigotes
-RESPUESTAS_8BALL = [
-    #sí
-    "Sí, tan seguro como que los creepers explotan",
-    "Mis bigotes dicen que sí",
-    "Sin duda. Lo he visto en un libro encantado",
-    "Sí, pero lleva antorchas por si acaso",
-    "Todo apunta a que sí, como una brújula al spawn",
-    #quizá
-    "Pregúntamelo otra vez después de la siesta",
-    "La niebla del Nether no me deja verlo bien",
-    "Puede ser. Depende de lo que diga el aldeano",
-    "Ni sí ni no: miau",
-    #no
-    "No. Ni con una manzana dorada",
-    "Mis bigotes dicen que no",
-    "Lo dudo más que encontrar diamantes en la superficie",
-    "No, y no me hagas repetirlo, que estoy vigilando",
-]
+_DATOS = datos.cargar("juegos")
+RESPUESTAS_8BALL = _DATOS["respuestas_8ball"]
 
 #!ruleta: (premio, peso). Cuanto más peso, más fácil que salga
-PREMIOS_RULETA = [
-    ("¡un diamante!", 6),
-    ("una esmeralda. El aldeano estará contento", 10),
-    ("una manzana dorada", 6),
-    ("¡un libro encantado con Reparación!", 3),
-    ("un pescado crudo. Bigotes lo quiere", 12),
-    ("un trozo de pastel", 10),
-    ("una pala de madera rota", 12),
-    ("un bloque de tierra. Muy útil, de verdad", 14),
-    ("¡un creeper! ...ssssss ¡BUM!", 8),
-    ("un huevo. Puede que salga un pollito", 10),
-    ("¡un huevo de dragón! Increíble", 1),
-    ("una flecha que apuntaba a otro", 8),
-]
+PREMIOS_RULETA = [(p["premio"], p["peso"]) for p in _DATOS["premios_ruleta"]]
 
 #!ship: frase según el porcentaje (desde cuánto)
-FRASES_SHIP = [
-    (90, "¡Pareja legendaria! Ya podéis ir construyendo la casa"),
-    (70, "Hay mucha química, como en un soporte para pociones"),
-    (50, "Se llevan bien. Con un par de pasteles más, quién sabe"),
-    (30, "Algo hay, pero hace falta minar más hondo"),
-    (10, "Como un creeper y un gato: mejor de lejos"),
-    (0, "Ni con todas las pociones del mundo"),
-]
+FRASES_SHIP = [(f["desde"], f["frase"]) for f in _DATOS["frases_ship"]]
 
 
 def bola_magica() -> str:

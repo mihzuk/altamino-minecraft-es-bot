@@ -1,0 +1,117 @@
+"""Roleplay (abrazos, regalos...), bloqueos y matrimonio."""
+
+import random
+
+from bot import (
+    roleplay,
+    textos,
+)
+from bot.comandos.base import (
+    Contexto,
+    Respuesta,
+    comando,
+    nick_de,
+)
+
+
+#roleplay
+def _registrar_roleplay(nombre: str) -> None:
+    """Cada acción de bot/roleplay.py es un comando: !abrazar, !bailar..."""
+    con_mencion = nombre in roleplay.CON_MENCION
+
+    async def accion(ctx: Contexto):
+        de = textos.nombre(ctx.autor_nick)
+        if not con_mencion:
+            frase = random.choice(roleplay.SIN_MENCION[nombre][1])
+            return textos.roleplay(frase.format(de=de))
+        if not ctx.menciones:
+            return textos.ROLEPLAY_FORMATO.format(comando=nombre)
+        para = ctx.menciones[0]
+        if para == ctx.autor_id:
+            return textos.ROLEPLAY_A_TI_MISMO
+        if ctx.bot_id and para == ctx.bot_id:
+            return textos.roleplay(random.choice(roleplay.A_BIGOTES).format(de=de))
+        if ctx.db.roleplay_bloqueado(ctx.com_id, para, ctx.autor_id):
+            return textos.ROLEPLAY_BLOQUEADO
+        frase = random.choice(roleplay.CON_MENCION[nombre][1])
+        nombre_para = textos.nombre(await nick_de(ctx, para))
+        texto = textos.roleplay(frase.format(de=de, para=textos.mencion(nombre_para)))
+        return Respuesta(texto, menciones=[para])
+
+    comando(nombre)(accion)
+
+
+for _nombre in roleplay.comandos():
+    _registrar_roleplay(_nombre)
+
+
+@comando("bloquear")
+async def _bloquear(ctx: Contexto) -> str:
+    if not ctx.menciones or ctx.menciones[0] in (ctx.autor_id, ctx.bot_id):
+        return textos.BLOQUEAR_FORMATO
+    nick = textos.nombre(await nick_de(ctx, ctx.menciones[0]))
+    ctx.db.bloquear_roleplay(ctx.com_id, ctx.autor_id, ctx.menciones[0])
+    return textos.BLOQUEAR_OK.format(nombre=nick)
+
+
+@comando("desbloquear")
+async def _desbloquear(ctx: Contexto) -> str:
+    if not ctx.menciones:
+        return textos.DESBLOQUEAR_FORMATO
+    nick = textos.nombre(await nick_de(ctx, ctx.menciones[0]))
+    if ctx.db.desbloquear_roleplay(ctx.com_id, ctx.autor_id, ctx.menciones[0]):
+        return textos.DESBLOQUEAR_OK.format(nombre=nick)
+    return textos.DESBLOQUEAR_NO.format(nombre=nick)
+
+
+#matrimonio
+@comando("casarse")
+async def _casarse(ctx: Contexto):
+    if not ctx.menciones:
+        return textos.CASARSE_FORMATO
+    para = ctx.menciones[0]
+    if para == ctx.autor_id:
+        return textos.CASARSE_MISMO
+    if ctx.bot_id and para == ctx.bot_id:
+        return textos.CASARSE_BIGOTES
+    if ctx.db.pareja(ctx.com_id, ctx.autor_id) is not None:
+        return textos.CASARSE_YA_CASADO
+    para_nick = await nick_de(ctx, para)
+    if ctx.db.pareja(ctx.com_id, para) is not None:
+        return textos.CASARSE_OTRO_CASADO.format(nombre=textos.nombre(para_nick))
+    if ctx.propuestas is None:
+        return None
+    ctx.propuestas.proponer(ctx.com_id, ctx.autor_id, ctx.autor_nick, para, para_nick)
+    return Respuesta(textos.propuesta(textos.nombre(ctx.autor_nick), textos.nombre(para_nick)),
+                     menciones=[para])
+
+
+@comando("aceptar")
+def _aceptar(ctx: Contexto):
+    propuesta = ctx.propuestas.quitar(ctx.com_id, ctx.autor_id) if ctx.propuestas else None
+    if propuesta is None:
+        return textos.SIN_PROPUESTA
+    de, para = textos.nombre(propuesta.de_nick), textos.nombre(ctx.autor_nick or propuesta.para_nick)
+    #puede que mientras tanto uno de los dos se haya casado con otra persona
+    if not ctx.db.casar(ctx.com_id, propuesta.de_id, propuesta.de_nick, ctx.autor_id,
+                        ctx.autor_nick or propuesta.para_nick):
+        return textos.CASARSE_LLEGO_TARDE
+    return Respuesta(textos.boda(de, para), menciones=[propuesta.de_id])
+
+
+@comando("rechazar")
+def _rechazar(ctx: Contexto):
+    propuesta = ctx.propuestas.quitar(ctx.com_id, ctx.autor_id) if ctx.propuestas else None
+    if propuesta is None:
+        return textos.SIN_PROPUESTA
+    return Respuesta(textos.RECHAZO.format(de=textos.mencion(textos.nombre(propuesta.de_nick)),
+                                           para=textos.nombre(ctx.autor_nick)),
+                     menciones=[propuesta.de_id])
+
+
+@comando("divorcio")
+def _divorcio(ctx: Contexto) -> str:
+    pareja = ctx.db.divorciar(ctx.com_id, ctx.autor_id)
+    if pareja is None:
+        return textos.DIVORCIO_NO
+    return textos.DIVORCIO_OK.format(pareja=textos.nombre(pareja.pareja_nick))

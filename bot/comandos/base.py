@@ -1,0 +1,169 @@
+"""El registro de comandos, el contexto de cada mensaje y utilidades comunes."""
+
+from dataclasses import dataclass, field
+
+from bot import textos, tiempo
+from bot.ajustes import Ajustes
+from bot.borrados import RegistroBorrados
+from bot.db import BaseDeDatos
+from bot.encuestas import GestorEncuestas
+from bot.matrimonio import GestorPropuestas
+from bot.tiempo import escribir_duracion
+from bot.trivia import GestorTrivia
+
+
+@dataclass
+class Contexto:
+    """Todo lo que un comando necesita saber del mensaje que lo pidió."""
+
+    args: list[str]
+    autor_id: str
+    autor_nick: str | None
+    com_id: str
+    db: BaseDeDatos
+    es_staff: bool = False
+    menciones: list[str] = field(default_factory=list)
+    #el ID del propio bot, para saber cuándo le mencionan a él
+    bot_id: str | None = None
+    #datos del bot para !estado
+    encendido_desde: float = 0.0
+    comandos_respondidos: int = 0
+    #perfil de AltAmino (nivel, reputación) de la persona que se consulta, si el comando lo pide
+    perfil_nativo: object | None = None
+    #el chat donde se escribió el comando
+    chat_id: str = ""
+    #mensajes borrados recientes (solo en memoria) y partidas de trivia
+    borrados: RegistroBorrados | None = None
+    trivia: GestorTrivia | None = None
+    encuestas: GestorEncuestas | None = None
+    #para los comandos que necesitan preguntar algo a AltAmino (como !top)
+    sub_client: object | None = None
+    #si es True, !perfil y !top responden con una tarjeta como imagen
+    tarjetas: bool = False
+    #enlace de la foto de perfil de Bigotes en AltAmino, para firmar las tarjetas
+    foto_bot: str | None = None
+    #propuestas de matrimonio pendientes (solo en memoria)
+    propuestas: GestorPropuestas | None = None
+    #el cliente general de AltAmino (para leer enlaces) y una función para escribir en otro chat
+    cliente: object | None = None
+    enviar_a: object | None = None
+    #para apagar el bot (lo usa !mantenimiento)
+    apagar: object | None = None
+    #los ajustes que el staff cambia con !config
+    ajustes: Ajustes | None = None
+
+
+@dataclass(frozen=True)
+class Comando:
+    accion: object
+    solo_staff: bool = False
+    #si es True, antes de responder se consulta en AltAmino el perfil de quien se mira
+    perfil_nativo: bool = False
+    #si es True, se comprueba bien si quien escribe es staff aunque el comando no sea solo
+    #para el staff (por ejemplo !cerrar: lo puede usar quien creó la encuesta o el staff)
+    mira_staff: bool = False
+
+
+COMANDOS: dict[str, Comando] = {}
+
+
+def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
+            mira_staff: bool = False):
+    """Registra una función como comando: @comando("dado")."""
+
+    def registrar(funcion):
+        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff)
+        return funcion
+
+    return registrar
+
+
+def separar(texto: str | None) -> tuple[str, list[str]] | None:
+    """Separa "!perfil @Alex" en ("perfil", ["@Alex"]). None si no es un comando."""
+    if not texto or not texto.startswith(textos.PREFIJO):
+        return None
+    partes = texto[len(textos.PREFIJO):].split()
+    if not partes:
+        return None
+    return partes[0].lower(), partes[1:]
+
+
+def responder(texto: str | None, ctx: Contexto) -> str | None:
+    """Devuelve la respuesta a un comando, o None si el mensaje no es un comando conocido.
+
+    Compara la palabra completa, así "!r" no se confunde con "!reglas".
+    Los comandos que preguntan a AltAmino son async: con ellos devuelve algo que hay que esperar.
+    """
+    separado = separar(texto)
+    if separado is None:
+        return None
+    nombre, args = separado
+    cmd = COMANDOS.get(nombre)
+    if cmd is None:
+        return None
+    if cmd.solo_staff and not ctx.es_staff:
+        return textos.SOLO_STAFF
+    ctx.args = args
+    return cmd.accion(ctx)
+
+
+def fecha(segundos: int) -> str:
+    return tiempo.fecha(segundos)
+
+
+duracion = escribir_duracion
+
+
+@dataclass(frozen=True)
+class Respuesta:
+    """Una respuesta con algo más que texto: menciones (les llega la notificación) o una imagen."""
+
+    texto: str
+    menciones: list[str] = field(default_factory=list)
+    #una tarjeta en JPEG que va en el mismo mensaje que el texto
+    imagen: bytes | None = None
+    #el texto completo por si la imagen no se puede enviar
+    respaldo: str | None = None
+
+
+def objetivo_perfil(menciones: list[str], autor_id: str) -> str:
+    """Con mención se mira el perfil de otro; sin mención, el tuyo."""
+    return menciones[0] if menciones else autor_id
+
+
+def miles(numero: int) -> str:
+    #4380 -> 4.380, como se escribe en español
+    return f"{numero:,}".replace(",", ".")
+
+
+def redondeado(numero: float) -> str:
+    """4380.6 -> 4.381"""
+    return miles(round(numero))
+
+
+async def nick_de(ctx: Contexto, user_id: str) -> str | None:
+    """El nick de alguien: el que conozco, o se lo pregunto a AltAmino."""
+    conocido = ctx.db.usuario(ctx.com_id, user_id)
+    if conocido and conocido.nickname:
+        return conocido.nickname
+    if ctx.sub_client is None:
+        return None
+    try:
+        return getattr(await ctx.sub_client.get_user_info(user_id), "nickname", None)
+    except Exception:
+        return None
+
+
+async def nick_y_foto(ctx: Contexto, user_id: str) -> tuple[str | None, str | None]:
+    """Nick y enlace de la foto de perfil de alguien, preguntando a AltAmino."""
+    conocido = ctx.db.usuario(ctx.com_id, user_id)
+    nick = conocido.nickname if conocido else None
+    foto = None
+    if ctx.sub_client is not None:
+        try:
+            perfil = await ctx.sub_client.get_user_info(user_id)
+            nick = getattr(perfil, "nickname", None) or nick
+            foto = getattr(perfil, "icon", None)
+        except Exception:
+            pass
+    return nick, foto

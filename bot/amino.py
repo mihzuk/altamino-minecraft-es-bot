@@ -1,0 +1,96 @@
+"""Peticiones directas al servidor de AltAmino, todas en un solo sitio.
+
+La librería altamino.py no trae funciones para estas cosas (o la que trae falla, como
+get_my_chats), así que se piden a mano. Si AltAmino cambia una ruta, solo hay que tocar aquí.
+Todas reciben el cliente de la comunidad (sub_client) y el ID de la comunidad.
+"""
+
+import base64
+import time
+
+#tipos de chat de AltAmino
+CHAT_PRIVADO = 0
+CHAT_GRUPO = 1
+CHAT_PUBLICO = 2
+
+
+async def _pedir(sub_client, metodo: str, ruta: str, datos: dict | None = None) -> dict:
+    respuesta = await sub_client.req.make_async_request(metodo, ruta, datos)
+    return await respuesta.json()
+
+
+#miembros
+
+async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25) -> list[dict]:
+    """Perfiles de la comunidad por tipo: "recent" (los últimos en entrar, del más nuevo al más
+    antiguo), "leaders" (líderes) o "curators" (curadores)."""
+    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/user-profile?type={tipo}&start=0&size={cantidad}")
+    return datos.get("userProfileList", [])
+
+
+#muro y biografía
+
+async def comentar_en_muro(sub_client, com_id, user_id: str, texto: str) -> None:
+    datos = {"content": texto, "mediaList": [], "eventSource": "UserProfileView"}
+    await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}/comment", datos)
+
+
+async def comentarios_del_muro(sub_client, com_id, user_id: str, cantidad: int = 25) -> list[dict]:
+    """Los comentarios del muro de un perfil, del más nuevo al más antiguo."""
+    datos = await _pedir(sub_client, "GET",
+                         f"/x{com_id}/s/user-profile/{user_id}/comment?sort=newest&start=0&size={cantidad}")
+    return datos.get("commentList", [])
+
+
+async def leer_biografia(sub_client, com_id, user_id: str) -> str:
+    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/user-profile/{user_id}")
+    return (datos.get("userProfile") or {}).get("content") or ""
+
+
+async def poner_biografia(sub_client, com_id, user_id: str, texto: str) -> None:
+    await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}",
+                 {"content": texto, "timestamp": int(time.time() * 1000)})
+
+
+#chats
+
+async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None) -> list[dict]:
+    """Los chats donde está el bot ({"threadId", "type", ...}). Con tipos, solo esos."""
+    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/chat/thread?type=joined-me&start=0&size=100")
+    chats = [c for c in datos.get("threadList", []) if c.get("threadId")]
+    if tipos is not None:
+        chats = [c for c in chats if c.get("type") in tipos]
+    return chats
+
+
+async def historial(sub_client, com_id, chat_id: str, cantidad: int = 100) -> list[dict]:
+    """Los últimos mensajes de un chat, del más nuevo al más antiguo."""
+    datos = await _pedir(sub_client, "GET",
+                         f"/x{com_id}/s/chat/thread/{chat_id}/message?v=2&pagingType=t&size={cantidad}")
+    return datos.get("messageList", [])
+
+
+async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: bytes,
+                        reply_id: str | None = None) -> None:
+    """Una imagen JPEG y un texto en el mismo mensaje."""
+    datos = {
+        "type": 0,
+        "content": texto,
+        "mediaType": 100,
+        "mediaUploadValue": base64.b64encode(imagen).decode(),
+        "mediaUploadValueContentType": "image/jpeg",
+        "attachedObject": None,
+    }
+    if reply_id:
+        datos["replyMessageId"] = reply_id
+    await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread/{chat_id}/message", datos)
+
+
+#rankings
+
+async def ranking(sub_client, com_id, tipo: int, cantidad: int) -> list[dict]:
+    """El ranking nativo de la comunidad (rankingType de AltAmino: 1 día, 2 semana, 3 reputación,
+    4 check-in, 5 quiz)."""
+    datos = await _pedir(sub_client, "GET",
+                         f"/x{com_id}/s/community/leaderboard?rankingType={tipo}&start=0&size={cantidad}")
+    return datos.get("userProfileList", [])

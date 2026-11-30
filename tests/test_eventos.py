@@ -349,8 +349,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(avisos[0]["chatId"], "chat-1")
 
     async def test_felicita_el_cumpleaños_una_sola_vez(self):
-        from datetime import date
-        hoy = date.today()
+        from bot import tiempo
+        hoy = tiempo.hoy()
         with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.eventos.HORA_CUMPLEANOS", 0):
             client, sub = self.preparar()
             self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
@@ -362,8 +362,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(avisos[0]["chatId"], "chat-1")
 
     async def test_no_felicita_antes_de_hora(self):
-        from datetime import date
-        hoy = date.today()
+        from bot import tiempo
+        hoy = tiempo.hoy()
         with mock.patch("bot.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.eventos.HORA_CUMPLEANOS", 24):
             client, sub = self.preparar()
             self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
@@ -441,7 +441,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar(tarjetas=True)
         sub.perfiles["uid-usuario"] = {"level": 3, "reputation": 12, "icon": "https://ejemplo/foto.png"}
         sub.perfiles[UID_BOT] = {"icon": "https://ejemplo/bigotes.png"}
-        with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+        with mock.patch("bot.fotos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
             await client.call(evento("!perfil", message_id="msg-1"))
         self.assertEqual(sub.enviados, [])
         mensaje = sub.imagenes[0]
@@ -454,7 +454,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_si_falla_la_tarjeta_manda_el_texto(self):
         client, sub = self.preparar(tarjetas=True)
         sub.falla_imagen = True
-        with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+        with mock.patch("bot.fotos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
             await client.call(evento("!perfil"))
         self.assertIn("ꜰɪᴄʜᴀ ᴅᴇ Steve", sub.enviados[0]["mensaje"])
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ", sub.enviados[0]["mensaje"])
@@ -462,7 +462,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_top_como_tarjeta(self):
         client, sub = self.preparar(tarjetas=True)
         sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3, "icon": "https://ejemplo/a.png"}]
-        with mock.patch("bot.comandos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
+        with mock.patch("bot.fotos.descargar_varias", sin_fotos), mock.patch("bot.fotos.precargar"):
             await client.call(evento("!top"))
         self.assertEqual(len(sub.imagenes), 1)
         self.assertIn("ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ", sub.imagenes[0]["content"])

@@ -7,6 +7,7 @@ import altamino
 from altamino.utils import exceptions
 
 from bot import eventos, mantenimiento
+from bot.ajustes import Ajustes
 from bot.config import Config
 from bot.db import BaseDeDatos
 
@@ -56,7 +57,7 @@ async def main() -> None:
         if not config.device_id:
             print("Guarda ese Device ID en .env como BOT_DEVICE_ID para usar siempre el mismo.")
         #si se apagó con !mantenimiento, avisa de que ha vuelto
-        await mantenimiento.volver(client, db, config.formato)
+        await mantenimiento.volver(client, db, Ajustes(db, config).si("formato"))
         #si se cae la conexión, altamino vuelve a conectar solo, no hace falta un bucle aquí.
         #Se espera hasta que se cierre la conexión o hasta que !mantenimiento pida apagar
         conexion = asyncio.create_task(client.socket_wait())

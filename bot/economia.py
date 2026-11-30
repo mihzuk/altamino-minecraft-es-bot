@@ -8,6 +8,8 @@ import random
 import unicodedata
 from dataclasses import dataclass
 
+from bot import datos
+
 
 @dataclass(frozen=True)
 class Material:
@@ -211,13 +213,7 @@ TIENDA = {
 }
 
 #lo que hace la mascota con !mascota
-ACCIONES_MASCOTA = [
-    "{mascota} de {nombre} da una vuelta alrededor de su dueño",
-    "{mascota} de {nombre} se queda dormido al sol",
-    "{mascota} de {nombre} trae un palo. Nadie sabe de dónde lo ha sacado",
-    "{mascota} de {nombre} mira fijamente a un creeper hasta que se va",
-    "{mascota} de {nombre} pide comida con cara de pena",
-]
+ACCIONES_MASCOTA = datos.cargar("juegos")["acciones_mascota"]
 
 
 def buscar(diccionario: dict, texto: str) -> str | None:

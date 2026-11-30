@@ -1,20 +1,19 @@
 """Manejadores de eventos del websocket de AltAmino."""
 
 import asyncio
-import base64
 import inspect
 import logging
 import time
 from collections import deque
-from datetime import datetime
 
 from altamino.objects.args import wsEvent
 
+from bot import amino, comandos, copias, cumpleanos, estilo, externo, fotos, textos, tiempo
 from bot import bienvenidas as bienvenidas_mod
-from bot import comandos, cumpleanos, estilo, externo, fotos, textos
 from bot import encuestas as encuestas_mod
 from bot import sorteos as sorteos_mod
 from bot import trivia as trivia_mod
+from bot.ajustes import Ajustes
 from bot.antispam import Limitador
 from bot.borrados import RegistroBorrados
 from bot.config import Config
@@ -75,7 +74,11 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     """Registra los manejadores de eventos en el cliente.
 
     apagar es una función que apaga el bot (la usa !mantenimiento)."""
-    limite_comandos = Limitador(config.espera_comandos)
+    #los ajustes de !config (si no se han cambiado, valen los del .env)
+    ajustes = Ajustes(db, config)
+    #todas las fechas y horas, con la de la comunidad
+    tiempo.usar_zona(ajustes.valor("zona-horaria"))
+    limite_comandos = Limitador(ajustes.numero("espera"))
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
     limite_despedidas = Limitador(ESPERA_BIENVENIDA)
     limite_consultas = Limitador(ESPERA_CONSULTA_NIVEL)
@@ -115,7 +118,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     async def revisar_cumpleanos() -> None:
         """Felicita, en el chat donde lo guardaron, a quien cumple años hoy."""
-        ahora = datetime.now()
+        ahora = tiempo.ahora()
         if ahora.hour < HORA_CUMPLEANOS:
             return
         hoy = ahora.date()
@@ -133,6 +136,14 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 log.info("Felicité el cumpleaños de %s", textos.nombre(cumple.nickname))
             except Exception as error:
                 log.error("No pude felicitar el cumpleaños de %s: %s", cumple.user_id, error)
+
+    async def hacer_copia() -> None:
+        """Una copia de seguridad de la base de datos al día (solo si se guarda en un archivo)."""
+        if config.ruta_db == ":memory:":
+            return
+        ruta = copias.copia_de_hoy(db, copias.carpeta_de_copias(config.ruta_db), tiempo.hoy().isoformat())
+        if ruta:
+            log.info("Copia de seguridad hecha: %s", ruta)
 
     ultima_revision_versiones = [0.0]
 
@@ -168,7 +179,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     async def revisar_bienvenidas() -> None:
         """Da la bienvenida en el muro a quien ha entrado en la comunidad desde la última vez."""
-        if not config.bienvenida_muro:
+        if not ajustes.si("bienvenida-muro"):
             return
         ahora = time.time()
         for com_id in list(comunidades):
@@ -176,13 +187,13 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 continue
             ultima_revision_miembros[com_id] = ahora
             sub_client = client.get_community_client(int(com_id))
-            perfiles = await bienvenidas_mod.miembros_recientes(sub_client, com_id)
+            perfiles = await amino.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
             for user_id, nick in bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora):
                 try:
                     texto = textos.BIENVENIDA_MURO.format(nombre=textos.nombre(nick))
-                    if not config.formato:
+                    if not ajustes.si("formato"):
                         texto = estilo.quitar_formato(texto)
-                    await bienvenidas_mod.comentar_en_muro(sub_client, com_id, user_id, texto)
+                    await amino.comentar_en_muro(sub_client, com_id, user_id, texto)
                     log.info("Bienvenida en el muro de %s", textos.nombre(nick))
                 except Exception as error:
                     log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
@@ -193,7 +204,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
-                            revisar_bienvenidas, revisar_versiones):
+                            revisar_bienvenidas, revisar_versiones, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -207,28 +218,16 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
-        if not config.formato:
+        if not ajustes.si("formato"):
             texto = estilo.quitar_formato(texto)
         await sub_client.send_message(chat_id, texto, **opciones)
 
     async def enviar_imagen(sub_client, chat_id: str, texto: str, imagen: bytes,
                             reply_id: str | None = None) -> None:
-        """Imagen y texto en un mismo mensaje. La librería no lo permite, así que va directo
-        al servidor (igual que hace el bot de ejemplo, que ya lo usa en AltAmino)."""
-        if not config.formato:
+        """Imagen y texto en un mismo mensaje."""
+        if not ajustes.si("formato"):
             texto = estilo.quitar_formato(texto)
-        datos = {
-            "type": 0,
-            "content": texto,
-            "mediaType": 100,
-            "mediaUploadValue": base64.b64encode(imagen).decode(),
-            "mediaUploadValueContentType": "image/jpeg",
-            "attachedObject": None,
-        }
-        if reply_id:
-            datos["replyMessageId"] = reply_id
-        ruta = f"/x{sub_client.comId}/s/chat/thread/{chat_id}/message"
-        await sub_client.req.make_async_request("POST", ruta, datos)
+        await amino.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id)
 
     async def consultar_perfil(sub_client, user_id: str):
         """El perfil de AltAmino de un miembro, o None si no se pudo consultar."""
@@ -339,7 +338,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                                   textos.nombre(autor.nickname), msg.content)
         #para que las tarjetas salgan antes: la foto de quien escribe y la de Bigotes se van
         #descargando en segundo plano, y cuando alguien pida !perfil o !top ya están listas
-        if config.tarjetas:
+        if ajustes.si("tarjetas"):
             fotos.precargar(getattr(autor, "icon", None))
             asyncio.create_task(precargar_foto_bot(event.sub_client, event.comId))
 
@@ -368,6 +367,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         if separado is None or separado[0] not in comandos.COMANDOS:
             return
         #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
+        limite_comandos.espera = ajustes.numero("espera")
         if not limite_comandos.permitir(msg.chatId, autor.userId):
             return
         staff = es_staff(autor, config)
@@ -395,7 +395,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             trivia=trivia,
             encuestas=encuestas,
             sub_client=event.sub_client,
-            tarjetas=config.tarjetas,
+            tarjetas=ajustes.si("tarjetas"),
+            ajustes=ajustes,
             propuestas=propuestas,
             cliente=client,
             apagar=apagar,
@@ -403,7 +404,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #para los comandos que escriben en otro chat (como !unete, que saluda al entrar)
         ctx.enviar_a = lambda chat_id, texto: enviar(event.sub_client, chat_id, texto)
         #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil, !top y !ship)
-        if config.tarjetas and (separado[0] in ("perfil", "ship") or separado[0].startswith("top")):
+        if ajustes.si("tarjetas") and (separado[0] in ("perfil", "ship") or separado[0].startswith("top")):
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
@@ -481,7 +482,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     @client.event(wsEvent.on_group_member_leave)
     async def al_salir_alguien(event):
-        if not config.despedida or debe_ignorar(event):
+        if not ajustes.si("despedida") or debe_ignorar(event):
             return
         if not limite_despedidas.permitir(event.message.chatId, event.message.author.userId):
             return

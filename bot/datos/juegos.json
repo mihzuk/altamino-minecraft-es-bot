@@ -1,0 +1,100 @@
+{
+  "respuestas_8ball": [
+    "Sí, tan seguro como que los creepers explotan",
+    "Mis bigotes dicen que sí",
+    "Sin duda. Lo he visto en un libro encantado",
+    "Sí, pero lleva antorchas por si acaso",
+    "Todo apunta a que sí, como una brújula al spawn",
+    "Pregúntamelo otra vez después de la siesta",
+    "La niebla del Nether no me deja verlo bien",
+    "Puede ser. Depende de lo que diga el aldeano",
+    "Ni sí ni no: miau",
+    "No. Ni con una manzana dorada",
+    "Mis bigotes dicen que no",
+    "Lo dudo más que encontrar diamantes en la superficie",
+    "No, y no me hagas repetirlo, que estoy vigilando"
+  ],
+  "premios_ruleta": [
+    {
+      "premio": "¡un diamante!",
+      "peso": 6
+    },
+    {
+      "premio": "una esmeralda. El aldeano estará contento",
+      "peso": 10
+    },
+    {
+      "premio": "una manzana dorada",
+      "peso": 6
+    },
+    {
+      "premio": "¡un libro encantado con Reparación!",
+      "peso": 3
+    },
+    {
+      "premio": "un pescado crudo. Bigotes lo quiere",
+      "peso": 12
+    },
+    {
+      "premio": "un trozo de pastel",
+      "peso": 10
+    },
+    {
+      "premio": "una pala de madera rota",
+      "peso": 12
+    },
+    {
+      "premio": "un bloque de tierra. Muy útil, de verdad",
+      "peso": 14
+    },
+    {
+      "premio": "¡un creeper! ...ssssss ¡BUM!",
+      "peso": 8
+    },
+    {
+      "premio": "un huevo. Puede que salga un pollito",
+      "peso": 10
+    },
+    {
+      "premio": "¡un huevo de dragón! Increíble",
+      "peso": 1
+    },
+    {
+      "premio": "una flecha que apuntaba a otro",
+      "peso": 8
+    }
+  ],
+  "frases_ship": [
+    {
+      "desde": 90,
+      "frase": "¡Pareja legendaria! Ya podéis ir construyendo la casa"
+    },
+    {
+      "desde": 70,
+      "frase": "Hay mucha química, como en un soporte para pociones"
+    },
+    {
+      "desde": 50,
+      "frase": "Se llevan bien. Con un par de pasteles más, quién sabe"
+    },
+    {
+      "desde": 30,
+      "frase": "Algo hay, pero hace falta minar más hondo"
+    },
+    {
+      "desde": 10,
+      "frase": "Como un creeper y un gato: mejor de lejos"
+    },
+    {
+      "desde": 0,
+      "frase": "Ni con todas las pociones del mundo"
+    }
+  ],
+  "acciones_mascota": [
+    "{mascota} de {nombre} da una vuelta alrededor de su dueño",
+    "{mascota} de {nombre} se queda dormido al sol",
+    "{mascota} de {nombre} trae un palo. Nadie sabe de dónde lo ha sacado",
+    "{mascota} de {nombre} mira fijamente a un creeper hasta que se va",
+    "{mascota} de {nombre} pide comida con cara de pena"
+  ]
+}

@@ -1,7 +1,34 @@
-"""Leer y escribir duraciones: "30m", "2h", "1d", "1h30m"..."""
+"""Leer y escribir duraciones ("30m", "2h", "1d", "1h30m"...) y la hora de la comunidad.
+
+La hora (cumpleaños, !diario, misiones, fechas del perfil) es la de la zona de BOT_ZONA_HORARIA,
+no la del ordenador donde corre el bot: en un servidor suele ser UTC.
+"""
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
+
+#la zona horaria de la comunidad; None = la del ordenador
+_zona: ZoneInfo | None = None
+
+
+def usar_zona(nombre: str | None) -> None:
+    """Fija la zona horaria (por ejemplo "America/Bogota"). Vacío = la del ordenador."""
+    global _zona
+    _zona = ZoneInfo(nombre) if nombre else None
+
+
+def ahora() -> datetime:
+    return datetime.now(_zona) if _zona else datetime.now()
+
+
+def hoy() -> date:
+    return ahora().date()
+
+
+def fecha(segundos: float, formato: str = "%d/%m/%Y") -> str:
+    """Un momento (en segundos) escrito con la hora de la comunidad."""
+    return datetime.fromtimestamp(segundos, _zona).strftime(formato)
 
 SEGUNDOS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 #como mucho una semana

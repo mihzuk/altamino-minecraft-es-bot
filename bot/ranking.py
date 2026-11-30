@@ -3,6 +3,8 @@
 import time
 from dataclasses import dataclass
 
+from bot import amino
+
 #tipos de ranking de AltAmino (rankingType en su servidor)
 NATIVO_DIA = 1
 NATIVO_SEMANA = 2
@@ -55,7 +57,7 @@ _memoria: dict[tuple[str, int], tuple[list[Puesto], float]] = {}
 
 
 async def ranking_nativo(sub_client, com_id, tipo: int, cantidad: int = PUESTOS) -> list[Puesto]:
-    """Pide el ranking a AltAmino. La librería no trae esta función, así que llamo yo al servidor.
+    """Pide el ranking a AltAmino.
 
     Se recuerda un minuto: si varios lo piden seguido, solo se pregunta una vez.
     """
@@ -63,13 +65,11 @@ async def ranking_nativo(sub_client, com_id, tipo: int, cantidad: int = PUESTOS)
     guardado = _memoria.get(clave)
     if guardado and time.time() - guardado[1] < DURACION_MEMORIA:
         return guardado[0]
-    ruta = f"/x{com_id}/s/community/leaderboard?rankingType={tipo}&start=0&size={cantidad}"
-    respuesta = await sub_client.req.make_async_request("GET", ruta)
-    datos = await respuesta.json()
+    perfiles = await amino.ranking(sub_client, com_id, tipo, cantidad)
     puestos = [
         Puesto(u.get("nickname"), float(u.get("reputation") or 0), u.get("level"), u.get("icon"),
                int(u.get("consecutiveCheckInDays") or 0))
-        for u in datos.get("userProfileList", [])
+        for u in perfiles
     ]
     _memoria[clave] = (puestos, time.time())
     return puestos

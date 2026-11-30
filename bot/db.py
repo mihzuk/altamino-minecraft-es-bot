@@ -279,6 +279,15 @@ class BaseDeDatos:
     def cerrar(self) -> None:
         self._con.close()
 
+    def copiar_a(self, ruta: str) -> None:
+        """Copia la base de datos entera a otro archivo, aunque se esté usando (copia en caliente)."""
+        destino = sqlite3.connect(ruta)
+        try:
+            with destino:
+                self._con.backup(destino)
+        finally:
+            destino.close()
+
     def registrar_mensaje(self, com_id, user_id: str, nickname: str | None) -> None:
         """Cuenta un mensaje del usuario y actualiza su nick."""
         ahora = int(self._reloj())
