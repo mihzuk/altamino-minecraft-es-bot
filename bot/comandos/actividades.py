@@ -7,10 +7,11 @@ from bot.comandos.base import (
     Contexto,
     Respuesta,
     comando,
+    tarjeta_ranking,
 )
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion, leer_duracion
-from bot.sistemas import agenda
+from bot.sistemas import agenda, resumen
 from bot.sistemas.encuestas import DURACION as DURACION_ENCUESTA
 from bot.sistemas.encuestas import separar_encuesta
 from bot.sistemas.sorteos import leer_sorteo, resolver
@@ -235,3 +236,36 @@ def aviso_evento(db, evento: agenda.Evento, nivel: int) -> Respuesta:
     return Respuesta(textos.aviso_evento(nivel, evento.id, evento.titulo, tiempo.fecha_larga(evento.cuando),
                                          [textos.nombre(n) for _, n in apuntados]),
                      menciones=[u for u, _ in apuntados])
+
+
+#resumen semanal
+async def mensaje_resumen(db, com_id, sub_client, foto_bot: str | None, con_tarjeta: bool):
+    """El resumen de la semana: texto, y la tarjeta de los más activos si se puede."""
+    datos_semana = resumen.de_la_semana(db, com_id)
+    if datos_semana.vacio:
+        return textos.RESUMEN_VACIO
+    texto = textos.resumen_semanal(
+        [(textos.nombre(n), m) for _, n, m in datos_semana.activos], datos_semana.mensajes, datos_semana.nuevos,
+        [(textos.nombre(n), cuando) for n, cuando in datos_semana.cumples],
+        [(textos.nombre(n), e) for n, e in datos_semana.ricos])
+    if not con_tarjeta or not datos_semana.activos:
+        return texto
+    try:
+        imagen = await tarjeta_ranking(sub_client, foto_bot, textos.TITULO_RESUMEN, textos.SUBTITULO_RESUMEN,
+                                       [(n, str(m), "mensajes", None, u) for u, n, m in datos_semana.activos])
+    except Exception:
+        return texto
+    return Respuesta(texto, imagen=imagen, respaldo=texto)
+
+
+@comando("resumen", mira_staff=True)
+async def _resumen(ctx: Contexto):
+    """!resumen: el de esta semana hasta ahora. !resumen aquí / !resumen no (staff): dónde se publica
+    cada domingo."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("aqui", "aquí", "no"):
+        if not ctx.es_staff:
+            return textos.SOLO_STAFF
+        resumen.poner_chat(ctx.db, ctx.com_id, ctx.chat_id if opcion != "no" else None)
+        return textos.RESUMEN_AQUI if opcion != "no" else textos.RESUMEN_QUITADO
+    return await mensaje_resumen(ctx.db, ctx.com_id, ctx.sub_client, ctx.foto_bot, ctx.tarjetas)

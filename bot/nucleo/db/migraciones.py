@@ -192,4 +192,78 @@ MIGRACIONES = [
         PRIMARY KEY (evento_id, user_id)
     );
     """,
+    #15: utilidades: quién está AFK (y quién le buscó), respuestas propias del staff (!tag),
+    #citas guardadas (!cita) y sugerencias (!sugerir)
+    """
+    CREATE TABLE afk (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        motivo TEXT,
+        desde INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    CREATE TABLE afk_menciones (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        de_nick TEXT,
+        cuando INTEGER NOT NULL
+    );
+    CREATE TABLE tags (
+        com_id TEXT NOT NULL,
+        nombre TEXT NOT NULL,
+        texto TEXT NOT NULL,
+        autor_id TEXT NOT NULL,
+        creado INTEGER NOT NULL,
+        PRIMARY KEY (com_id, nombre)
+    );
+    CREATE TABLE citas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        texto TEXT NOT NULL,
+        guardada_por TEXT NOT NULL,
+        creada INTEGER NOT NULL
+    );
+    CREATE TABLE sugerencias (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        chat_id TEXT NOT NULL,
+        texto TEXT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'pendiente',
+        creada INTEGER NOT NULL
+    );
+    """,
+    #16: comentarios del muro de Bigotes que ya ha visto (para contestar solo a los nuevos)
+    """
+    CREATE TABLE muro_vistos (
+        com_id TEXT NOT NULL,
+        comment_id TEXT NOT NULL,
+        visto INTEGER NOT NULL,
+        PRIMARY KEY (com_id, comment_id)
+    );
+    """,
+    #17: mensajes de cada miembro por semana (para el resumen semanal). semana: "2026-W48"
+    """
+    CREATE TABLE actividad_semanal (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        semana TEXT NOT NULL,
+        nickname TEXT,
+        mensajes INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id, semana)
+    );
+    """,
+    #18: logros desbloqueados por cada miembro (el catálogo está en bot/datos/logros.json)
+    """
+    CREATE TABLE logros (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        clave TEXT NOT NULL,
+        cuando INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, clave)
+    );
+    """,
 ]

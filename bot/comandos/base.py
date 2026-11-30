@@ -1,8 +1,11 @@
 """El registro de comandos, el contexto de cada mensaje y utilidades comunes."""
 
+import asyncio
 from dataclasses import dataclass, field
 
 from bot import textos
+from bot.amino import fotos
+from bot.dibujo.tarjetas import FilaTop, tarjeta_top
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
@@ -52,6 +55,8 @@ class Contexto:
     apagar: object | None = None
     #los ajustes que el staff cambia con !config
     ajustes: Ajustes | None = None
+    #el mensaje al que responde el comando, si responde a alguno: {"user_id", "nickname", "texto"}
+    respondido: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -168,3 +173,21 @@ async def nick_y_foto(ctx: Contexto, user_id: str) -> tuple[str | None, str | No
         except Exception:
             pass
     return nick, foto
+
+
+async def tarjeta_ranking(sub_client, foto_bot: str | None, titulo: str, subtitulo: str,
+                          puestos: list[tuple]) -> bytes:
+    """La tarjeta de un ranking (!top, el resumen semanal...). Cada puesto: (nombre, número,
+    unidad, enlace de la foto o None, ID del usuario para buscar la foto si no se sabe)."""
+    enlaces = [p[3] for p in puestos]
+    #si no se sabe la foto, se pide el perfil a AltAmino
+    faltan = [i for i, p in enumerate(puestos) if p[3] is None and p[4]]
+    if faltan and sub_client is not None:
+        perfiles = await asyncio.gather(*(sub_client.get_user_info(puestos[i][4]) for i in faltan),
+                                        return_exceptions=True)
+        for i, perfil in zip(faltan, perfiles, strict=True):
+            if not isinstance(perfil, BaseException):
+                enlaces[i] = getattr(perfil, "icon", None)
+    *fotos_puestos, logo = await fotos.descargar_varias([*enlaces, foto_bot])
+    filas = [FilaTop(textos.nombre(p[0]), p[1], p[2], foto) for p, foto in zip(puestos, fotos_puestos, strict=True)]
+    return await asyncio.to_thread(tarjeta_top, titulo, subtitulo[:1].upper() + subtitulo[1:], filas, logo)

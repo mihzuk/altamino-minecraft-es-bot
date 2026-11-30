@@ -39,6 +39,7 @@ AJUSTES: dict[str, Ajuste] = {
     "zona-horaria": Ajuste("la hora de la comunidad (cumpleaños, !diario, misiones)", "zona",
                            "America/Bogota", "zona_horaria"),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
+    "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
 }
 
 

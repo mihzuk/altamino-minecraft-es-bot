@@ -57,10 +57,14 @@ class SubClientFalso:
         #miembros recientes de la comunidad y comentarios que deja el bot en los muros
         self.recientes = []
         self.comentarios = []
+        #los comentarios del muro de Bigotes, del más nuevo al más antiguo
+        self.muro = []
 
     async def make_async_request(self, metodo, ruta, datos_enviados=None):
         if metodo == "POST" and ruta.endswith("/comment"):
             self.comentarios.append({"ruta": ruta, **datos_enviados})
+        if metodo == "GET" and "/comment?" in ruta:
+            return RespuestaJson({"commentList": self.muro})
         if "type=recent" in ruta:
             return RespuestaJson({"userProfileList": self.recientes})
         if metodo == "POST" and ruta.endswith("/message"):
@@ -432,6 +436,55 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar(despedida=True)
         await client.call(evento(tipo=102, autor="uid-alex", nick="Alex"))
         self.assertEqual(sub.enviados[-1]["mensaje"], textos.DESPEDIDA.format(nombre="Alex"))
+
+    async def test_afk(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("hola", autor="uid-alex", nick="Alex"))
+        await client.call(evento("!afk comiendo", autor="uid-alex", nick="Alex"))
+        self.assertIn("si alguien te menciona", sub.enviados[-1]["mensaje"])
+        #alguien le menciona: Bigotes avisa
+        await client.call(evento("@Alex ven", menciones=["uid-alex"]))
+        self.assertIn("Alex está AFK", sub.enviados[-1]["mensaje"])
+        self.assertIn("comiendo", sub.enviados[-1]["mensaje"])
+        #al volver a escribir, le dice quién le buscó
+        await client.call(evento("ya estoy", autor="uid-alex", nick="Alex"))
+        self.assertIn("Te buscaron: Steve", sub.enviados[-1]["mensaje"])
+
+    async def test_un_tag_responde_como_un_comando(self):
+        client, sub = self.preparar(espera=0)
+        from bot.sistemas import tags
+        tags.crear(self.db, "123", "ip-server", "mc.ejemplo.com", "uid-lider")
+        await client.call(evento("!ip-server"))
+        self.assertEqual(sub.enviados[-1]["mensaje"], "mc.ejemplo.com")
+        #algo que no es comando ni tag no responde
+        enviados = len(sub.enviados)
+        await client.call(evento("!nada-de-nada"))
+        self.assertEqual(len(sub.enviados), enviados)
+
+    async def test_contesta_en_su_muro(self):
+        def comentario(cid, uid, nick):
+            return {"commentId": cid, "content": "¡hola Bigotes!", "author": {"uid": uid, "nickname": nick}}
+
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.INTERVALO_MIEMBROS", 0):
+            client, sub = self.preparar()
+            sub.muro = [comentario("c-viejo", "uid-steve", "Steve")]
+            await client.call(evento("hola"))
+            await asyncio.sleep(0.05)
+            #el comentario viejo no se contesta
+            self.assertEqual([c for c in sub.comentarios if c.get("respondTo")], [])
+            sub.muro = [comentario("c-mio", UID_BOT, "Bigotes"), comentario("c-nuevo", "uid-alex", "Alex"),
+                        comentario("c-viejo", "uid-steve", "Steve")]
+            await asyncio.sleep(0.05)
+        respuestas = [c for c in sub.comentarios if c.get("respondTo")]
+        self.assertEqual([r["respondTo"] for r in respuestas], ["c-nuevo"])
+        self.assertIn("Alex", respuestas[0]["content"])
+
+    async def test_anuncia_un_logro(self):
+        client, sub = self.preparar()
+        for _ in range(99):
+            self.db.registrar_mensaje(123, "uid-usuario", "Steve")
+        await client.call(evento("mi mensaje número cien"))
+        self.assertIn("Charlatán", sub.enviados[-1]["mensaje"])
 
     async def test_boda_entre_dos_mensajes(self):
         client, sub = self.preparar()

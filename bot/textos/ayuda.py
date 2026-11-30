@@ -17,6 +17,7 @@ SECCIONES_AYUDA = {
     "comunidad": ("Comunidad", "reglas, perfiles, cumpleaños y rankings", [
         (f"{P}reglas", "las reglas de la comunidad"),
         (f"{P}staff", "quién es el staff"),
+        (f"{P}logros", "tus insignias"),
         (f"{P}perfil", "tu ficha o la de otro"),
         (f"{P}cumple", "15/03: te felicito ese día"),
         (f"{P}cumples", "los de esta semana"),
@@ -77,6 +78,12 @@ SECCIONES_AYUDA = {
         (f"{P}dar", "@alguien 50, o 3 diamante"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
+    "utilidades": ("Utilidades", "afk, citas, sugerencias y tags", [
+        (f"{P}afk", "motivo: avisa de que no estás"),
+        (f"{P}cita", "respondiendo: guarda; sola: una al azar"),
+        (f"{P}sugerir", "una idea para el staff"),
+        (f"{P}tags", "respuestas de la comunidad"),
+    ]),
     "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
         (f"{P}encuesta", "pregunta / opción / opción"),
         (f"{P}votar", "vota en la encuesta del chat"),
@@ -84,6 +91,7 @@ SECCIONES_AYUDA = {
         (f"{P}recordar", "30m regar el trigo"),
         (f"{P}eventos", "lo que viene en la comunidad"),
         (f"{P}voy", "apúntate al próximo evento"),
+        (f"{P}resumen", "lo mejor de la semana"),
     ]),
 }
 #solo para líderes y curadores
@@ -98,6 +106,8 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}config", "mis ajustes"),
     (f"{P}regla", "añadir o quitar normas"),
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
+    (f"{P}sugerencias", "las pendientes (o aquí)"),
+    (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
 ])
 
 #más detalles de cada comando, para !ayuda <comando>
@@ -123,6 +133,19 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "logros": f"Insignias que se consiguen solas: escribiendo, acertando la trivia, recibiendo gracias, "
+              f"juntando esmeraldas... {P}logros @alguien enseña las suyas.",
+    "resumen": f"Lo mejor de la semana hasta ahora. El staff elige dónde se publica cada domingo por "
+               f"la tarde con {P}resumen aquí ({P}resumen no lo quita).",
+    "afk": f"{P}afk comiendo te marca como ausente. Si alguien te menciona, le aviso; al escribir "
+           "otra vez, vuelves y te digo quién te buscó.",
+    "cita": f"Responde a un mensaje con {P}cita para guardarlo. {P}cita sola saca una al azar y "
+            f"{P}cita @alguien, una suya. El staff borra con {P}cita borrar 3.",
+    "sugerir": f"{P}sugerir un evento de parkour manda tu idea al staff. Te aviso cuando la miren.",
+    "tags": f"Respuestas que crea el staff: {P}tag crear nombre texto y luego {P}nombre. "
+            f"{P}tag borrar nombre lo quita.",
+    "sugerencias": f"{P}sugerencias aquí hace que las nuevas lleguen a este chat. {P}sugerencias "
+                   f"enseña las pendientes y {P}sugerencia aceptar 3 o rechazar 3 (con una nota) responde.",
     "eventos": f"Los próximos eventos con su número. Apúntate con {P}voy y el número, o {P}voy solo "
                f"para el próximo de este chat. {P}novoy para borrarte. Te aviso un día antes, una hora "
                "antes y al empezar.",

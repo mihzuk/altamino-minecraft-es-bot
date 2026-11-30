@@ -1,0 +1,102 @@
+{
+  "logros": [
+    {
+      "clave": "charlatan",
+      "nombre": "Charlatán",
+      "descripcion": "Escribe 100 mensajes",
+      "tipo": "mensajes",
+      "meta": 100
+    },
+    {
+      "clave": "parlanchin",
+      "nombre": "Parlanchín",
+      "descripcion": "Escribe 1.000 mensajes",
+      "tipo": "mensajes",
+      "meta": 1000
+    },
+    {
+      "clave": "leyenda-del-chat",
+      "nombre": "Leyenda del chat",
+      "descripcion": "Escribe 5.000 mensajes",
+      "tipo": "mensajes",
+      "meta": 5000
+    },
+    {
+      "clave": "cerebrito",
+      "nombre": "Cerebrito",
+      "descripcion": "Acierta 10 preguntas de trivia",
+      "tipo": "trivia",
+      "meta": 10
+    },
+    {
+      "clave": "sabio",
+      "nombre": "Sabio de la aldea",
+      "descripcion": "Acierta 50 preguntas de trivia",
+      "tipo": "trivia",
+      "meta": 50
+    },
+    {
+      "clave": "querido",
+      "nombre": "Querido por todos",
+      "descripcion": "Recibe 10 gracias",
+      "tipo": "gracias",
+      "meta": 10
+    },
+    {
+      "clave": "idolo",
+      "nombre": "Ídolo de la comunidad",
+      "descripcion": "Recibe 50 gracias",
+      "tipo": "gracias",
+      "meta": 50
+    },
+    {
+      "clave": "ahorrador",
+      "nombre": "Ahorrador",
+      "descripcion": "Junta 1.000 esmeraldas",
+      "tipo": "esmeraldas",
+      "meta": 1000
+    },
+    {
+      "clave": "magnate",
+      "nombre": "Magnate",
+      "descripcion": "Junta 10.000 esmeraldas",
+      "tipo": "esmeraldas",
+      "meta": 10000
+    },
+    {
+      "clave": "artesano",
+      "nombre": "Artesano",
+      "descripcion": "Craftea tu primera herramienta",
+      "tipo": "herramientas",
+      "meta": 1
+    },
+    {
+      "clave": "maestro-herrero",
+      "nombre": "Maestro herrero",
+      "descripcion": "Craftea todas las herramientas",
+      "tipo": "herramientas",
+      "meta": 5
+    },
+    {
+      "clave": "constante",
+      "nombre": "Constante",
+      "descripcion": "Cobra el !diario 7 días seguidos",
+      "tipo": "racha",
+      "meta": 7
+    },
+    {
+      "clave": "enamorado",
+      "nombre": "Enamorado/a",
+      "descripcion": "Cásate con alguien",
+      "tipo": "casado",
+      "meta": 1
+    },
+    {
+      "clave": "fiestero",
+      "nombre": "Fiestero/a",
+      "descripcion": "Apúntate a 3 eventos",
+      "tipo": "eventos",
+      "meta": 3
+    }
+  ]
+}

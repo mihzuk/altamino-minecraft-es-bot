@@ -16,8 +16,8 @@ from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.antispam import Limitador
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
-from bot.nucleo.tiempo import leer_fecha_iso
-from bot.sistemas import agenda, cumpleanos, externo
+from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
+from bot.sistemas import afk, agenda, cumpleanos, externo, logros, muro, resumen, tags
 from bot.sistemas import bienvenidas as bienvenidas_mod
 from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import sorteos as sorteos_mod
@@ -85,6 +85,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     limite_comandos = Limitador(ajustes.numero("espera"))
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
     limite_despedidas = Limitador(ESPERA_BIENVENIDA)
+    limite_afk = Limitador(60)
     limite_consultas = Limitador(ESPERA_CONSULTA_NIVEL)
     estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
     registro_borrados = RegistroBorrados()
@@ -213,13 +214,54 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 except Exception as error:
                     log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
 
+    async def publicar_resumen() -> None:
+        """Cada domingo por la tarde, el resumen de la semana en los chats elegidos."""
+        for com_id, chat_id in resumen.toca_publicar(db):
+            try:
+                sub_client = client.get_community_client(int(com_id))
+                foto = await foto_del_bot(sub_client, com_id) if ajustes.si("tarjetas") else None
+                respuesta = await comandos.mensaje_resumen(db, com_id, sub_client, foto, ajustes.si("tarjetas"))
+                if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
+                    await enviar_imagen(sub_client, chat_id, textos.PIE_TOP.format(
+                        subtitulo=textos.SUBTITULO_RESUMEN), respuesta.imagen)
+                    texto = respuesta.texto
+                else:
+                    texto = respuesta
+                await enviar(sub_client, chat_id, texto)
+                log.info("Resumen semanal publicado en la comunidad %s", com_id)
+            except Exception as error:
+                log.error("No pude publicar el resumen semanal: %s", error)
+
+    ultima_revision_muro: dict[str, float] = {}
+
+    async def revisar_muro() -> None:
+        """Contesta a los comentarios nuevos del muro de Bigotes."""
+        if not ajustes.si("responder-muro") or not client.userId:
+            return
+        ahora = time.time()
+        for com_id in list(comunidades):
+            if ahora - ultima_revision_muro.get(com_id, 0) < INTERVALO_MIEMBROS:
+                continue
+            ultima_revision_muro[com_id] = ahora
+            sub_client = client.get_community_client(int(com_id))
+            comentarios = await api.comentarios_del_muro(sub_client, com_id, client.userId)
+            for comentario in muro.a_cuales_contestar(db, com_id, comentarios, client.userId):
+                nick = (comentario.get("author") or {}).get("nickname")
+                try:
+                    await api.comentar_en_muro(sub_client, com_id, client.userId,
+                                               muro.respuesta(textos.nombre(nick)), comentario["commentId"])
+                    log.info("Contesté en mi muro a %s", textos.nombre(nick))
+                except Exception as error:
+                    log.warning("No pude contestar en mi muro: %s", error)
+
     async def vigilar() -> None:
         #sorteos y recordatorios están en la base de datos, así que esto sigue funcionando
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
-                            revisar_bienvenidas, revisar_versiones, revisar_agenda, hacer_copia):
+                            revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
+                            publicar_resumen, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -325,6 +367,48 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             return True
         return repetido(event.message.messageId)
 
+    def respondido_de(msg) -> dict | None:
+        """El mensaje al que responde este, si responde a alguno."""
+        respondido = msg.replyMessage if isinstance(msg.replyMessage, dict) else None
+        if not respondido:
+            return None
+        autor = respondido.get("author") or {}
+        return {"user_id": autor.get("uid") or respondido.get("uid"), "nickname": autor.get("nickname"),
+                "texto": respondido.get("content")}
+
+    async def anunciar_logros(event, chat_id: str, autor) -> None:
+        """Si con este mensaje (o el comando que pedía) alguien ha conseguido un logro, se anuncia."""
+        try:
+            for logro in logros.revisar(db, str(event.comId), autor.userId):
+                await enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
+                    textos.nombre(autor.nickname), logro.nombre, logro.descripcion))
+        except Exception as error:
+            log.warning("No pude revisar los logros de %s: %s", autor.userId, error)
+
+    async def revisar_afk(event, msg, autor, separado) -> None:
+        """Quien vuelve deja de estar AFK (salvo con el propio !afk), y quien menciona a alguien AFK
+        se entera de que no está."""
+        com_id = str(event.comId)
+        if separado is None or separado[0] != "afk":
+            vuelta = afk.volver(db, com_id, autor.userId)
+            if vuelta is not None:
+                ausencia, quienes = vuelta
+                await enviar(event.sub_client, msg.chatId, textos.afk_vuelta(
+                    textos.nombre(autor.nickname), escribir_duracion(time.time() - ausencia.desde),
+                    [textos.nombre(q) for q in quienes]))
+        for user_id in menciones_de(msg):
+            ausencia = afk.ausencia(db, com_id, user_id)
+            if ausencia is None or user_id == autor.userId:
+                continue
+            afk.apuntar_mencion(db, com_id, user_id, autor.nickname)
+            #una vez por minuto como mucho por persona y chat, para no repetirlo en cada mensaje
+            if limite_afk.permitir(msg.chatId, user_id):
+                conocido = db.usuario(com_id, user_id)
+                motivo = f": {ausencia.motivo}" if ausencia.motivo else ""
+                await enviar(event.sub_client, msg.chatId, textos.AFK_AVISO.format(
+                    nombre=textos.nombre(conocido.nickname if conocido else None),
+                    hace=escribir_duracion(time.time() - ausencia.desde), motivo=motivo))
+
     def menciones_de(msg) -> list[str]:
         """A quién se refiere el mensaje: los mencionados o, si no menciona a nadie, el autor del
         mensaje al que responde (así !perfil o !abrazar valen respondiendo a alguien)."""
@@ -342,10 +426,16 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     async def al_recibir_mensaje(event):
         if debe_ignorar(event):
             return
+        await procesar_mensaje(event)
+        #los logros se miran al final, cuando ya se ha respondido al mensaje
+        await anunciar_logros(event, event.message.chatId, event.message.author)
+
+    async def procesar_mensaje(event):
         msg = event.message
         autor = msg.author
         #cuento todos los mensajes, sean comandos o no
         db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
+        resumen.contar_mensaje(db, event.comId, autor.userId, autor.nickname)
         comunidades.add(str(event.comId))
         await revisar_nivel(event, autor)
         #lo recuerdo un rato por si lo borran (solo en memoria)
@@ -356,6 +446,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         if ajustes.si("tarjetas"):
             fotos.precargar(getattr(autor, "icon", None))
             asyncio.create_task(precargar_foto_bot(event.sub_client, event.comId))
+
+        await revisar_afk(event, msg, autor, comandos.separar(msg.content))
 
         #¿es la respuesta a una trivia en marcha?
         partida = trivia.activa(msg.chatId)
@@ -379,7 +471,12 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
         #solo los comandos que existen gastan el límite anti-spam
         separado = comandos.separar(msg.content)
-        if separado is None or separado[0] not in comandos.COMANDOS:
+        if separado is None:
+            return
+        if separado[0] not in comandos.COMANDOS:
+            texto_tag = tags.obtener(db, str(event.comId), separado[0])
+            if texto_tag and limite_comandos.permitir(msg.chatId, autor.userId):
+                await enviar(event.sub_client, msg.chatId, texto_tag)
             return
         #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
         limite_comandos.espera = ajustes.numero("espera")
@@ -417,7 +514,9 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             apagar=apagar,
         )
         #para los comandos que escriben en otro chat (como !unete, que saluda al entrar)
-        ctx.enviar_a = lambda chat_id, texto: enviar(event.sub_client, chat_id, texto)
+        ctx.enviar_a = lambda chat_id, texto, menciones=None: enviar(
+            event.sub_client, chat_id, texto, mentionUserIds=menciones or None)
+        ctx.respondido = respondido_de(msg)
         #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil, !top y !ship)
         if ajustes.si("tarjetas") and (separado[0] in ("perfil", "ship") or separado[0].startswith("top")):
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)

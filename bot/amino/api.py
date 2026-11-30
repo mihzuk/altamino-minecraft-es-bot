@@ -30,8 +30,12 @@ async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25) -> list[di
 
 #muro y biografía
 
-async def comentar_en_muro(sub_client, com_id, user_id: str, texto: str) -> None:
+async def comentar_en_muro(sub_client, com_id, user_id: str, texto: str, responde_a: str | None = None) -> None:
+    """Un comentario en el muro de un perfil. Con responde_a (el ID de otro comentario), queda
+    colgado de ese comentario como respuesta."""
     datos = {"content": texto, "mediaList": [], "eventSource": "UserProfileView"}
+    if responde_a:
+        datos["respondTo"] = responde_a
     await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}/comment", datos)
 
 

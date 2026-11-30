@@ -10,6 +10,7 @@ from bot.dibujo.estilo import (
     lista,
     mencion,
     seccion,
+    versalitas,
 )
 from bot.textos.base import NOMBRE_BOT, P, nombre
 
@@ -283,3 +284,25 @@ DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrar
 
 #cuando alguien se va de un chat (solo si BOT_DESPEDIDA=si)
 DESPEDIDA = "{nombre} se ha ido del chat. ¡Hasta pronto! Bigotes le guarda el sitio. ᓚᘏᗢ"
+
+
+#logros
+LOGROS_BIGOTES = "Mis logros: espantar 9.999 creepers y dormir 16 horas al día. Imbatible."
+
+
+def lista_logros(nombre_de: str, filas: list[tuple[str, str, bool]]) -> str:
+    """(nombre, descripción, conseguido) de cada logro."""
+    total = sum(1 for _, _, si in filas if si)
+    return bloque(
+        seccion(f"Logros de {nombre_de}"),
+        f"[I]{total} de {len(filas)} desbloqueados",
+        *(f"{'✦' if si else VIÑETA} {n} — {d}" for n, d, si in filas),
+    )
+
+
+def logro_desbloqueado(nombre_de: str, logro: str, descripcion: str) -> str:
+    return bloque(
+        f"[CB]✦ {versalitas('¡Logro desbloqueado!')} ✦",
+        centrado(f"{nombre_de} consigue «{logro}»"),
+        f"[CI]{descripcion}",
+    )

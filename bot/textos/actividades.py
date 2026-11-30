@@ -217,3 +217,24 @@ def evento_cancelado(titulo: str, nombres: list[str]) -> str:
         *([centrado(_menciones(nombres))] if nombres else []),
         centrado("Lo siento, otra vez será. Bigotes se queda con el pastel."),
     )
+
+
+#resumen semanal
+TITULO_RESUMEN = "Resumen de la semana"
+SUBTITULO_RESUMEN = "los más activos de esta semana"
+RESUMEN_VACIO = "Esta semana aún no ha pasado nada que resumir. ¡A escribir!"
+RESUMEN_AQUI = "Hecho: cada domingo por la tarde publicaré aquí el resumen de la semana."
+RESUMEN_QUITADO = "Hecho: ya no publico el resumen de la semana."
+
+
+def resumen_semanal(activos: list[tuple[str, int]], mensajes: int, nuevos: int,
+                    cumples: list[tuple[str, str]], ricos: list[tuple[str, int]]) -> str:
+    return bloque(
+        encabezado("Resumen de la semana", f"{mensajes} mensajes · {nuevos} miembros nuevos"),
+        *(["", seccion("Los más activos"), *(f"{i}. {n} — {m} mensajes" for i, (n, m) in enumerate(activos, 1))]
+          if activos else []),
+        *(["", seccion("Cumpleaños que vienen"), *(f"{VIÑETA} {n} — {c}" for n, c in cumples)] if cumples else []),
+        *(["", seccion("Los más ricos"), *(f"{VIÑETA} {n} — {e} esmeraldas" for n, e in ricos)] if ricos else []),
+        "",
+        centrado("¡Gracias por otra semana genial! ᓚᘏᗢ"),
+    )

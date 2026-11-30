@@ -1962,6 +1962,176 @@ class TestAgenda(unittest.TestCase):
         self.assertEqual(self.e("!novoy"), textos.NOVOY_OK.format(titulo="Torneo"))
 
 
+class TestUtilidades(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        self.enviados = []
+        for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve")):
+            self.db.registrar_mensaje("123", uid, nick)
+
+    async def _enviar_a(self, chat_id, texto, menciones=None):
+        self.enviados.append((chat_id, texto, menciones))
+
+    def u(self, texto, autor="uid-1", nick="Alex", staff=False, chat="c", respondido=None, menciones=()):
+        ctx = contexto(db=self.db, autor_id=autor, autor_nick=nick, es_staff=staff, chat_id=chat,
+                       respondido=respondido, menciones=list(menciones), enviar_a=self._enviar_a, bot_id="uid-bot")
+        respuesta = comandos.responder(texto, ctx)
+        if asyncio.iscoroutine(respuesta):
+            respuesta = asyncio.run(respuesta)
+        return respuesta
+
+    def test_tags(self):
+        self.assertEqual(self.u("!tag crear ip-server mc.ejemplo.com"), textos.SOLO_STAFF)
+        self.assertEqual(self.u("!tag crear ip-server mc.ejemplo.com", staff=True), textos.TAG_OK.format(nombre="ip-server"))
+        self.assertEqual(self.u("!tag ip-server"), "mc.ejemplo.com")
+        self.assertIn("!ip-server", self.u("!tags"))
+        #no puede pisar un comando del bot ni tener un nombre raro
+        self.assertEqual(self.u("!tag crear perfil hola", staff=True), textos.TAG_NOMBRE_MALO)
+        self.assertEqual(self.u("!tag crear 1abc hola", staff=True), textos.TAG_NOMBRE_MALO)
+        self.assertEqual(self.u("!tag borrar ip-server", staff=True), textos.TAG_BORRADO.format(nombre="ip-server"))
+        self.assertEqual(self.u("!tag ip-server"), textos.TAG_NO_EXISTE)
+
+    def test_citas(self):
+        self.assertEqual(self.u("!cita"), textos.CITAS_VACIO)
+        respondido = {"user_id": "uid-2", "nickname": "Steve", "texto": "  Los creepers   también lloran  "}
+        self.assertEqual(self.u("!cita", respondido=respondido), textos.CITA_GUARDADA.format(numero=1, nombre="Steve"))
+        #la misma no se guarda dos veces, ni las de Bigotes
+        self.assertEqual(self.u("!cita", respondido=respondido), textos.CITA_NO_VALE)
+        self.assertEqual(self.u("!cita", respondido={"user_id": "uid-bot", "texto": "miau"}), textos.CITA_NO_VALE)
+        self.assertIn("«Los creepers también lloran»", self.u("!cita"))
+        self.assertIn("Steve", self.u("!cita @Steve", menciones=["uid-2"]))
+        self.assertEqual(self.u("!cita @Alex", menciones=["uid-1"]), textos.CITAS_VACIO)
+        self.assertEqual(self.u("!cita borrar 1"), textos.SOLO_STAFF)
+        self.assertEqual(self.u("!cita borrar 1", staff=True), textos.CITA_BORRADA)
+
+    def test_sugerencias(self):
+        #el staff elige su chat
+        self.assertEqual(self.u("!sugerencias aquí", staff=True, chat="chat-staff"), textos.SUGERENCIAS_AQUI)
+        self.assertEqual(self.u("!sugerir un evento de parkour", chat="general"), textos.SUGERIR_OK.format(numero=1))
+        chat, texto, _ = self.enviados[-1]
+        self.assertEqual(chat, "chat-staff")
+        self.assertIn("un evento de parkour", texto)
+        self.assertIn("un evento de parkour", self.u("!sugerencias", staff=True, chat="chat-staff"))
+        #aceptarla avisa en el chat donde se hizo, mencionando a quien la hizo
+        respuesta = self.u("!sugerencia aceptar 1 ¡el sábado!", staff=True, chat="chat-staff")
+        self.assertEqual(respuesta, textos.SUGERENCIA_AVISADA.format(numero=1))
+        chat, texto, menciones = self.enviados[-1]
+        self.assertEqual((chat, menciones), ("general", ["uid-1"]))
+        self.assertIn("¡el sábado!", texto)
+        self.assertEqual(self.u("!sugerencia aceptar 1", staff=True), textos.SUGERENCIA_NO_EXISTE)
+        self.assertEqual(self.u("!sugerencias", staff=True), textos.SUGERENCIAS_VACIO)
+
+    def test_como_mucho_tres_sugerencias_pendientes(self):
+        for i in range(3):
+            self.u(f"!sugerir idea {i}")
+        self.assertEqual(self.u("!sugerir otra"), textos.SUGERIR_NO.format(maximo=3))
+        #sin texto tampoco vale
+        self.assertEqual(self.u("!sugerir", autor="uid-2", nick="Steve"), textos.SUGERIR_NO.format(maximo=3))
+
+
+class TestMuro(unittest.TestCase):
+    def test_a_cuales_contestar(self):
+        from bot.sistemas import muro
+
+        def c(cid, uid="uid-1"):
+            return {"commentId": cid, "author": {"uid": uid, "nickname": "Alex"}}
+
+        db = nueva_db()
+        #la primera vez solo se apuntan
+        self.assertEqual(muro.a_cuales_contestar(db, "123", [c("a"), c("b")], "uid-bot"), [])
+        #del más antiguo al más nuevo, sin los del propio bot ni los ya vistos
+        nuevos = muro.a_cuales_contestar(db, "123", [c("e"), c("d", "uid-bot"), c("c"), c("b")], "uid-bot")
+        self.assertEqual([x["commentId"] for x in nuevos], ["c", "e"])
+        self.assertEqual(muro.a_cuales_contestar(db, "123", [c("e"), c("c")], "uid-bot"), [])
+        #como mucho cinco por vuelta
+        muchos = [c(f"x{i}") for i in range(9)]
+        self.assertEqual(len(muro.a_cuales_contestar(db, "123", muchos, "uid-bot")), muro.MAX_POR_VUELTA)
+
+    def test_las_frases_llevan_el_nombre(self):
+        from bot import datos
+        for frase in datos.cargar("muro")["respuestas"]:
+            self.assertIn("{nombre}", frase)
+
+
+class TestResumenSemanal(unittest.TestCase):
+    def setUp(self):
+        tiempo.usar_zona("America/Bogota")
+        self.db = nueva_db()
+
+    def r(self, texto, **datos):
+        respuesta = responder(texto, db=self.db, **datos)
+        return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
+
+    def test_cuenta_por_semana_y_resume(self):
+        from bot.sistemas import resumen
+        for _ in range(3):
+            resumen.contar_mensaje(self.db, "123", "uid-1", "Alex")
+        resumen.contar_mensaje(self.db, "123", "uid-2", "Steve")
+        #otra comunidad no cuenta
+        resumen.contar_mensaje(self.db, "999", "uid-3", "Zombi")
+        datos = resumen.de_la_semana(self.db, "123")
+        self.assertEqual([(n, m) for _, n, m in datos.activos], [("Alex", 3), ("Steve", 1)])
+        self.assertEqual(datos.mensajes, 4)
+        texto = self.r("!resumen")
+        self.assertIn("1. Alex — 3 mensajes", texto)
+        self.assertIn("4 mensajes", texto)
+
+    def test_vacio_y_solo_staff_elige_el_chat(self):
+        from bot.sistemas import resumen
+        self.assertEqual(self.r("!resumen"), textos.RESUMEN_VACIO)
+        self.assertEqual(self.r("!resumen aquí", chat_id="c"), textos.SOLO_STAFF)
+        self.assertEqual(self.r("!resumen aquí", chat_id="c", es_staff=True), textos.RESUMEN_AQUI)
+        self.assertEqual(resumen.chat(self.db, "123"), "c")
+        self.r("!resumen no", es_staff=True)
+        self.assertIsNone(resumen.chat(self.db, "123"))
+
+    def test_se_publica_el_domingo_por_la_tarde_una_vez(self):
+        from datetime import datetime
+
+        from bot.sistemas import resumen
+        resumen.poner_chat(self.db, "123", "c")
+        zona = tiempo.ahora().tzinfo
+        sabado = datetime(2026, 12, 5, 21, 0, tzinfo=zona)
+        domingo_pronto = datetime(2026, 12, 6, 10, 0, tzinfo=zona)
+        domingo_tarde = datetime(2026, 12, 6, 20, 30, tzinfo=zona)
+        for momento, esperado in [(sabado, []), (domingo_pronto, []), (domingo_tarde, [("123", "c")]),
+                                  (domingo_tarde, [])]:
+            with mock.patch("bot.nucleo.tiempo.ahora", return_value=momento):
+                self.assertEqual(resumen.toca_publicar(self.db), esperado, momento)
+
+    def test_semana(self):
+        from datetime import date
+
+        from bot.sistemas import resumen
+        self.assertEqual(resumen.semana(date(2026, 11, 30)), "2026-W49")
+        self.assertEqual(resumen.semana(date(2026, 12, 6)), "2026-W49")
+
+
+class TestLogros(unittest.TestCase):
+    def test_catalogo_bien_escrito(self):
+        from bot.sistemas import logros
+        claves = [lg.clave for lg in logros.catalogo()]
+        self.assertEqual(len(claves), len(set(claves)))
+        for logro in logros.catalogo():
+            self.assertIn(logro.tipo, logros._MEDIDAS, logro.clave)
+            self.assertGreater(logro.meta, 0)
+
+    def test_se_desbloquean_una_vez(self):
+        from bot.sistemas import logros
+        db = nueva_db()
+        for _ in range(99):
+            db.registrar_mensaje("123", "uid-1", "Alex")
+        self.assertEqual(logros.revisar(db, "123", "uid-1"), [])
+        db.registrar_mensaje("123", "uid-1", "Alex")
+        self.assertEqual([lg.clave for lg in logros.revisar(db, "123", "uid-1")], ["charlatan"])
+        self.assertEqual(logros.revisar(db, "123", "uid-1"), [])
+        db.casar("123", "uid-1", "Alex", "uid-2", "Steve")
+        self.assertEqual([lg.clave for lg in logros.revisar(db, "123", "uid-1")], ["enamorado"])
+        texto = asyncio.run(comandos.responder("!logros", contexto(db=db, autor_id="uid-1", autor_nick="Alex")))
+        self.assertIn("2 de", texto)
+        self.assertIn("✦ Charlatán", texto)
+
+
 class TestCopias(unittest.TestCase):
     def test_una_copia_al_dia_y_solo_las_ultimas(self):
         import sqlite3

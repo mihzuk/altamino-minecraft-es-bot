@@ -12,3 +12,4 @@ from bot.textos.economia import *  # noqa: F403
 from bot.textos.juegos import *  # noqa: F403
 from bot.textos.roleplay import *  # noqa: F403
 from bot.textos.staff import *  # noqa: F403
+from bot.textos.utilidades import *  # noqa: F403

@@ -6,8 +6,22 @@ Cada módulo registra sus comandos con @comando al importarse:
   economia y staff
 """
 
-from bot.comandos import actividades, ayuda, comunidad, economia, juegos, roleplay, staff  # noqa: F401
-from bot.comandos.actividades import aviso_evento, aviso_recordatorio, resultado_sorteo
+from bot.comandos import (  # noqa: F401
+    actividades,
+    ayuda,
+    comunidad,
+    economia,
+    juegos,
+    roleplay,
+    staff,
+    utilidades,
+)
+from bot.comandos.actividades import (
+    aviso_evento,
+    aviso_recordatorio,
+    mensaje_resumen,
+    resultado_sorteo,
+)
 from bot.comandos.base import (
     COMANDOS,
     Comando,
@@ -22,6 +36,6 @@ from bot.comandos.comunidad import felicitacion, fondo_de_perfil
 from bot.comandos.staff import CLAVE_NOVEDADES
 
 __all__ = [
-    "CLAVE_NOVEDADES", "COMANDOS", "aviso_evento", "Comando", "Contexto", "Respuesta", "aviso_recordatorio", "comando",
+    "CLAVE_NOVEDADES", "COMANDOS", "aviso_evento", "mensaje_resumen", "Comando", "Contexto", "Respuesta", "aviso_recordatorio", "comando",
     "felicitacion", "fondo_de_perfil", "objetivo_perfil", "resultado_sorteo", "responder", "separar",
 ]

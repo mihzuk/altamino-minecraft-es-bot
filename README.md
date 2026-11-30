@@ -82,7 +82,8 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | Comando | Qué hace |
 |---|---|
 | `!ayuda` | El menú: `!ayuda-comunidad`, `!ayuda-juegos`, `!ayuda-roleplay`, `!ayuda-economia`, `!ayuda-tienda` y `!ayuda-eventos`. `!ayuda trivia` explica un comando |
-| `!reglas` | Reglas de la comunidad |
+| `!reglas` | Reglas de la comunidad, con el enlace al blog de normas si el staff lo ha puesto. `!staff` muestra quién es el staff ahora mismo |
+| `!logros` | Tus insignias: se consiguen solas escribiendo, acertando la trivia, recibiendo gracias, juntando esmeraldas o casándote. Bigotes las anuncia al momento |
 | `!perfil` | Tu ficha como tarjeta: foto, nivel y reputación de AltAmino, mensajes y aciertos de trivia. Con `@alguien`, la suya. `!perfil texto` la da escrita |
 | `!gracias` | `!gracias @alguien` le da un punto de agradecimiento (también vale `!rep`). Hasta 3 al día, a personas distintas. Salen en `!perfil` y en `!top-gracias` |
 | `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
@@ -133,6 +134,17 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!encuesta` | `!encuesta ¿Mejor bioma? / Jungla / Desierto`; se vota con `!votar 1`, se consulta con `!resultados` y se cierra con `!cerrar` o sola a los 10 minutos |
 | `!participar` | Apúntate al sorteo del chat; `!sorteo` muestra el premio, participantes y tiempo restante |
 | `!recordar` | `!recordar 30m regar el trigo` te menciona cuando toque; `!recordatorios` lista los tuyos y `!olvidar 1` quita uno |
+| `!eventos` | Los próximos eventos de la comunidad. `!voy` te apunta y Bigotes te avisa un día antes, una hora antes y al empezar; `!novoy` te borra |
+| `!resumen` | Lo mejor de la semana: los más activos, los nuevos, los cumpleaños que vienen y los más ricos. Se publica solo cada domingo por la tarde |
+
+### Utilidades
+
+| Comando | Qué hace |
+|---|---|
+| `!afk` | `!afk comiendo` avisa a quien te mencione de que no estás; al volver, Bigotes te dice quién te buscó |
+| `!cita` | Respondiendo a un mensaje lo guarda como cita; sin responder, saca una al azar (`!cita @alguien`, una suya) |
+| `!sugerir` | Manda una idea al staff; Bigotes te avisa cuando la acepten o la rechacen |
+| `!tags` | Respuestas que crea el staff: con `!tag crear ip-server mc.ejemplo.com`, cualquiera puede escribir `!ip-server` |
 
 ### Herramientas de staff
 
@@ -146,11 +158,15 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
-| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, despedida, espera entre comandos, zona horaria y enlace a las normas |
+| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, despedida, espera entre comandos, zona horaria y enlace a las normas |
+| `!regla` | `!regla añadir texto`, `!regla quitar 2` o `!regla restaurar`: cambia las normas que salen en `!reglas` y en la bienvenida |
+| `!evento 5/12 18:00 título` | Crea un evento en ese chat (con la hora de la comunidad); `!evento borrar 3` lo cancela y avisa a los apuntados |
+| `!sugerencias aquí` | Las sugerencias nuevas llegan a ese chat; `!sugerencia aceptar 3` o `rechazar 3` (con una nota) responde a quien la hizo |
+| `!resumen aquí` | Publica el resumen de la semana en ese chat cada domingo por la tarde |
 
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 
-Cuando alguien entra en la comunidad, Bigotes le deja un comentario de bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
+Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
 
 Para `!server` y los avisos de versiones, Bigotes pregunta a dos servicios públicos: [mcsrvstat.us](https://mcsrvstat.us) (solo se le manda la dirección del servidor) y la lista oficial de versiones de Minecraft. No se les manda nada de la comunidad ni de quien escribe.
 

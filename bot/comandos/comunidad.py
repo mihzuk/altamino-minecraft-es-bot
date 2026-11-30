@@ -14,10 +14,11 @@ from bot.comandos.base import (
     nick_de,
     objetivo_perfil,
     redondeado,
+    tarjeta_ranking,
 )
-from bot.dibujo.tarjetas import DatosPerfil, FilaTop, tarjeta_perfil, tarjeta_top
+from bot.dibujo.tarjetas import DatosPerfil, tarjeta_perfil
 from bot.nucleo import tiempo
-from bot.sistemas import cumpleanos, equipo, normas, ranking, reglas_economia
+from bot.sistemas import cumpleanos, equipo, logros, normas, ranking, reglas_economia
 
 
 @comando("reglas")
@@ -190,21 +191,8 @@ async def _top(ctx: Contexto, tipo: str):
         return texto
 
     try:
-        enlaces = [p[4] for p in puestos]
-        #en los rankings propios la base de datos no guarda la foto: se pide a AltAmino
-        faltan = [i for i, p in enumerate(puestos) if p[4] is None and p[5]]
-        if faltan and ctx.sub_client is not None:
-            perfiles = await asyncio.gather(
-                *(ctx.sub_client.get_user_info(puestos[i][5]) for i in faltan), return_exceptions=True)
-            for i, perfil in zip(faltan, perfiles, strict=True):
-                if not isinstance(perfil, BaseException):
-                    enlaces[i] = getattr(perfil, "icon", None)
-        *fotos_puestos, logo = await fotos.descargar_varias([*enlaces, ctx.foto_bot])
-        filas = [FilaTop(textos.nombre(p[0]), p[2], p[3], foto)
-                 for p, foto in zip(puestos, fotos_puestos, strict=True)]
-        subtitulo = textos.TOP_SUBTITULOS[tipo]
-        imagen = await asyncio.to_thread(tarjeta_top, textos.TITULO_TOP,
-                                         subtitulo[:1].upper() + subtitulo[1:], filas, logo)
+        imagen = await tarjeta_ranking(ctx.sub_client, ctx.foto_bot, textos.TITULO_TOP, textos.TOP_SUBTITULOS[tipo],
+                                       [(p[0], p[2], p[3], p[4], p[5]) for p in puestos])
     except Exception:
         return texto
     return Respuesta(textos.PIE_TOP.format(subtitulo=textos.TOP_SUBTITULOS[tipo]), imagen=imagen,
@@ -327,3 +315,14 @@ async def _unete(ctx: Contexto) -> str:
         except Exception:
             pass
     return textos.UNETE_OK.format(titulo=titulo)
+
+
+#logros
+@comando("logros")
+async def _logros(ctx: Contexto) -> str:
+    user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
+    if ctx.bot_id and user_id == ctx.bot_id:
+        return textos.LOGROS_BIGOTES
+    nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
+    tiene = logros.conseguidos(ctx.db, ctx.com_id, user_id)
+    return textos.lista_logros(nombre, [(lg.nombre, lg.descripcion, lg.clave in tiene) for lg in logros.catalogo()])
