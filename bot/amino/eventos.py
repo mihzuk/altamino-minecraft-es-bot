@@ -25,6 +25,8 @@ from bot.sistemas import trivia as trivia_mod
 from bot.sistemas.borrados import RegistroBorrados
 from bot.sistemas.juegos.ahorcado import GestorAhorcado
 from bot.sistemas.juegos.base import GestorPartidas
+from bot.sistemas.juegos.blackjack import GestorBlackjack
+from bot.sistemas.juegos.encadenada import GestorEncadenada
 from bot.sistemas.matrimonio import GestorPropuestas
 
 log = logging.getLogger("bot")
@@ -96,6 +98,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     propuestas = GestorPropuestas()
     partidas = GestorPartidas()
     ahorcados = GestorAhorcado()
+    blackjack = GestorBlackjack()
+    encadenadas = GestorEncadenada()
 
     async def revisar_sorteos() -> None:
         """Sortea los que ya han terminado y anuncia a los ganadores en su chat."""
@@ -236,6 +240,15 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.error("No pude publicar el resumen semanal: %s", error)
 
+    async def revisar_encadenadas() -> None:
+        """Las palabras encadenadas sin palabra nueva en un minuto: gana el último que acertó."""
+        for chat_id, partida in encadenadas.caducadas():
+            try:
+                await enviar(client.get_community_client(int(partida.com_id)), chat_id,
+                             comandos.juegos.fin_encadenada(partida))
+            except Exception as error:
+                log.error("No pude cerrar la palabra encadenada de %s: %s", chat_id, error)
+
     async def revisar_partidas() -> None:
         """Las partidas en las que alguien lleva 5 minutos sin mover: pierde quien tenía el turno."""
         for chat_id, partida in partidas.caducadas():
@@ -274,7 +287,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
-                            publicar_resumen, revisar_partidas, hacer_copia):
+                            publicar_resumen, revisar_partidas, revisar_encadenadas, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -505,6 +518,12 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             respuesta_juego = comandos.mesa.jugar_mensaje(db, partidas, str(event.comId), msg.chatId,
                                                           autor.userId, msg.content, ajustes.si("tarjetas"))
             if respuesta_juego is None:
+                respuesta_juego = comandos.casino.jugar_blackjack(db, blackjack, str(event.comId), msg.chatId,
+                                                                  autor.userId, autor.nickname, msg.content)
+            if respuesta_juego is None:
+                respuesta_juego = comandos.juegos.jugar_encadenada(encadenadas, msg.chatId, autor.userId,
+                                                                   autor.nickname, msg.content)
+            if respuesta_juego is None:
                 respuesta_juego = comandos.mesa.letra_ahorcado(ahorcados, msg.chatId, autor.nickname, msg.content)
             if respuesta_juego is not None:
                 await contestar(event.sub_client, msg.chatId, respuesta_juego)
@@ -553,6 +572,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             propuestas=propuestas,
             partidas=partidas,
             ahorcados=ahorcados,
+            blackjack=blackjack,
+            encadenadas=encadenadas,
             cliente=client,
             apagar=apagar,
         )

@@ -2367,6 +2367,122 @@ class TestDamasYDuelo(unittest.TestCase):
         self.assertEqual(p.extra, [2, 0])
 
 
+class TestCasino(unittest.TestCase):
+    def setUp(self):
+        from bot.sistemas.juegos.blackjack import GestorBlackjack
+        self.db = nueva_db()
+        self.db.pagar_esmeraldas("123", "uid-1", "Alex", 100)
+        self.blackjack = GestorBlackjack()
+
+    def c(self, texto):
+        return responder(texto, db=self.db, autor_id="uid-1", autor_nick="Alex", chat_id="c",
+                         blackjack=self.blackjack)
+
+    def test_la_casa_gana_un_poco(self):
+        from bot.sistemas.juegos import casino
+        self.assertTrue(0.8 < casino.esperanza_tragaperras() < 1)
+        self.assertTrue(0.5 < casino.esperanza_rasca() < 1)
+
+    def test_tragaperras(self):
+        from bot.sistemas.juegos.casino import Tirada
+        with mock.patch("bot.sistemas.juegos.casino.tragaperras", return_value=Tirada(["Oro"] * 3, 120)):
+            texto = self.c("!tragaperras 10")
+        self.assertIn("Ganas 120", texto)
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 210)
+        self.assertEqual(self.c("!tragaperras 5000"), textos.APUESTA_MALA.format(minimo=5, maximo=1000))
+        self.assertEqual(self.c("!tragaperras 999"), textos.SIN_FONDOS.format(cantidad=999))
+
+    def test_rueda_una_vez_al_dia(self):
+        self.assertIn("gira la rueda", self.c("!rueda"))
+        self.assertGreater(self.db.esmeraldas("123", "uid-1"), 100)
+        self.assertTrue(self.c("!rueda").startswith("Ya has girado la rueda hoy"))
+
+    def test_rasca(self):
+        with mock.patch("bot.sistemas.juegos.casino.rasca", return_value=0):
+            self.assertIn("vacío", self.c("!rasca"))
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 80)
+
+    def test_valor_de_las_manos(self):
+        from bot.sistemas.juegos.blackjack import es_blackjack, valor
+        self.assertEqual(valor(["A♠", "K♥"]), 21)
+        self.assertTrue(es_blackjack(["A♠", "K♥"]))
+        self.assertEqual(valor(["A♠", "A♥", "9♦"]), 21)
+        self.assertEqual(valor(["K♠", "Q♥", "5♦"]), 25)
+
+    def test_blackjack(self):
+        from bot.comandos import casino as cmd_casino
+        #un mazo preparado: el jugador recibe 10 y 6, la banca 10 y 7; al pedir sale un 5 (21)
+        mazo = ["5♣", "7♦", "10♥", "6♠", "10♣"]
+        with mock.patch.object(self.blackjack._azar, "shuffle", lambda m: m.__init__(mazo)):
+            texto = self.c("!blackjack 50")
+        self.assertIn("pedir o plantarse", texto)
+        self.assertEqual(self.c("!blackjack 10"), textos.BLACKJACK_EN_MARCHA)
+        #pedir: 10 + 6 + 5 = 21, se planta solo y gana a 17
+        final = cmd_casino.jugar_blackjack(self.db, self.blackjack, "123", "c", "uid-1", "Alex", "pedir")
+        self.assertIn("Ganas", final)
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 150)
+        self.assertIsNone(self.blackjack.activa("c", "uid-1"))
+        #un mensaje normal no cuenta como jugada
+        self.assertIsNone(cmd_casino.jugar_blackjack(self.db, self.blackjack, "123", "c", "uid-1", "Alex", "pedir"))
+
+    def test_blackjack_pasarse(self):
+        from bot.comandos import casino as cmd_casino
+        mazo = ["K♣", "7♦", "10♥", "6♠", "10♣"]
+        with mock.patch.object(self.blackjack._azar, "shuffle", lambda m: m.__init__(mazo)):
+            self.c("!blackjack 50")
+        final = cmd_casino.jugar_blackjack(self.db, self.blackjack, "123", "c", "uid-1", "Alex", "pido")
+        self.assertIn("Gana Bigotes", final)
+        self.assertEqual(self.db.esmeraldas("123", "uid-1"), 50)
+
+
+class TestJuegosDeChat(unittest.TestCase):
+    def test_trivia_por_categorias(self):
+        from bot.sistemas.trivia import CATEGORIAS, PREGUNTAS
+        self.assertGreaterEqual(len(PREGUNTAS), 100)
+        for categoria in ("mobs", "bloques", "mundo", "redstone", "crafteo", "historia"):
+            self.assertIn(categoria, CATEGORIAS)
+        trivia = GestorTrivia()
+        texto = responder("!trivia redstone", trivia=trivia, chat_id="c")
+        preguntas_redstone = {p for p, _, _ in CATEGORIAS["redstone"]}
+        self.assertIn(trivia.activa("c").pregunta, preguntas_redstone)
+        self.assertIn(trivia.activa("c").pregunta, texto)
+        self.assertTrue(responder("!trivia pociones", trivia=GestorTrivia(), chat_id="d").startswith("No conozco"))
+
+    def test_que_prefieres(self):
+        from bot import datos
+        encuestas = GestorEncuestas()
+        texto = responder("!queprefieres", encuestas=encuestas, chat_id="c")
+        encuesta = encuestas.activa("c")
+        self.assertEqual(len(encuesta.opciones), 2)
+        self.assertIn(encuesta.opciones[0], texto)
+        self.assertTrue(all(len(d) == 2 for d in datos.cargar("dilemas")["dilemas"]))
+
+    def test_palabra_encadenada(self):
+        from bot.comandos import juegos as cmd_juegos
+        from bot.sistemas.juegos.encadenada import GestorEncadenada
+        gestor = GestorEncadenada()
+        responder("!encadenada", encadenadas=gestor, chat_id="c")
+        activa = gestor.activa("c")
+        letra = activa.letra
+        #una palabra que no empieza por la letra no cuenta (es un mensaje normal)
+        otra = "z" if letra != "z" else "y"
+        self.assertIsNone(cmd_juegos.jugar_encadenada(gestor, "c", "uid-1", "Alex", otra + "orro"))
+        respuesta = cmd_juegos.jugar_encadenada(gestor, "c", "uid-1", "Alex", letra + "aaaas")
+        self.assertIn("Alex", respuesta)
+        #el mismo no puede jugar dos veces seguidas
+        self.assertEqual(cmd_juegos.jugar_encadenada(gestor, "c", "uid-1", "Alex", "saco"), textos.ENCADENADA_MISMO)
+        self.assertIn("Steve", cmd_juegos.jugar_encadenada(gestor, "c", "uid-2", "Steve", "Sombrero"))
+        #repetida no vale
+        activa.palabra = "trass"
+        activa.ultimo_id = "uid-2"
+        self.assertEqual(cmd_juegos.jugar_encadenada(gestor, "c", "uid-1", "Alex", "sombrero"),
+                         textos.ENCADENADA_REPETIDA)
+        #al acabar el tiempo gana el último que acertó
+        activa.ultima -= 61
+        [(chat, terminada)] = gestor.caducadas()
+        self.assertIn("gana Steve", cmd_juegos.fin_encadenada(terminada))
+
+
 class TestRetos(unittest.TestCase):
     def setUp(self):
         from bot.sistemas.juegos import GestorPartidas

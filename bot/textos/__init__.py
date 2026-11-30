@@ -7,6 +7,7 @@ resto del bot los usa como textos.ALGO, venga del archivo que venga.
 from bot.textos.actividades import *  # noqa: F403
 from bot.textos.ayuda import *  # noqa: F403
 from bot.textos.base import *  # noqa: F403
+from bot.textos.casino import *  # noqa: F403
 from bot.textos.comunidad import *  # noqa: F403
 from bot.textos.economia import *  # noqa: F403
 from bot.textos.juegos import *  # noqa: F403

@@ -14,6 +14,8 @@ from bot.sistemas.borrados import RegistroBorrados
 from bot.sistemas.encuestas import GestorEncuestas
 from bot.sistemas.juegos.ahorcado import GestorAhorcado
 from bot.sistemas.juegos.base import GestorPartidas
+from bot.sistemas.juegos.blackjack import GestorBlackjack
+from bot.sistemas.juegos.encadenada import GestorEncadenada
 from bot.sistemas.matrimonio import GestorPropuestas
 from bot.sistemas.trivia import GestorTrivia
 
@@ -62,6 +64,8 @@ class Contexto:
     #las partidas de juegos de mesa y los ahorcados en marcha (solo en memoria)
     partidas: GestorPartidas | None = None
     ahorcados: GestorAhorcado | None = None
+    blackjack: GestorBlackjack | None = None
+    encadenadas: GestorEncadenada | None = None
 
 
 @dataclass(frozen=True)

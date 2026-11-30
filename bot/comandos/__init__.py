@@ -9,6 +9,7 @@ Cada módulo registra sus comandos con @comando al importarse:
 from bot.comandos import (  # noqa: F401
     actividades,
     ayuda,
+    casino,
     comunidad,
     economia,
     juegos,

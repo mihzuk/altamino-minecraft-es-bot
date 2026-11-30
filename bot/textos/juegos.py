@@ -107,3 +107,32 @@ def servidor(direccion: str, filas: list[tuple[str, str]]) -> str:
         f"[B]{direccion} ● encendido",
         lista(filas, etiquetas_versalitas=True),
     )
+TRIVIA_CATEGORIAS = f"No conozco esa categoría. Prueba con: {{categorias}}. O {P}trivia sola para cualquiera."
+
+
+#palabra encadenada
+ENCADENADA_REPETIDA = "Esa palabra ya ha salido. ¡Otra!"
+ENCADENADA_MISMO = "No vale jugar dos veces seguidas. Deja que conteste otra persona."
+
+
+def encadenada_inicio(palabra: str, letra: str) -> str:
+    return bloque(
+        "[CB]✦ ᴘᴀʟᴀʙʀᴀ ᴇɴᴄᴀᴅᴇɴᴀᴅᴀ ✦",
+        centrado(f"Empiezo yo: {palabra.upper()}"),
+        centrado(f"La siguiente empieza por «{letra.upper()}». Sin repetir y sin jugar dos veces seguidas."),
+        "[CI]Si pasa un minuto sin palabra, gana el último que acertó",
+    )
+
+
+def encadenada_turno(palabra: str, letra: str, nombre_de: str | None) -> str:
+    quien = f"{nombre_de}: " if nombre_de else ""
+    return centrado(f"{quien}{palabra.upper()} → ahora por «{letra.upper()}»")
+
+
+def encadenada_final(ganador: str | None, palabras: int) -> str:
+    if not ganador:
+        return centrado("Nadie siguió la cadena... ¡otra vez será!")
+    return bloque(
+        "[CB]✦ ᴘᴀʟᴀʙʀᴀ ᴇɴᴄᴀᴅᴇɴᴀᴅᴀ ✦",
+        centrado(f"Se acabó el tiempo: ¡gana {ganador}! Cadena de {palabras} palabras."),
+    )

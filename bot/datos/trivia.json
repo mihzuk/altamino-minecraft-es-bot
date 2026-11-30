@@ -199,6 +199,976 @@
         "Semillas",
         "Zanahorias"
       ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Cuántos corazones de vida tiene un jugador?",
+      "correcta": "10",
+      "incorrectas": [
+        "8",
+        "12",
+        "20"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob deja caer lágrimas de ghast?",
+      "correcta": "El ghast",
+      "incorrectas": [
+        "El blaze",
+        "El phantom",
+        "El wither"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Con qué se domestica un lobo?",
+      "correcta": "Con huesos",
+      "incorrectas": [
+        "Con carne cruda",
+        "Con pescado",
+        "Con trigo"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Con qué se domestica un gato?",
+      "correcta": "Con pescado crudo",
+      "incorrectas": [
+        "Con leche",
+        "Con huesos",
+        "Con trigo"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué jefe se invoca con arena de almas y tres cráneos de esqueleto wither?",
+      "correcta": "El Wither",
+      "incorrectas": [
+        "El dragón del End",
+        "El guardián anciano",
+        "El Warden"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob vive en las ciudades antiguas y se guía por el sonido porque no ve?",
+      "correcta": "El Warden",
+      "incorrectas": [
+        "El enderman",
+        "El Wither",
+        "El esqueleto"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob aparece de noche si llevas varios días sin dormir?",
+      "correcta": "El phantom",
+      "incorrectas": [
+        "El murciélago",
+        "El vex",
+        "La bruja"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Con qué se crían las vacas?",
+      "correcta": "Con trigo",
+      "incorrectas": [
+        "Con zanahorias",
+        "Con semillas",
+        "Con patatas"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Con qué se pueden criar los cerdos?",
+      "correcta": "Con zanahorias",
+      "incorrectas": [
+        "Con trigo",
+        "Con semillas",
+        "Con manzanas"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Con qué se crían las gallinas?",
+      "correcta": "Con semillas",
+      "incorrectas": [
+        "Con trigo",
+        "Con zanahorias",
+        "Con pan"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob puede convertir a un aldeano en aldeano zombi?",
+      "correcta": "El zombi",
+      "incorrectas": [
+        "La bruja",
+        "El esqueleto",
+        "El creeper"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué hace falta para curar a un aldeano zombi?",
+      "correcta": "Una poción arrojadiza de debilidad y una manzana dorada",
+      "incorrectas": [
+        "Solo una manzana dorada",
+        "Un cubo de leche",
+        "Una poción de curación"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob acuático suelta tinta?",
+      "correcta": "El calamar",
+      "incorrectas": [
+        "El pez globo",
+        "El delfín",
+        "El ajolote"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob puede soltar un tridente?",
+      "correcta": "El ahogado",
+      "incorrectas": [
+        "El guardián",
+        "El esqueleto",
+        "El zombi"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob protege los monumentos oceánicos y da fatiga minera?",
+      "correcta": "El guardián anciano",
+      "incorrectas": [
+        "El ahogado",
+        "El Warden",
+        "El shulker"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob del End dispara proyectiles que te hacen levitar?",
+      "correcta": "El shulker",
+      "incorrectas": [
+        "El enderman",
+        "El endermita",
+        "El phantom"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob defiende a los aldeanos?",
+      "correcta": "El gólem de hierro",
+      "incorrectas": [
+        "El gólem de nieve",
+        "El lobo",
+        "El gato"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Cuántos bloques de hierro hacen falta para construir un gólem de hierro?",
+      "correcta": "4",
+      "incorrectas": [
+        "3",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué illager invoca vexes?",
+      "correcta": "El evocador",
+      "incorrectas": [
+        "El vindicador",
+        "La bruja",
+        "El saqueador"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob suelta el tótem de la inmortalidad?",
+      "correcta": "El evocador",
+      "incorrectas": [
+        "El vindicador",
+        "La bruja",
+        "El saqueador"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué piglin ataca siempre al jugador y vive en los bastiones?",
+      "correcta": "El piglin bruto",
+      "incorrectas": [
+        "El piglin zombificado",
+        "El hoglin",
+        "El zoglin"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué se les da a los piglins para hacer trueques?",
+      "correcta": "Lingotes de oro",
+      "incorrectas": [
+        "Esmeraldas",
+        "Pepitas de oro",
+        "Diamantes"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob camina sobre la lava y se puede montar en el Nether?",
+      "correcta": "El strider",
+      "incorrectas": [
+        "El hoglin",
+        "El ghast",
+        "El cubo de magma"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob suelta escamas para hacer armadura de lobo?",
+      "correcta": "El armadillo",
+      "incorrectas": [
+        "La tortuga",
+        "El sniffer",
+        "El ajolote"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob desentierra semillas antiguas?",
+      "correcta": "El sniffer",
+      "incorrectas": [
+        "El armadillo",
+        "El camello",
+        "El panda"
+      ]
+    },
+    {
+      "categoria": "mobs",
+      "pregunta": "¿Qué mob pasivo da lana al esquilarlo?",
+      "correcta": "La oveja",
+      "incorrectas": [
+        "La vaca",
+        "La llama",
+        "El conejo"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué pico hace falta como mínimo para minar obsidiana?",
+      "correcta": "El de diamante",
+      "incorrectas": [
+        "El de hierro",
+        "El de oro",
+        "El de piedra"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué pico hace falta como mínimo para minar diamantes?",
+      "correcta": "El de hierro",
+      "incorrectas": [
+        "El de piedra",
+        "El de oro",
+        "El de madera"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Cuál es el material del mejor equipo del juego?",
+      "correcta": "La netherita",
+      "incorrectas": [
+        "El diamante",
+        "La esmeralda",
+        "La obsidiana"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿En qué bloque se encuentra la netherita?",
+      "correcta": "En los escombros ancestrales",
+      "incorrectas": [
+        "En el cuarzo del Nether",
+        "En el basalto",
+        "En la piedra negra"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué se combina con 4 fragmentos de netherita para hacer un lingote?",
+      "correcta": "4 lingotes de oro",
+      "incorrectas": [
+        "4 diamantes",
+        "4 lingotes de hierro",
+        "4 esmeraldas"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué hace falta para mejorar equipo de diamante a netherita?",
+      "correcta": "Una plantilla de mejora en la mesa de herrería",
+      "incorrectas": [
+        "Solo un yunque",
+        "Experiencia",
+        "Polvo de blaze"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Con qué se enciende un portal al Nether?",
+      "correcta": "Con un mechero",
+      "incorrectas": [
+        "Con una antorcha",
+        "Con redstone",
+        "Con agua"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué bloque hace rebotar al caer encima?",
+      "correcta": "El bloque de slime",
+      "incorrectas": [
+        "El bloque de miel",
+        "La lana",
+        "La paja"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué bloque te deja deslizar despacio pegado a una pared?",
+      "correcta": "El bloque de miel",
+      "incorrectas": [
+        "El bloque de slime",
+        "La arena de almas",
+        "El hielo"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué bloque permite reaparecer en el Nether?",
+      "correcta": "El ancla de reaparición",
+      "incorrectas": [
+        "La cama",
+        "El faro",
+        "La magnetita"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Con qué se carga el ancla de reaparición?",
+      "correcta": "Con piedra luminosa",
+      "incorrectas": [
+        "Con polvo de redstone",
+        "Con lava",
+        "Con carbón"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué hace la magnetita?",
+      "correcta": "Hace que una brújula apunte a ella",
+      "incorrectas": [
+        "Atrae los objetos cercanos",
+        "Da luz",
+        "Repele a los mobs"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué objeto se consigue al derrotar al Wither?",
+      "correcta": "La estrella del Nether",
+      "incorrectas": [
+        "El huevo de dragón",
+        "El tótem de la inmortalidad",
+        "La cabeza de dragón"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué objeto hace falta para craftear un faro?",
+      "correcta": "La estrella del Nether",
+      "incorrectas": [
+        "Un ojo de ender",
+        "El corazón del mar",
+        "Un tótem"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué objeto se lanza para encontrar una fortaleza?",
+      "correcta": "El ojo de ender",
+      "incorrectas": [
+        "La brújula",
+        "Un mapa",
+        "La perla de ender"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Cuántos ojos de ender hacen falta para activar un portal del End?",
+      "correcta": "12",
+      "incorrectas": [
+        "8",
+        "10",
+        "16"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué bloques alrededor de la mesa de encantamientos dan mejores encantamientos?",
+      "correcta": "Las estanterías",
+      "incorrectas": [
+        "El lapislázuli",
+        "La obsidiana",
+        "Las velas"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Cuántas estanterías hacen falta para llegar al nivel 30 de encantamiento?",
+      "correcta": "15",
+      "incorrectas": [
+        "10",
+        "20",
+        "12"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "Además de experiencia, ¿qué se gasta al encantar en la mesa?",
+      "correcta": "Lapislázuli",
+      "incorrectas": [
+        "Redstone",
+        "Diamantes",
+        "Oro"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué objeto te salva una vez de morir si lo llevas en la mano?",
+      "correcta": "El tótem de la inmortalidad",
+      "incorrectas": [
+        "La manzana de oro encantada",
+        "Los élitros",
+        "El escudo"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Dónde se encuentran los élitros?",
+      "correcta": "En los barcos de las ciudades del End",
+      "incorrectas": [
+        "En las fortalezas",
+        "En los bastiones",
+        "En los templos del desierto"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Con qué se reparan los élitros en un yunque?",
+      "correcta": "Con membranas de phantom",
+      "incorrectas": [
+        "Con cuero",
+        "Con plumas",
+        "Con hilo"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué bloque no se puede romper en supervivencia?",
+      "correcta": "La roca madre",
+      "incorrectas": [
+        "La obsidiana",
+        "La piedra negra",
+        "Los escombros ancestrales"
+      ]
+    },
+    {
+      "categoria": "bloques",
+      "pregunta": "¿Qué objeto se consigue al vencer al dragón del End?",
+      "correcta": "El huevo de dragón",
+      "incorrectas": [
+        "La estrella del Nether",
+        "Los élitros",
+        "El tótem"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Qué mineral solo aparece en los biomas de montaña?",
+      "correcta": "La esmeralda",
+      "incorrectas": [
+        "El diamante",
+        "El lapislázuli",
+        "El oro"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿En qué bioma hay oro de sobra cerca de la superficie?",
+      "correcta": "En las badlands",
+      "incorrectas": [
+        "En el desierto",
+        "En la jungla",
+        "En la taiga"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Qué madera crece en los pantanos de manglar?",
+      "correcta": "La de mangle",
+      "incorrectas": [
+        "La de roble",
+        "La de jungla",
+        "La de acacia"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Qué hojas de árbol pueden soltar manzanas?",
+      "correcta": "Las de roble",
+      "incorrectas": [
+        "Las de abedul",
+        "Las de abeto",
+        "Las de jungla"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿En qué bioma viven los pandas?",
+      "correcta": "En la jungla",
+      "incorrectas": [
+        "En la taiga",
+        "En la sabana",
+        "En el pantano"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Dónde viven las vacas champiñón?",
+      "correcta": "En los campos de champiñones",
+      "incorrectas": [
+        "En el bosque oscuro",
+        "En el pantano",
+        "En la taiga"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Cómo se llama el bioma de las cuevas más profundas, lleno de sculk?",
+      "correcta": "La oscuridad profunda",
+      "incorrectas": [
+        "Las cuevas frondosas",
+        "Las cuevas kársticas",
+        "La mina abandonada"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿En qué dimensión están los bastiones?",
+      "correcta": "En el Nether",
+      "incorrectas": [
+        "En el End",
+        "En el Mundo Normal",
+        "En el océano"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿En qué estructura aparecen los blazes?",
+      "correcta": "En la fortaleza del Nether",
+      "incorrectas": [
+        "En el bastión",
+        "En el portal en ruinas",
+        "En la ciudad del End"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Qué pasa si vacías un cubo de agua en el Nether?",
+      "correcta": "Se evapora",
+      "incorrectas": [
+        "Se congela",
+        "Se vuelve lava",
+        "Apaga todo el fuego cercano"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Cuántos bloques del Mundo Normal equivalen a 1 bloque del Nether?",
+      "correcta": "8",
+      "incorrectas": [
+        "4",
+        "10",
+        "16"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Cuál es la capa más baja del Mundo Normal desde la 1.18?",
+      "correcta": "Y = -64",
+      "incorrectas": [
+        "Y = 0",
+        "Y = -32",
+        "Y = -128"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Cuántos minutos reales dura un día completo en Minecraft?",
+      "correcta": "20",
+      "incorrectas": [
+        "10",
+        "24",
+        "30"
+      ]
+    },
+    {
+      "categoria": "mundo",
+      "pregunta": "¿Dónde aparecen los camellos?",
+      "correcta": "En las aldeas del desierto",
+      "incorrectas": [
+        "En la sabana",
+        "En las badlands",
+        "En la jungla"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué bloque empuja otros bloques con una señal de redstone?",
+      "correcta": "El pistón",
+      "incorrectas": [
+        "El dispensador",
+        "El observador",
+        "La tolva"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué se añade a un pistón para hacerlo pegajoso?",
+      "correcta": "Una bola de slime",
+      "incorrectas": [
+        "Un bloque de miel",
+        "Hilo",
+        "Cuero"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Cuántos bloques recorre como máximo una señal de redstone sin repetidor?",
+      "correcta": "15",
+      "incorrectas": [
+        "8",
+        "10",
+        "20"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué bloque detecta cambios en el bloque que tiene delante?",
+      "correcta": "El observador",
+      "incorrectas": [
+        "El comparador",
+        "El repetidor",
+        "El sensor de luz solar"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué bloque da señal según la luz del día?",
+      "correcta": "El sensor de luz solar",
+      "incorrectas": [
+        "El observador",
+        "El comparador",
+        "La antorcha de redstone"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué bloque pasa los objetos de un contenedor a otro?",
+      "correcta": "La tolva",
+      "incorrectas": [
+        "El dispensador",
+        "El soltador",
+        "El pistón"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué bloque puede medir cuánto hay dentro de un cofre?",
+      "correcta": "El comparador",
+      "incorrectas": [
+        "El repetidor",
+        "El observador",
+        "La tolva"
+      ]
+    },
+    {
+      "categoria": "redstone",
+      "pregunta": "¿Qué raíl acelera las vagonetas cuando recibe energía?",
+      "correcta": "El raíl propulsor",
+      "incorrectas": [
+        "El raíl detector",
+        "El raíl activador",
+        "El raíl normal"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Cuántos lingotes de oro rodean una manzana para hacer una manzana dorada?",
+      "correcta": "8",
+      "incorrectas": [
+        "4",
+        "6",
+        "9"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué lleva un pastel?",
+      "correcta": "Leche, azúcar, huevo y trigo",
+      "incorrectas": [
+        "Leche, cacao y trigo",
+        "Huevos, pan y azúcar",
+        "Miel, trigo y leche"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué ingrediente base llevan casi todas las pociones?",
+      "correcta": "La verruga del Nether",
+      "incorrectas": [
+        "El azúcar",
+        "El polvo de blaze",
+        "El ojo de araña"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué hace funcionar un soporte para pociones?",
+      "correcta": "El polvo de blaze",
+      "incorrectas": [
+        "El carbón",
+        "La lava",
+        "La redstone"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué ingrediente da una poción de visión nocturna?",
+      "correcta": "La zanahoria dorada",
+      "incorrectas": [
+        "El ojo de araña",
+        "El azúcar",
+        "La lágrima de ghast"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué ingrediente da una poción de velocidad?",
+      "correcta": "El azúcar",
+      "incorrectas": [
+        "El melón reluciente",
+        "La crema de magma",
+        "El pez globo"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué ingrediente da una poción de resistencia al fuego?",
+      "correcta": "La crema de magma",
+      "incorrectas": [
+        "El polvo de blaze",
+        "La lágrima de ghast",
+        "El azúcar"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué ingrediente convierte una poción en su versión dañina?",
+      "correcta": "El ojo de araña fermentado",
+      "incorrectas": [
+        "La pólvora",
+        "La redstone",
+        "La piedra luminosa"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué se añade a una poción para que se pueda lanzar?",
+      "correcta": "Pólvora",
+      "incorrectas": [
+        "Aliento de dragón",
+        "Redstone",
+        "Piedra luminosa"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué se añade a una poción arrojadiza para que deje una nube?",
+      "correcta": "Aliento de dragón",
+      "incorrectas": [
+        "Pólvora",
+        "Redstone",
+        "Piedra luminosa"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Cuántos lingotes de hierro lleva un cubo?",
+      "correcta": "3",
+      "incorrectas": [
+        "2",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Cuántos lingotes de hierro lleva una armadura de hierro completa?",
+      "correcta": "24",
+      "incorrectas": [
+        "20",
+        "22",
+        "26"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué se combina para hacer un mechero?",
+      "correcta": "Un lingote de hierro y un pedernal",
+      "incorrectas": [
+        "Un palo y un pedernal",
+        "Carbón y hierro",
+        "Un lingote de oro y un pedernal"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿De qué se hace el papel?",
+      "correcta": "De caña de azúcar",
+      "incorrectas": [
+        "De madera",
+        "De bambú",
+        "De hojas"
+      ]
+    },
+    {
+      "categoria": "crafteo",
+      "pregunta": "¿Qué hace falta para hacer un libro?",
+      "correcta": "Papel y cuero",
+      "incorrectas": [
+        "Papel y hilo",
+        "Papel y madera",
+        "Cuero y tinta"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Quién creó Minecraft?",
+      "correcta": "Markus Persson (Notch)",
+      "incorrectas": [
+        "Jens Bergensten",
+        "Steve",
+        "Bill Gates"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Qué empresa compró Mojang en 2014?",
+      "correcta": "Microsoft",
+      "incorrectas": [
+        "Sony",
+        "Nintendo",
+        "Google"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿En qué año salió la versión 1.0 de Minecraft?",
+      "correcta": "2011",
+      "incorrectas": [
+        "2009",
+        "2010",
+        "2012"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Qué versión añadió el Warden y la oscuridad profunda?",
+      "correcta": "La 1.19",
+      "incorrectas": [
+        "La 1.17",
+        "La 1.18",
+        "La 1.20"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Qué versión renovó el Nether y añadió la netherita?",
+      "correcta": "La 1.16",
+      "incorrectas": [
+        "La 1.14",
+        "La 1.15",
+        "La 1.17"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Qué versión añadió los cerezos y el sniffer?",
+      "correcta": "La 1.20",
+      "incorrectas": [
+        "La 1.18",
+        "La 1.19",
+        "La 1.21"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Qué actualización trajo los delfines, las tortugas y los tridentes?",
+      "correcta": "Update Aquatic",
+      "incorrectas": [
+        "Caves & Cliffs",
+        "Nether Update",
+        "Wild Update"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿En qué modo de juego no se puede revivir?",
+      "correcta": "En hardcore",
+      "incorrectas": [
+        "En supervivencia",
+        "En aventura",
+        "En espectador"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿En qué modo de juego puedes atravesar los bloques?",
+      "correcta": "En espectador",
+      "incorrectas": [
+        "En creativo",
+        "En aventura",
+        "En hardcore"
+      ]
+    },
+    {
+      "categoria": "historia",
+      "pregunta": "¿Cómo se llama el personaje clásico por defecto?",
+      "correcta": "Steve",
+      "incorrectas": [
+        "Alex",
+        "Herobrine",
+        "Notch"
+      ]
     }
   ]
 }

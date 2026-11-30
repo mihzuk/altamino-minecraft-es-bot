@@ -3,7 +3,7 @@
 import asyncio
 import random
 
-from bot import textos
+from bot import datos, textos
 from bot.amino import fotos
 from bot.comandos.base import (
     Contexto,
@@ -14,7 +14,8 @@ from bot.comandos.base import (
 )
 from bot.dibujo.tarjetas import DatosShip, tarjeta_ship
 from bot.sistemas import azar, externo
-from bot.sistemas.trivia import LETRAS, TIEMPO
+from bot.sistemas.encuestas import DURACION as DURACION_ENCUESTA
+from bot.sistemas.trivia import CATEGORIAS, LETRAS, TIEMPO
 
 
 @comando("consejo")
@@ -34,7 +35,11 @@ def _creeper(ctx: Contexto) -> str:
 
 @comando("trivia")
 def _trivia(ctx: Contexto) -> str:
-    partida = ctx.trivia.empezar(ctx.chat_id)
+    #!trivia mobs: una pregunta de esa categoría
+    categoria = ctx.args[0].lower() if ctx.args else None
+    if categoria is not None and categoria not in CATEGORIAS:
+        return textos.TRIVIA_CATEGORIAS.format(categorias=", ".join(sorted(c for c in CATEGORIAS if c != "general")))
+    partida = ctx.trivia.empezar(ctx.chat_id, categoria)
     if partida is None:
         return textos.TRIVIA_EN_MARCHA
     opciones = [(LETRAS[i].upper(), texto) for i, texto in enumerate(partida.opciones)]
@@ -108,3 +113,47 @@ async def _server(ctx: Contexto) -> str:
     if estado.motd:
         filas.append(("Mensaje", estado.motd))
     return textos.servidor(direccion, filas)
+
+
+#juegos de chat
+@comando("queprefieres")
+def _que_prefieres(ctx: Contexto) -> str:
+    """Un dilema de Minecraft como encuesta de dos opciones (se vota con !votar 1 o 2)."""
+    if ctx.encuestas is None:
+        return None
+    opciones = random.choice(datos.cargar("dilemas")["dilemas"])
+    encuesta = ctx.encuestas.crear(ctx.chat_id, "¿Qué prefieres?", opciones, ctx.autor_id)
+    if encuesta is None:
+        return textos.ENCUESTA_EN_MARCHA
+    return textos.encuesta(textos.nombre(ctx.autor_nick), "¿Qué prefieres?", opciones, DURACION_ENCUESTA // 60)
+
+
+@comando("encadenada")
+def _encadenada(ctx: Contexto) -> str:
+    if ctx.encadenadas is None:
+        return None
+    activa = ctx.encadenadas.activa(ctx.chat_id)
+    if activa is not None:
+        return textos.encadenada_turno(activa.palabra, activa.letra, None)
+    nueva = ctx.encadenadas.empezar(ctx.chat_id, ctx.com_id)
+    return textos.encadenada_inicio(nueva.palabra, nueva.letra)
+
+
+def jugar_encadenada(gestor, chat_id: str, user_id: str, nick: str | None, texto: str) -> str | None:
+    """Una palabra escrita en el chat durante una palabra encadenada. None si no cuenta."""
+    activa = gestor.activa(chat_id)
+    if activa is None:
+        return None
+    resultado = activa.intentar(user_id, nick, texto)
+    if resultado is None:
+        return None
+    if resultado == "repetida":
+        return textos.ENCADENADA_REPETIDA
+    if resultado == "mismo":
+        return textos.ENCADENADA_MISMO
+    return textos.encadenada_turno(activa.palabra, activa.letra, textos.nombre(nick))
+
+
+def fin_encadenada(partida) -> str:
+    return textos.encadenada_final(textos.nombre(partida.ultimo_nick) if partida.ultimo_nick else None,
+                                   len(partida.usadas) - 1)

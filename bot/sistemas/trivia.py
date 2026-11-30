@@ -68,9 +68,12 @@ def _formas(opcion: str) -> set[str]:
     return {_sin_relleno(_normalizar(p)) for p in partes} - {""}
 LETRAS = "abcd"
 
-#(pregunta, respuesta correcta, [respuestas incorrectas])
 #las preguntas están en bot/datos/trivia.json: (pregunta, respuesta correcta, incorrectas)
 PREGUNTAS = [(p["pregunta"], p["correcta"], p["incorrectas"]) for p in datos.cargar("trivia")["preguntas"]]
+#las mismas, por categoría (mobs, bloques, mundo, redstone, crafteo, historia, general)
+CATEGORIAS: dict[str, list[tuple]] = {}
+for _p in datos.cargar("trivia")["preguntas"]:
+    CATEGORIAS.setdefault(_p["categoria"], []).append((_p["pregunta"], _p["correcta"], _p["incorrectas"]))
 
 
 @dataclass
@@ -100,11 +103,11 @@ class GestorTrivia:
     def activa(self, chat_id: str) -> Partida | None:
         return self._activas.get(chat_id)
 
-    def empezar(self, chat_id: str) -> Partida | None:
-        """Empieza una partida en el chat. None si ya había una en marcha."""
+    def empezar(self, chat_id: str, categoria: str | None = None) -> Partida | None:
+        """Empieza una partida en el chat (de una categoría, si se dice). None si ya había una."""
         if chat_id in self._activas:
             return None
-        pregunta, correcta, incorrectas = self._azar.choice(PREGUNTAS)
+        pregunta, correcta, incorrectas = self._azar.choice(CATEGORIAS.get(categoria) or PREGUNTAS)
         opciones = [correcta, *incorrectas]
         self._azar.shuffle(opciones)
         partida = Partida(pregunta, opciones, correcta, self._reloj())

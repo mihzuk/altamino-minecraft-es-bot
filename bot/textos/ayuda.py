@@ -34,6 +34,8 @@ SECCIONES_AYUDA = {
         (f"{P}juegos", "ajedrez, damas, duelo, conecta 4..."),
         (f"{P}reto", "3raya @alguien: reta a alguien"),
         (f"{P}ahorcado", "palabras de Minecraft"),
+        (f"{P}encadenada", "cada palabra empieza por la última letra"),
+        (f"{P}queprefieres", "un dilema para votar"),
         (f"{P}top-trivia", "los que más aciertan"),
         (f"{P}ship", "@a @b: ¿hacen buena pareja?"),
         (f"{P}8ball", "pregúntale a mi bola mágica"),
@@ -72,6 +74,12 @@ SECCIONES_AYUDA = {
         (f"{P}misiones", "tus misiones de hoy"),
         (f"{P}esmeraldas", "tu saldo o el de @alguien"),
         (f"{P}top-esmeraldas", "los más ricos"),
+    ]),
+    "casino": ("Casino", "tragaperras, rasca, rueda y blackjack", [
+        (f"{P}rueda", "gratis una vez al día"),
+        (f"{P}tragaperras", "10: tira y cruza los dedos"),
+        (f"{P}rasca", "20 esmeraldas el cartón"),
+        (f"{P}blackjack", "50: contra Bigotes"),
     ]),
     "tienda": ("Tienda y mercado", "títulos, mascotas y comercio", [
         (f"{P}tienda", "títulos y mascotas a la venta"),
@@ -124,7 +132,8 @@ DETALLES_AYUDA = {
     "top-mensajes": "Los que más mensajes han escrito con Bigotes delante.",
     "top-quiz": "Sale cuando haya quizzes en la comunidad.",
     "trivia": "Responde con la letra (a, b, c, d) o con la respuesta. Solo vale tu primer "
-              "intento y hay 30 segundos.",
+              f"intento y hay 30 segundos. Por temas: {P}trivia mobs, bloques, mundo, redstone, crafteo "
+              "o historia.",
     "encuesta": f"{P}encuesta ¿Mejor bioma? / Jungla / Desierto. De 2 a 6 opciones.",
     "votar": f"{P}votar 2 o {P}votar desierto. {P}resultados para ver cómo va y {P}cerrar "
              "para acabarla (quien la creó o el staff).",
@@ -136,6 +145,11 @@ DETALLES_AYUDA = {
               f"felicito en este chat. {P}cumple te dice cuál tengo apuntado y {P}cumple borrar "
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
+    "tragaperras": f"{P}tragaperras 50 apuesta 50 esmeraldas (de 5 a 1.000; sin número, 10). Tres iguales "
+                   "pagan mucho, una pareja recupera algo y tres creepers... explotan.",
+    "blackjack": f"{P}blackjack 50 y luego escribe pedir o plantarse. Bigotes se planta en 17; un "
+                 "blackjack paga 3 a 2.",
+    "rueda": "Gratis una vez al día (se reinicia a medianoche): de 10 a 250 esmeraldas.",
     "reto": f"{P}reto 3raya @alguien (o conecta4), con apuesta opcional: {P}reto 3raya @alguien 50. "
             f"Se contesta con {P}acepto o {P}rechazo. Se mueve escribiendo en el chat; {P}tablero lo "
             f"enseña y {P}rendirse abandona. Si alguien tarda 5 minutos en mover, pierde.",
