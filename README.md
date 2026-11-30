@@ -106,6 +106,8 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!creeper` | Llama a un creeper (tranquilo, Bigotes te protege) |
 | `!consejo` | Un consejo aleatorio de Minecraft |
 | `!server` | `!server mc.ejemplo.com` dice si un servidor de Minecraft Java está encendido, cuántos juegan y su versión |
+| `!wiki` | `!wiki ajolote` busca en la Minecraft Wiki en español y da el resumen con el enlace |
+| `!nether` | `!nether 800 64 -240` dice dónde poner el portal en el Nether; `!superficie` hace el camino contrario |
 
 ### Roleplay
 
@@ -178,7 +180,7 @@ Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memor
 
 Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
 
-Para `!server` y los avisos de versiones, Bigotes pregunta a dos servicios públicos: [mcsrvstat.us](https://mcsrvstat.us) (solo se le manda la dirección del servidor) y la lista oficial de versiones de Minecraft. No se les manda nada de la comunidad ni de quien escribe.
+Para `!server`, `!wiki` y los avisos de versiones, Bigotes pregunta a tres servicios públicos: [mcsrvstat.us](https://mcsrvstat.us) (solo se le manda la dirección del servidor), la [Minecraft Wiki en español](https://es.minecraft.wiki) (solo lo que se busca) y la lista oficial de versiones de Minecraft. No se les manda nada de la comunidad ni de quien escribe.
 
 ## Contribuir
 
@@ -186,6 +188,8 @@ Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecr
 
 ## Créditos
 
+- Resúmenes de `!wiki`: [Minecraft Wiki en español](https://es.minecraft.wiki), bajo
+  [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Cada respuesta enlaza al artículo.
 - Texturas de las tarjetas: [Minetest Game](https://github.com/minetest/minetest_game), bajo
   [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Autores de cada textura en
   [`bot/dibujo/recursos/texturas/CREDITOS.md`](bot/dibujo/recursos/texturas/CREDITOS.md).

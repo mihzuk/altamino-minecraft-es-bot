@@ -107,6 +107,42 @@ def servidor(direccion: str, filas: list[tuple[str, str]]) -> str:
         f"[B]{direccion} ● encendido",
         lista(filas, etiquetas_versalitas=True),
     )
+
+
+#la wiki
+WIKI_FORMATO = f"Dime qué busco: {P}wiki portal del nether"
+WIKI_ERROR = "La wiki no me contesta ahora mismo. Prueba en un rato."
+WIKI_NADA = "No encontré nada sobre \"{termino}\" en la wiki. Prueba con otras palabras."
+
+
+def articulo_wiki(titulo: str, resumen: str, enlace: str) -> str:
+    return bloque(
+        seccion(titulo),
+        resumen or "Este artículo no tiene resumen, pero puedes leerlo entero en la wiki.",
+        "",
+        f"[I]Más en la wiki: {enlace}",
+        "[CI]Texto de Minecraft Wiki en español (CC BY-NC-SA 3.0)",
+    )
+
+
+#coordenadas del Nether
+NETHER_FORMATO = (f"Dame las coordenadas de la Superficie: {P}nether 800 64 -240 (o sin altura: {P}nether 800 -240). "
+                  f"Para el camino contrario, {P}superficie.")
+SUPERFICIE_FORMATO = (f"Dame las coordenadas del Nether: {P}superficie 100 64 -30 (o sin altura: "
+                      f"{P}superficie 100 -30). Para el camino contrario, {P}nether.")
+
+
+def coordenadas_convertidas(hacia_nether: bool, origen: tuple, destino: tuple) -> str:
+    def escribir(x, y, z):
+        return f"X {x} · Y {y} · Z {z}" if y is not None else f"X {x} · Z {z}"
+    de, a = ("Superficie", "Nether") if hacia_nether else ("Nether", "Superficie")
+    return bloque(
+        seccion("Coordenadas"),
+        f"[B]{de}: {escribir(*origen)}",
+        f"[B]{a}: {escribir(*destino)}",
+        "",
+        "[I]Construye el portal ahí y quedarán enlazados. En el Nether, cada bloque son 8 de la Superficie.",
+    )
 TRIVIA_CATEGORIAS = f"No conozco esa categoría. Prueba con: {{categorias}}. O {P}trivia sola para cualquiera."
 
 

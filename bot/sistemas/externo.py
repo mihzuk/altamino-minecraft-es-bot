@@ -1,13 +1,14 @@
-"""Servicios de fuera de AltAmino: el estado de un servidor de Minecraft (!server) y las
-versiones nuevas del juego (para avisar en un chat).
+"""Servicios de fuera de AltAmino: el estado de un servidor de Minecraft (!server), las
+versiones nuevas del juego (para avisar en un chat) y la wiki de Minecraft en español (!wiki).
 
-Solo se manda a esos servicios la dirección del servidor que se pregunta; nada de la comunidad
-ni de quien lo pide.
+Solo se manda a esos servicios la dirección del servidor o el término que se busca; nada de la
+comunidad ni de quien lo pide.
 """
 
 import re
 import time
 from dataclasses import dataclass
+from urllib.parse import quote, urlencode
 
 import aiohttp
 
@@ -17,6 +18,9 @@ API_SERVIDOR = "https://api.mcsrvstat.us/3/{direccion}"
 API_VERSIONES = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 #el servicio de estado pide que cada programa diga quién es
 AGENTE = "Bigotes-bot (bot de AltAmino)"
+#la wiki de Minecraft en español (sus textos son CC BY-NC-SA 3.0: siempre se cita con enlace)
+API_WIKI = "https://es.minecraft.wiki/api.php"
+MAXIMO_RESUMEN = 450
 ESPERA_MAXIMA = 10
 #cuánto se recuerda el estado de un servidor, para no preguntar en cada mensaje
 DURACION_MEMORIA = 60
@@ -89,6 +93,48 @@ async def ultimas_versiones() -> tuple[str | None, str | None]:
     return ultimas.get("release"), ultimas.get("snapshot")
 
 
+@dataclass(frozen=True)
+class ArticuloWiki:
+    titulo: str
+    resumen: str
+    enlace: str
+
+
+_memoria_wiki: dict[str, tuple[ArticuloWiki | None, float]] = {}
+
+
+def leer_articulo(datos: dict) -> ArticuloWiki | None:
+    paginas = (datos.get("query") or {}).get("pages") or []
+    if not paginas:
+        return None
+    pagina = paginas[0]
+    resumen = " ".join((pagina.get("extract") or "").split())
+    if len(resumen) > MAXIMO_RESUMEN:
+        corte = resumen.rfind(". ", 0, MAXIMO_RESUMEN)
+        resumen = resumen[:corte + 1] if corte > 0 else resumen[:MAXIMO_RESUMEN].rstrip() + "..."
+    enlace = pagina.get("fullurl") or ("https://es.minecraft.wiki/w/" + quote(pagina["title"].replace(" ", "_")))
+    return ArticuloWiki(pagina["title"], resumen, enlace)
+
+
+async def buscar_wiki(termino: str) -> ArticuloWiki | None:
+    """El artículo que mejor encaja con lo que se busca, o None si no hay ninguno. Lanza una
+    excepción si la wiki no responde."""
+    termino = " ".join(termino.split())[:100]
+    clave = termino.lower()
+    guardado = _memoria_wiki.get(clave)
+    if guardado and time.time() - guardado[1] < 6 * 60 * 60:
+        return guardado[0]
+    parametros = {
+        "action": "query", "generator": "search", "gsrsearch": termino, "gsrlimit": "1",
+        "gsrnamespace": "0", "prop": "extracts|info", "inprop": "url", "exintro": "1",
+        "explaintext": "1", "exsentences": "3", "redirects": "1", "format": "json", "formatversion": "2",
+    }
+    articulo = leer_articulo(await _pedir_json(API_WIKI + "?" + urlencode(parametros)))
+    _memoria_wiki[clave] = (articulo, time.time())
+    return articulo
+
+
 def olvidar() -> None:
-    """Borra la memoria de servidores (para las pruebas)."""
+    """Borra la memoria de servidores y de la wiki (para las pruebas)."""
     _memoria.clear()
+    _memoria_wiki.clear()

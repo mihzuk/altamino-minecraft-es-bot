@@ -13,7 +13,7 @@ from bot.comandos.base import (
     nick_y_foto,
 )
 from bot.dibujo.tarjetas import DatosShip, tarjeta_ship
-from bot.sistemas import azar, externo
+from bot.sistemas import azar, coordenadas, externo
 from bot.sistemas.encuestas import DURACION as DURACION_ENCUESTA
 from bot.sistemas.trivia import CATEGORIAS, LETRAS, TIEMPO
 
@@ -113,6 +113,42 @@ async def _server(ctx: Contexto) -> str:
     if estado.motd:
         filas.append(("Mensaje", estado.motd))
     return textos.servidor(direccion, filas)
+
+
+@comando("wiki")
+async def _wiki(ctx: Contexto) -> str:
+    termino = " ".join(ctx.args).strip()
+    if not termino:
+        return textos.WIKI_FORMATO
+    try:
+        articulo = await externo.buscar_wiki(termino)
+    except Exception:
+        return textos.WIKI_ERROR
+    if articulo is None:
+        return textos.WIKI_NADA.format(termino=termino[:60])
+    return textos.articulo_wiki(articulo.titulo, articulo.resumen, articulo.enlace)
+
+
+def _convertir(ctx: Contexto, hacia_nether: bool) -> str:
+    leidas = coordenadas.leer(ctx.args)
+    if leidas is None:
+        return textos.NETHER_FORMATO if hacia_nether else textos.SUPERFICIE_FORMATO
+    x, y, z = leidas
+    nx, nz = coordenadas.al_nether(x, z) if hacia_nether else coordenadas.a_superficie(x, z)
+    altura = None if y is None else coordenadas.escribir(y)
+    origen = (coordenadas.escribir(x), altura, coordenadas.escribir(z))
+    destino = (str(nx), altura, str(nz))
+    return textos.coordenadas_convertidas(hacia_nether, origen, destino)
+
+
+@comando("nether")
+def _nether(ctx: Contexto) -> str:
+    return _convertir(ctx, hacia_nether=True)
+
+
+@comando("superficie")
+def _superficie(ctx: Contexto) -> str:
+    return _convertir(ctx, hacia_nether=False)
 
 
 #juegos de chat

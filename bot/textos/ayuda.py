@@ -41,6 +41,8 @@ SECCIONES_AYUDA = {
         (f"{P}8ball", "pregúntale a mi bola mágica"),
         (f"{P}ruleta", "a ver qué te toca"),
         (f"{P}server", "dirección: ¿está encendido?"),
+        (f"{P}wiki", "algo: lo busco en la wiki"),
+        (f"{P}nether", "x y z: dónde poner el portal"),
         (f"{P}dado", "tiro un dado con la patita"),
         (f"{P}consejo", "un consejo de minero"),
         (f"{P}creeper", "...ssssss"),
@@ -124,6 +126,10 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "wiki": f"{P}wiki ajolote busca en la Minecraft Wiki en español y te da el resumen con el enlace.",
+    "nether": f"{P}nether 800 64 -240 pasa coordenadas de la Superficie al Nether (se divide entre 8). "
+              f"{P}superficie hace lo contrario. La altura es opcional.",
+    "superficie": f"{P}superficie 100 64 -30 pasa coordenadas del Nether a la Superficie (se multiplica por 8).",
     "bigotes": f"Pregúntame lo que quieras ({P}bigotes cómo hago un portal) o menciona a Bigotes. "
                "Contesto con IA, así que puedo equivocarme; hay un límite de preguntas al día. "
                f"{P}bigotes olvidar borra lo que recuerdo de esta charla.",
