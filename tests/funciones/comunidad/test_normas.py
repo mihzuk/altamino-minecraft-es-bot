@@ -1,0 +1,73 @@
+"""Pruebas: NormasYStaff."""
+
+import asyncio
+import unittest
+
+from bot import comandos, textos
+from bot.funciones.comunidad import normas
+from tests.ayudantes import (
+    contexto,
+    nueva_db,
+    responder,
+    tearDownModule,  # noqa: F401
+)
+
+
+class TestNormasYStaff(unittest.TestCase):
+    def setUp(self):
+        from bot.funciones.comunidad import equipo
+        equipo.olvidar()
+        self.db = nueva_db()
+
+    def test_normas_editables(self):
+        originales = normas.lista(self.db)
+        self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db), textos.SOLO_STAFF)
+        self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db, es_staff=True),
+                         textos.REGLA_ANADIDA.format(total=len(originales) + 1))
+        self.assertIn("No pidas rangos", responder("!reglas", db=self.db))
+        self.assertEqual(responder("!regla quitar 1", db=self.db, es_staff=True),
+                         textos.REGLA_QUITADA.format(texto=originales[0]))
+        self.assertEqual(responder("!regla quitar 99", db=self.db, es_staff=True), textos.REGLA_NO_EXISTE)
+        self.assertEqual(responder("!regla añadir " + "x" * 201, db=self.db, es_staff=True),
+                         textos.REGLA_NO_ANADIDA)
+        responder("!regla restaurar", db=self.db, es_staff=True)
+        self.assertEqual(normas.lista(self.db), originales)
+
+    def test_reglas_con_enlace(self):
+        from bot.nucleo.ajustes import Ajustes
+        ajustes = Ajustes(self.db)
+        ajustes.poner("normas", "https://altamino.top/blog/normas")
+        self.assertIn("Todas las normas: https://altamino.top/blog/normas",
+                      responder("!reglas", db=self.db, ajustes=ajustes))
+
+    def test_staff(self):
+        class Staff:
+            def __init__(self):
+                self.req = self
+
+            async def make_async_request(self, metodo, ruta, datos=None):
+                lista = {"leaders": [{"nickname": "Mihzuk"}], "curators": [{"nickname": "Steve"}]}
+                tipo = ruta.split("type=")[1].split("&")[0]
+
+                class Json:
+                    async def json(self):
+                        return {"userProfileList": lista.get(tipo, [])}
+
+                return Json()
+
+        texto = asyncio.run(comandos.responder("!staff", contexto(sub_client=Staff())))
+        self.assertIn("Líderes: Mihzuk", texto)
+        self.assertIn("Curadores: Steve", texto)
+
+    def test_bienvenida_completa(self):
+        texto = textos.bienvenida("Alex", ["Respeta", "Sin spam", "Minecraft", "Cuarta"],
+                                  "https://ejemplo/normas", ["Mihzuk"], [])
+        self.assertIn("1. Respeta", texto)
+        self.assertNotIn("Cuarta", texto)
+        self.assertIn("Todas las normas: https://ejemplo/normas", texto)
+        self.assertIn("Líderes: Mihzuk", texto)
+        self.assertNotIn("Curadores", texto)
+
+
+if __name__ == "__main__":
+    unittest.main()

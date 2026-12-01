@@ -1,0 +1,93 @@
+"""Pruebas: Staff, Mantenimiento."""
+
+import asyncio
+import time
+import unittest
+from unittest import mock
+
+from bot import comandos, textos
+from tests.ayudantes import (
+    AltAminoMantenimientoFalso,
+    contexto,
+    nueva_db,
+    responder,
+    tearDownModule,  # noqa: F401
+)
+
+
+class TestStaff(unittest.TestCase):
+    def test_comando_de_staff_bloqueado_para_miembros(self):
+        self.assertEqual(responder("!estado"), textos.SOLO_STAFF)
+
+    def test_comando_de_staff_para_staff(self):
+        respuesta = responder("!estado", es_staff=True, encendido_desde=time.time() - 3700,
+                              comandos_respondidos=7)
+        self.assertIn("1 h 1 min", respuesta)
+        self.assertIn("7", respuesta)
+
+    def test_la_ayuda_del_staff_incluye_sus_comandos(self):
+        self.assertNotIn("!ayuda-staff", responder("!ayuda"))
+        self.assertIn("!ayuda-staff", responder("!ayuda", es_staff=True))
+
+
+class TestMantenimiento(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+        self.falso = AltAminoMantenimientoFalso()
+        self.apagado = []
+        pausa = mock.patch("bot.funciones.staff.mantenimiento.PAUSA_ENTRE_AVISOS", 0)
+        pausa.start()
+        self.addCleanup(pausa.stop)
+
+    def irse(self, texto, staff=True, chat="chat-general"):
+        async def correr():
+            ctx = contexto(db=self.db, es_staff=staff, chat_id=chat, bot_id="uid-bot",
+                           sub_client=self.falso, enviar_a=self.falso.enviar_a,
+                           apagar=lambda: self.apagado.append(True))
+            with mock.patch("bot.funciones.staff.mantenimiento.ESPERA_APAGADO", 0):
+                respuesta = comandos.responder(texto, ctx)
+                if asyncio.iscoroutine(respuesta):
+                    respuesta = await respuesta
+                await asyncio.sleep(0.01)
+            return respuesta
+
+        return asyncio.run(correr())
+
+    def test_solo_staff(self):
+        self.assertEqual(self.irse("!mantenimiento", staff=False), textos.SOLO_STAFF)
+        self.assertEqual(self.apagado, [])
+
+    def test_avisa_cambia_la_biografia_y_se_apaga(self):
+        self.assertIsNone(self.irse("!mantenimiento nuevas funciones"))
+        avisados = [chat for chat, _ in self.falso.enviados]
+        self.assertEqual(avisados, ["chat-general", "chat-grupo"])
+        self.assertIn("nuevas funciones", self.falso.enviados[0][1])
+        self.assertTrue(self.falso.biografia.startswith("[CB]୨ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ୧\n[CI]nuevas funciones"))
+        self.assertTrue(self.falso.biografia.endswith("¡Miau! Soy Bigotes"))
+        self.assertEqual(self.apagado, [True])
+
+    def test_desde_un_chat_privado_responde_ahi(self):
+        self.assertEqual(self.irse("!mantenimiento", chat="chat-privado"),
+                         textos.MANTENIMIENTO_OK.format(chats=2))
+
+    def test_al_volver_deja_todo_como_estaba(self):
+        from bot.funciones.staff import mantenimiento
+        self.irse("!mantenimiento")
+        self.falso.enviados.clear()
+        asyncio.run(mantenimiento.volver(self.falso, self.db))
+        self.assertEqual(self.falso.biografia, "¡Miau! Soy Bigotes")
+        self.assertEqual([c for c, _ in self.falso.enviados], ["chat-general", "chat-grupo"])
+        self.assertIn("He vuelto", self.falso.enviados[0][1])
+        #la segunda vez ya no hay nada que hacer: un reinicio normal no avisa
+        self.falso.enviados.clear()
+        asyncio.run(mantenimiento.volver(self.falso, self.db))
+        self.assertEqual(self.falso.enviados, [])
+
+    def test_si_falla_no_se_apaga(self):
+        self.falso.chats = None  #la lista de chats falla
+        self.assertEqual(self.irse("!mantenimiento"), textos.MANTENIMIENTO_ERROR)
+        self.assertEqual(self.apagado, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

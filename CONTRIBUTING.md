@@ -14,19 +14,23 @@ pip install -r requirements-dev.txt
 ## Hacer un cambio
 
 1. Crea una rama desde `main`: `git switch -c mi-cambio`.
-2. Haz el cambio. Para añadir un comando, pon su texto en el módulo de su área de `bot/textos/`,
-   una función con `@comando("nombre")` en el módulo de su área dentro de `bot/comandos/`
-   (comunidad, juegos, roleplay, actividades, economia o staff) y una línea en la ayuda.
-   Si es solo para el staff, usa `@comando("nombre", solo_staff=True)` y ponlo en `SECCION_STAFF`.
+2. Haz el cambio en la carpeta de su área, dentro de `bot/funciones/`: el texto en `textos.py`,
+   una función con `@comando("nombre")` en `comandos.py` y una línea en la ayuda
+   (`bot/funciones/ayuda/textos.py`). Si es solo para el staff, usa
+   `@comando("nombre", solo_staff=True)` y ponlo en `SECCION_STAFF`.
    Las peticiones directas al servidor de AltAmino van en `bot/amino/api.py`, nunca sueltas.
-3. Comprueba que todo pasa:
+3. Añade sus pruebas en la misma área dentro de `tests/` (por ejemplo `tests/funciones/clanes/`)
+   y comprueba que todo pasa:
    ```bash
    python -m unittest
    ruff check .
    ```
+   Para probar solo un área: `python -m unittest discover -s tests/funciones/clanes -t .`
 4. Abre un pull request. GitHub Actions ejecuta las mismas pruebas solo.
 
-Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni credenciales.
+Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni credenciales. Lo que
+comparten (bases de datos en memoria, el contexto de un comando, AltAmino de mentira) está en
+`tests/ayudantes.py`.
 
 ## Estructura
 
@@ -65,7 +69,7 @@ bot/
 │   └── recursos/    Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
 └── datos/           Trivia, consejos, frases y normas en JSON: se amplían sin tocar código
 datos/               La base de datos y sus copias (no se sube)
-tests/               Pruebas sin conexión
+tests/               Pruebas sin conexión, con las mismas carpetas que el código (funciones/, nucleo/...)
 docs/img/            Imágenes del README
 .github/             Pruebas automáticas y plantillas
 ```

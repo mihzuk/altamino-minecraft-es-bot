@@ -1,0 +1,81 @@
+"""Pruebas: Estilo, EstiloMinecraft, Legibilidad."""
+
+import unittest
+
+from bot import textos
+from bot.dibujo import estilo
+from tests.ayudantes import tearDownModule  # noqa: F401
+
+
+class TestEstilo(unittest.TestCase):
+    def test_quitar_formato_solo_al_principio_de_linea(self):
+        texto = "[CB]Título\n[I]cursiva\ntexto con [B] en medio"
+        self.assertEqual(estilo.quitar_formato(texto), "Título\ncursiva\ntexto con [B] en medio")
+
+    def test_versalitas_respeta_los_huecos_y_quita_tildes(self):
+        self.assertEqual(estilo.versalitas("Ficha de {nombre}"), "ꜰɪᴄʜᴀ ᴅᴇ {nombre}")
+        self.assertEqual(estilo.versalitas("Día"), "ᴅɪᴀ")
+
+    def test_los_comandos_de_la_ayuda_se_pueden_escribir(self):
+        #los comandos tienen que ir en letra normal, no en versalitas
+        self.assertIn("!perfil", textos.AYUDA_SECCIONES["comunidad"])
+
+    def test_los_mensajes_largos_usan_formato(self):
+        for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex", ["Respeta"], "", [], [])):
+            #empiezan con el título entre picos y llevan la barra de bloques
+            self.assertTrue(texto.startswith(f"[CB]{estilo.ABRE} "))
+            self.assertIn(estilo.SEPARADOR, texto)
+
+
+class TestEstiloMinecraft(unittest.TestCase):
+    def test_vestir_lo_centra_todo(self):
+        self.assertEqual(estilo.vestir("hola"), "[C]hola")
+        self.assertEqual(estilo.vestir("[B]negrita\n[CI]ya centrada\n\nlibre"),
+                         "[CB]negrita\n[CI]ya centrada\n[C]\n[C]libre")
+        #los corchetes que no son códigos se quedan como texto
+        self.assertEqual(estilo.vestir("[Perfil|enlace]"), "[C][Perfil|enlace]")
+
+    def test_barra_de_progreso(self):
+        self.assertEqual(estilo.barra(5, 7), "▰▰▰▰▰▱▱")
+        self.assertEqual(estilo.barra(0, 7), "▱▱▱▱▱▱▱")
+        self.assertEqual(estilo.barra(99, 7), "▰▰▰▰▰▰▰")
+        self.assertEqual(estilo.barra(1, 0), "▱▱▱▱▱▱▱")
+
+
+class TestLegibilidad(unittest.TestCase):
+    def test_destaca_comandos_y_numeros(self):
+        self.assertEqual(estilo.destacar("Escribe !diario y gana 120 esmeraldas"),
+                         "Escribe 「!diario」 y gana 𝟏𝟐𝟎 esmeraldas")
+        self.assertEqual(estilo.destacar("Tienes 1.000 (50 %)"), "Tienes 𝟏.𝟎𝟎𝟎 (𝟓𝟎 %)")
+        #los números de un comando no se tocan
+        self.assertEqual(estilo.destacar("!votar 2"), "「!votar」 𝟐")
+        self.assertEqual(estilo.destacar("!8ball pregunta"), "「!8ball」 pregunta")
+
+    def test_lo_que_no_se_toca(self):
+        for texto in ("¡Hola!", "a las 18:00", "el 5/12", "mc.ejemplo.com:25565", "https://a.com/x?id=12",
+                      "Steve123", "v1.20"):
+            self.assertEqual(estilo.destacar(texto), texto)
+
+    def test_compacta_los_huecos(self):
+        lineas = ["", "[CB]Título", "[C]", "", estilo.SEPARADOR, "[C]", "texto", "", ""]
+        self.assertEqual(estilo.compactar(lineas), ["[CB]Título", estilo.SEPARADOR, "texto"])
+
+    def test_parte_los_mensajes_largos(self):
+        corto = "\n".join(f"[C]línea {i}" for i in range(5))
+        self.assertEqual(estilo.partir(corto, 18), [corto])
+        largo = "\n".join([*(f"[C]línea {i}" for i in range(12)), estilo.SEPARADOR,
+                           *(f"[C]otra {i}" for i in range(12))])
+        trozos = estilo.partir(largo, 18)
+        self.assertEqual(len(trozos), 2)
+        #corta por la sección y no deja el separador colgando al final
+        self.assertTrue(trozos[1].startswith("[C]otra 0"))
+        self.assertFalse(estilo.es_separador(trozos[0].split("\n")[-1]))
+        #nada se pierde
+        self.assertEqual(sum(t.count("línea") + t.count("otra") for t in trozos), 24)
+        #las líneas largas cuentan como varias en el móvil
+        self.assertEqual(estilo.lineas_en_pantalla("[C]" + "x" * 70), 3)
+        self.assertEqual(estilo.partir(largo, 0), [largo])
+
+
+if __name__ == "__main__":
+    unittest.main()
