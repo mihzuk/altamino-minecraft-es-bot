@@ -45,6 +45,10 @@ class TestSeguir(unittest.TestCase):
         self.assertTrue(seguir.fue_bien({}))
         self.assertFalse(seguir.fue_bien({"api:statuscode": 229}))
 
+    def test_no_existe(self):
+        self.assertTrue(seguir.no_existe(RuntimeError("Function does not exists. It will be implemented later.")))
+        self.assertFalse(seguir.no_existe(RuntimeError("timeout")))
+
 
 if __name__ == "__main__":
     unittest.main()

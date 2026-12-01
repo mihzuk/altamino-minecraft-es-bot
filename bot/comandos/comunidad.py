@@ -184,6 +184,8 @@ CHAT_PRIVADO, CHAT_GRUPO, CHAT_PUBLICO = api.CHAT_PRIVADO, api.CHAT_GRUPO, api.C
 TIPOS_CON_LIMITE = (CHAT_GRUPO, CHAT_PUBLICO)
 #tipo de objeto de AltAmino que es un chat, en los enlaces
 OBJETO_CHAT = 12
+#membershipStatus de AltAmino en un chat: 1 si Bigotes ya es miembro
+MIEMBRO = 1
 #chats en los que entra si alguien le invita desde la app (con !unete, solo públicos)
 TIPOS_INVITACION = (CHAT_PRIVADO, CHAT_GRUPO, CHAT_PUBLICO)
 
@@ -200,7 +202,10 @@ async def entrar_en_chat(sub_client, com_id, chat_id: str,
         if tipo not in tipos:
             return textos.UNETE_NO_PUBLICO, titulo, tipo
         mis_chats = await api.chats_del_bot(sub_client, com_id)
-        if chat_id in {c["threadId"] for c in mis_chats}:
+        #un chat al que le han invitado ya sale en su lista, pero pendiente de aceptar: solo está
+        #dentro si AltAmino dice que es miembro (si no lo dice, vale la lista)
+        miembro = getattr(chat, "membershipStatus", None)
+        if miembro == MIEMBRO or (miembro is None and chat_id in {c["threadId"] for c in mis_chats}):
             return textos.UNETE_YA_ESTOY, titulo, tipo
         con_limite = [c for c in mis_chats if c.get("type") in TIPOS_CON_LIMITE]
         if tipo in TIPOS_CON_LIMITE and len(con_limite) >= MAX_CHATS:

@@ -73,6 +73,10 @@ INTERVALO_BIENVENIDAS = 30
 INTERVALO_MIEMBROS = 300
 #cada cuántos segundos sigue Bigotes a otra tanda de miembros (despacio, para no parecer spam)
 INTERVALO_SEGUIR = 180
+#segundos entre seguir a una persona y a la siguiente
+PAUSA_SEGUIR = 0.5
+#si no sale ninguno, cuánto más se espera antes de reintentar
+ESPERA_SI_FALLA_SEGUIR = 1800
 #a partir de qué hora (la del ordenador del bot) se felicitan los cumpleaños
 HORA_CUMPLEANOS = 10
 #cada cuántos segundos se mira si ha salido una versión nueva de Minecraft
@@ -381,26 +385,25 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                              seguir_mod.cuantos(db, com_id))
 
     async def seguir_tanda(sub_client, com_id, ids: list[str]) -> bool:
-        """Sigue a todos de una vez; si AltAmino rechaza la tanda, uno por uno (así una cuenta
-        que no se deja seguir no frena a las demás). False si no salió ninguno."""
-        try:
-            if seguir_mod.fue_bien(await api.seguir(sub_client, com_id, client.userId, ids)):
-                seguir_mod.apuntar(db, com_id, ids)
-                log.info("Ahora sigo a %s miembros más en %s", len(ids), com_id)
-                return True
-        except Exception as error:
-            log.warning("AltAmino no aceptó seguir a la tanda en %s (%s): pruebo uno por uno", com_id, error)
+        """Sigue a cada uno (AltAmino no tiene la de seguir a varios de golpe), con una pausa
+        entre uno y otro. False si no salió ninguno: entonces no se apunta a nadie y se espera
+        un buen rato antes de reintentar."""
         resultados = {}
-        for uid in ids:
+        for i, uid in enumerate(ids):
+            if i:
+                await asyncio.sleep(PAUSA_SEGUIR)
             try:
-                resultados[uid] = seguir_mod.fue_bien(await api.seguir(sub_client, com_id, client.userId, [uid]))
+                resultados[uid] = seguir_mod.fue_bien(await api.seguir(sub_client, com_id, uid))
             except Exception as error:
                 log.debug("No pude seguir a %s: %s", uid, error)
                 resultados[uid] = False
+                if seguir_mod.no_existe(error):
+                    break
         bien = [uid for uid, ok in resultados.items() if ok]
         if not bien:
-            #si fallan todos, el problema es general: no se apunta a nadie, se reintenta luego
-            log.warning("No pude seguir a nadie en %s; lo reintento más tarde", com_id)
+            ultima_tanda_seguir[com_id] = time.time() + ESPERA_SI_FALLA_SEGUIR
+            log.warning("No pude seguir a nadie en %s; lo reintento dentro de %s minutos", com_id,
+                        int((ESPERA_SI_FALLA_SEGUIR + INTERVALO_SEGUIR) // 60))
             return False
         seguir_mod.apuntar(db, com_id, bien)
         seguir_mod.apuntar(db, com_id, [uid for uid, ok in resultados.items() if not ok], bien=False)

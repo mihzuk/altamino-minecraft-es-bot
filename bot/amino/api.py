@@ -30,11 +30,12 @@ async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25, desde: int
     return datos.get("userProfileList", [])
 
 
-async def seguir(sub_client, com_id, bot_id: str, user_ids: list[str]) -> dict:
-    """Bigotes empieza a seguir a varias personas de una vez, como el botón "Seguir" de la app.
-    Devuelve la respuesta tal cual (api:statuscode 0 si fue bien)."""
-    return await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{bot_id}/joined",
-                        {"targetUidList": user_ids, "timestamp": int(time.time() * 1000)})
+async def seguir(sub_client, com_id, user_id: str) -> dict:
+    """Bigotes empieza a seguir a alguien, como el botón "Seguir" de su perfil. (AltAmino no
+    tiene la de seguir a varios de golpe.) Devuelve la respuesta tal cual (api:statuscode 0 si
+    fue bien)."""
+    return await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}/member",
+                        {"timestamp": int(time.time() * 1000)})
 
 
 #muro y biografía

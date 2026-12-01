@@ -398,7 +398,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.unidos = []
 
         async def get_chat(chat_id):
-            return mock.Mock(type=tipo, title="Construcciones")
+            return mock.Mock(type=tipo, title="Construcciones", membershipStatus=None)
 
         async def join_chat(chat_id):
             sub.unidos.append(chat_id)
@@ -427,6 +427,20 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.unidos, ["chat-nuevo"])
         self.assertEqual(sub.enviados[-1]["chatId"], "chat-nuevo")
         self.assertIn("Gracias por invitarme, Alex", sub.enviados[-1]["mensaje"])
+
+    async def test_acepta_la_invitacion_pendiente(self):
+        #AltAmino ya pone el chat en su lista, pero sin ser miembro todavía
+        client, sub = self.preparar()
+        self.preparar_chats(sub, tipo=0, mis_chats=["chat-nuevo"])
+        chat = mock.Mock(type=0, title=None, membershipStatus=0)
+        sub.get_chat = mock.AsyncMock(return_value=chat)
+        await client.call(self.invitacion())
+        self.assertEqual(sub.unidos, ["chat-nuevo"])
+        #si ya es miembro, no
+        sub.unidos.clear()
+        chat.membershipStatus = 1
+        await client.call(self.invitacion())
+        self.assertEqual(sub.unidos, [])
 
     async def test_invitacion_sin_saber_quien(self):
         client, sub = self.preparar()
@@ -496,16 +510,33 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(loterias), 1)
 
     async def test_sigue_a_los_miembros(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.PAUSA_SEGUIR", 0):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             sub.recientes = [{"uid": UID_BOT}, {"uid": "uid-a"}, {"uid": "uid-b", "followingStatus": 1}, {"uid": "uid-c"}]
             await asyncio.sleep(0.05)
-        seguidos = [p for p in sub.peticiones if p[1] == f"/x123/s/user-profile/{UID_BOT}/joined"]
-        #una sola tanda, sin Bigotes ni a quien ya seguía
-        self.assertEqual(len(seguidos), 1)
-        self.assertEqual(seguidos[0][0], "POST")
-        self.assertEqual(seguidos[0][2]["targetUidList"], ["uid-a", "uid-c"])
+        seguidos = [p[1] for p in sub.peticiones if p[0] == "POST" and p[1].endswith("/member")]
+        #uno por uno, sin Bigotes ni a quien ya seguía, y una sola vez
+        self.assertEqual(seguidos, ["/x123/s/user-profile/uid-a/member", "/x123/s/user-profile/uid-c/member"])
+
+    async def test_si_altamino_no_deja_seguir_espera(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.PAUSA_SEGUIR", 0):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            sub.recientes = [{"uid": "uid-a"}, {"uid": "uid-c"}]
+            original = sub.make_async_request
+
+            async def peticion(metodo, ruta, datos=None):
+                if ruta.endswith("/member"):
+                    sub.peticiones.append((metodo, ruta, datos))
+                    raise RuntimeError("Function does not exists. It will be implemented later.")
+                return await original(metodo, ruta, datos)
+
+            sub.make_async_request = peticion
+            await asyncio.sleep(0.05)
+        #al ver que no existe, deja de probar con los demás, no apunta a nadie y no insiste enseguida
+        self.assertEqual(len([p for p in sub.peticiones if p[1].endswith("/member")]), 1)
+        self.assertEqual(self.db.fila("SELECT COUNT(*) AS n FROM seguidos")["n"], 0)
 
     async def test_seguir_se_puede_apagar(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
@@ -514,7 +545,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             self.db.guardar_ajuste("config:seguir", "no")
             sub.recientes = [{"uid": "uid-a"}]
             await asyncio.sleep(0.05)
-        self.assertFalse([p for p in sub.peticiones if p[1].endswith("/joined")])
+        self.assertFalse([p for p in sub.peticiones if p[1].endswith("/member")])
 
     async def test_se_marca_en_linea(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):

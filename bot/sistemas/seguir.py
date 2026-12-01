@@ -5,14 +5,15 @@ AltAmino no avisa de quién entra, así que el vigilante, cada pocos minutos:
 - recorre poco a poco el resto de la lista (del más nuevo al más antiguo) hasta haber pasado
   por todos. Por dónde va se guarda, así un reinicio no lo hace empezar de cero.
 
-Va despacio a propósito: unas decenas por vuelta en una sola petición, para no parecer spam.
+Va despacio a propósito: uno por uno (AltAmino no tiene la de seguir a varios de golpe), con
+una pausa, y pocos por vuelta, para no parecer spam.
 A quien ya se ha seguido (o se intentó y falló) se le apunta y no se le vuelve a pedir.
 """
 
 #cuántos miembros recientes se miran en cada vuelta (los que acaban de entrar)
 RECIENTES = 25
 #cuántos miembros antiguos se repasan en cada vuelta, hasta haber pasado por todos
-POR_VUELTA = 20
+POR_VUELTA = 10
 #el recorrido de los antiguos: por qué posición de la lista va, o FIN si ya pasó por todos
 CLAVE_CURSOR = "seguir_cursor:"
 FIN = "fin"
@@ -78,3 +79,8 @@ def cuantos(db, com_id) -> int:
 
 def fue_bien(respuesta: dict) -> bool:
     return (respuesta or {}).get("api:statuscode", 0) == 0
+
+
+def no_existe(error: Exception) -> bool:
+    """Si AltAmino contesta que esa función no la tiene (no vale la pena seguir probando)."""
+    return "does not exist" in str(error).lower()
