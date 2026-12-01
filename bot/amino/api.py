@@ -1,16 +1,14 @@
 """Todo lo que Bigotes le pide al servidor de AltAmino, en un solo sitio.
 
-Casi todo usa la librería altamino.py (el fork mihzuk/altamino.py, que trae los arreglos y las
-funciones que faltaban). Aquí se adapta a lo que espera el resto del bot: nombres en español,
+Todo usa la librería altamino.py (el fork mihzuk/altamino.py, que trae los arreglos y las
+funciones que faltaban, todas probadas en vivo). Aquí se adapta a lo que espera el resto del bot: nombres en español,
 el ID de la comunidad explícito y diccionarios en vez de los objetos de la librería (de cada
 objeto se usa .data, la respuesta tal cual).
 
-Unas pocas peticiones siguen a mano, cada una con su motivo. Si AltAmino cambia una ruta, solo
-hay que tocar aquí (o en la librería).
+Si AltAmino cambia algo, se arregla en la librería (o aquí, si es cómo lo usa Bigotes).
 Todas reciben el cliente de la comunidad (sub_client) y el ID de la comunidad.
 """
 
-import time
 
 #tipos de chat de AltAmino
 CHAT_PRIVADO = 0
@@ -18,12 +16,6 @@ CHAT_GRUPO = 1
 CHAT_PUBLICO = 2
 #como mucho tantas páginas de 100 al pedir los chats del bot (los privados también cuentan)
 PAGINAS_CHATS = 10
-
-
-async def _pedir(sub_client, metodo: str, ruta: str, datos: dict | None = None) -> dict:
-    """Una petición a mano, para lo que la librería no cubre."""
-    respuesta = await sub_client.req.make_async_request(metodo, ruta, datos)
-    return await respuesta.json()
 
 
 #miembros
@@ -149,12 +141,10 @@ async def borrar_mensaje(sub_client, com_id, chat_id: str, message_id: str, moti
 
 
 async def solo_lectura(sub_client, com_id, chat_id: str, activar: bool) -> dict:
-    """Pone un chat en solo lectura (nadie más que el staff puede escribir) o lo quita.
-
-    A mano: aún no está probado en vivo, así que no se ha llevado a la librería."""
-    accion = "enable" if activar else "disable"
-    return await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread/{chat_id}/view-only/{accion}",
-                        {"timestamp": int(time.time() * 1000)})
+    """Pone un chat en solo lectura (nadie más que el anfitrión y los coanfitriones puede
+    escribir) o lo quita. Bigotes tiene que ser anfitrión o coanfitrión de ese chat: ser curador
+    no basta (probado en vivo el 2026-12-01)."""
+    return await sub_client.set_view_only(chat_id, activar)
 
 
 #rankings
