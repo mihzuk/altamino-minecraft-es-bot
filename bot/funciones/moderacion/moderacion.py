@@ -329,9 +329,21 @@ def es_cuenta_nueva(entro: str | None, ahora: float) -> bool:
     return momento is not None and ahora - momento < DIAS_CUENTA_NUEVA * 86400
 
 
-def chats_para_silenciar(chats: list[dict]) -> list[str]:
-    """Los chats públicos con actividad más reciente, como mucho RAID_MAX_CHATS."""
-    publicos = [c for c in chats if c.get("type") == 2 and c.get("threadId")]
+def puede_cerrar(chat: dict, bot_id: str | None) -> bool:
+    """Si Bigotes puede poner ese chat en solo lectura: hace falta ser su anfitrión o
+    coanfitrión (ser curador no basta: AltAmino responde "ActionNotAllowed", probado en vivo
+    el 2026-12-01)."""
+    if not bot_id:
+        return False
+    anfitrion = (chat.get("author") or {}).get("uid") or chat.get("uid")
+    coanfitriones = (chat.get("extensions") or {}).get("coHost") or []
+    return anfitrion == bot_id or bot_id in coanfitriones
+
+
+def chats_para_silenciar(chats: list[dict], bot_id: str | None) -> list[str]:
+    """Los chats públicos con actividad más reciente donde Bigotes es anfitrión o coanfitrión,
+    como mucho RAID_MAX_CHATS."""
+    publicos = [c for c in chats if c.get("type") == 2 and c.get("threadId") and puede_cerrar(c, bot_id)]
     publicos.sort(key=lambda c: leer_fecha_iso(c.get("latestActivityTime")) or 0, reverse=True)
     return [c["threadId"] for c in publicos[:RAID_MAX_CHATS]]
 

@@ -84,8 +84,9 @@ AJUSTES: dict[str, Ajuste] = {
                                "que hacen flood o mandan enlaces no permitidos: suelen ser bots de spam",
                                "si-no", "no"),
     "anti-raid": Ajuste("avisar al staff si entra mucha gente nueva en poco tiempo", "si-no", "no"),
-    "anti-raid-silencio": Ajuste("anti-raid: poner los chats públicos en solo lectura unos minutos si hay un "
-                                 "raid (Bigotes tiene que ser curador o líder)", "si-no", "no"),
+    "anti-raid-silencio": Ajuste("anti-raid: poner en solo lectura unos minutos los chats públicos si hay un "
+                                 "raid (solo puede en los chats donde Bigotes es anfitrión o coanfitrión)",
+                                 "si-no", "no"),
     "anti-raid-minutos": Ajuste("anti-raid: cuántos minutos dura la solo lectura", "numero", "10"),
     "anti-raid-limite": Ajuste("anti-raid: cuántas personas nuevas en 10 minutos son demasiadas", "numero", "8"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (quien cuida del bot tiene que darle su "

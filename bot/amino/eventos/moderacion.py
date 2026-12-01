@@ -40,7 +40,8 @@ class Moderacion:
         cuántos lo consiguió. El vigilante los abre otra vez al pasar los minutos (se guardan en
         la base de datos, así un reinicio no deja ningún chat cerrado)."""
         try:
-            chats = moderacion_mod.chats_para_silenciar(await api.chats_del_bot(sub_client, com_id))
+            chats = moderacion_mod.chats_para_silenciar(await api.chats_del_bot(sub_client, com_id),
+                                                         self.client.userId)
         except Exception as error:
             log.warning("Anti-raid: no pude ver mis chats: %s", error)
             return 0

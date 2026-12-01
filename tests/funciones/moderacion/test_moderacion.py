@@ -195,12 +195,18 @@ class TestEtapa2(unittest.TestCase):
         self.assertFalse(m.es_cuenta_nueva(None, ahora))
 
     def test_chats_para_silenciar(self):
-        chats = [{"threadId": f"p{i}", "type": 2, "latestActivityTime": f"2026-12-01T10:{i:02d}:00Z"} for i in range(25)]
-        chats.append({"threadId": "privado", "type": 0, "latestActivityTime": "2026-12-01T23:00:00Z"})
-        elegidos = m.chats_para_silenciar(chats)
+        #solo los públicos donde Bigotes es anfitrión o coanfitrión (ser curador no basta)
+        chats = [{"threadId": f"p{i}", "type": 2, "latestActivityTime": f"2026-12-01T10:{i:02d}:00Z",
+                  "extensions": {"coHost": ["uid-bot"]}} for i in range(25)]
+        chats.append({"threadId": "suyo", "type": 2, "author": {"uid": "uid-bot"}, "latestActivityTime": "2026-12-01T11:00:00Z"})
+        chats.append({"threadId": "ajeno", "type": 2, "author": {"uid": "otro"}, "latestActivityTime": "2026-12-01T12:00:00Z"})
+        chats.append({"threadId": "privado", "type": 0, "author": {"uid": "uid-bot"}, "latestActivityTime": "2026-12-01T23:00:00Z"})
+        elegidos = m.chats_para_silenciar(chats, "uid-bot")
         self.assertEqual(len(elegidos), m.RAID_MAX_CHATS)
-        self.assertEqual(elegidos[0], "p24")
-        self.assertNotIn("privado", elegidos)
+        self.assertEqual(elegidos[0], "suyo")
+        for fuera in ("ajeno", "privado"):
+            self.assertNotIn(fuera, elegidos)
+        self.assertEqual(m.chats_para_silenciar(chats, None), [])
 
     def test_silencios_guardados(self):
         m.silenciar(self.db, "123", "chat-a", 100)
