@@ -498,6 +498,33 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!perfil"))
         client.typing.assert_awaited_once_with("chat-1", 123)
 
+    async def test_deja_de_escribir_al_contestar(self):
+        client, sub = self.preparar(espera=0, tarjetas=True)
+        client.typing = mock.AsyncMock()
+        client.ws_send = mock.AsyncMock()
+        with mock.patch("bot.amino.fotos.descargar_varias", mock.AsyncMock(side_effect=lambda e: [None] * len(e))):
+            await client.call(evento("!perfil"))
+        #tras la respuesta, el aviso de fin, una sola vez
+        client.ws_send.assert_awaited_once()
+        llamada = client.ws_send.await_args
+        self.assertEqual(llamada.kwargs["req_t"], 306)
+        self.assertEqual(llamada.kwargs["o"]["threadId"], "chat-1")
+        #un mensaje normal sin "escribiendo..." no manda nada
+        await client.call(evento("!dado"))
+        client.ws_send.assert_awaited_once()
+
+    async def test_deja_de_escribir_aunque_no_conteste(self):
+        with mock.patch("bot.amino.eventos.MAXIMO_ESCRIBIENDO", 0.01):
+            client, sub = self.preparar(espera=0, tarjetas=True)
+            client.typing = mock.AsyncMock()
+            client.ws_send = mock.AsyncMock()
+            sub.send_message = mock.AsyncMock(side_effect=ConnectionError("caído"))
+            sub.make_async_request = mock.AsyncMock(side_effect=ConnectionError("caído"))
+            with mock.patch("bot.amino.fotos.descargar_varias", mock.AsyncMock(side_effect=lambda e: [None] * len(e))):
+                await client.call(evento("!perfil"))
+            await asyncio.sleep(0.05)
+        self.assertTrue(any(c.kwargs["req_t"] == 306 for c in client.ws_send.await_args_list))
+
     async def test_check_in_una_vez_al_dia(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")

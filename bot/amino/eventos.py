@@ -73,6 +73,10 @@ INTERVALO_BIENVENIDAS = 30
 INTERVALO_MIEMBROS = 300
 #cada cuántos segundos sigue Bigotes a otra tanda de miembros (despacio, para no parecer spam)
 INTERVALO_SEGUIR = 180
+#"Bigotes está escribiendo...": el aviso de fin por el websocket, y cuántos segundos como mucho
+#se deja puesto si no llega a contestar
+FIN_ESCRIBIENDO = 306
+MAXIMO_ESCRIBIENDO = 30
 #segundos entre seguir a una persona y a la siguiente
 PAUSA_SEGUIR = 0.5
 #si no sale ninguno, cuánto más se espera antes de reintentar
@@ -551,26 +555,66 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #sin bucle de asyncio en marcha (no pasa al arrancar el bot normalmente)
         log.warning("No pude empezar a vigilar los sorteos y recordatorios")
 
+    #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
+    escribiendo_en: dict[str, tuple[int, float]] = {}
+
     async def escribiendo(com_id, chat_id: str) -> None:
         """Que en el chat se vea "Bigotes está escribiendo..." mientras prepara algo que tarda.
-        Es solo un detalle: si falla, no pasa nada."""
+        Se quita al enviar la respuesta (AltAmino no lo quita solo), o a los
+        MAXIMO_ESCRIBIENDO segundos si no llega a contestar. Es solo un detalle: si falla, no
+        pasa nada."""
         try:
             await client.typing(chat_id, int(com_id))
         except Exception as error:
             log.debug("No pude ponerme a escribir en %s: %s", chat_id, error)
+            return
+        momento = time.time()
+        escribiendo_en[chat_id] = (int(com_id), momento)
+
+        async def parar_si_sigue():
+            await asyncio.sleep(MAXIMO_ESCRIBIENDO)
+            if escribiendo_en.get(chat_id, (0, None))[1] == momento:
+                await dejar_de_escribir(chat_id)
+
+        asyncio.create_task(parar_si_sigue())
+
+    async def dejar_de_escribir(chat_id: str) -> None:
+        """Quita el "escribiendo..." de ese chat, si Bigotes lo había puesto. La librería solo
+        sabe empezar; para terminar se manda el aviso de fin (306) por el websocket."""
+        if chat_id not in escribiendo_en:
+            return
+        com_id, _ = escribiendo_en.pop(chat_id)
+        datos = {
+            "actions": ["Typing"],
+            "threadId": chat_id,
+            "target": f"ndc://x{com_id}/chat-thread/{chat_id}",
+            "params": {"threadType": 2},
+            "ndcId": com_id,
+            "id": str(int(time.time() * 1000)),
+        }
+        try:
+            await client.ws_send(req_t=FIN_ESCRIBIENDO, o=datos)
+        except Exception as error:
+            log.debug("No pude dejar de escribir en %s: %s", chat_id, error)
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
         if not ajustes.si("formato"):
             texto = estilo.quitar_formato(texto)
-        await sub_client.send_message(chat_id, texto, **opciones)
+        try:
+            await sub_client.send_message(chat_id, texto, **opciones)
+        finally:
+            await dejar_de_escribir(chat_id)
 
     async def enviar_imagen(sub_client, chat_id: str, texto: str, imagen: bytes,
                             reply_id: str | None = None, menciones: list[str] | None = None) -> None:
         """Imagen y texto en un mismo mensaje."""
         if not ajustes.si("formato"):
             texto = estilo.quitar_formato(texto)
-        await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id, menciones)
+        try:
+            await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id, menciones)
+        finally:
+            await dejar_de_escribir(chat_id)
 
     async def contestar(sub_client, chat_id: str, respuesta, reply_id: str | None = None) -> None:
         """Manda una respuesta de un comando o de un juego: texto, texto con menciones, o una
