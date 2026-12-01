@@ -337,7 +337,9 @@ DETALLES_AYUDA = {
              f"Para que me vaya de un chat, el staff o su anfitrión escribe allí {P}salir.",
     "chats": f"{P}chats (staff) es la lista numerada de mis chats: los públicos y los grupos privados "
              f"(los privados de dos solo se cuentan). {P}chats salir 3 me saca del 3 (o de varios: "
-             f"{P}chats salir 3 5), despidiéndome antes. {P}chats limpiar 30 me saca de los públicos sin "
+             f"{P}chats salir 3 5), despidiéndome antes. {P}chats salir privados me saca de todos los "
+             "privados, de dos y de grupo (menos los de quien esté jugando al dominó o al ocho loco). "
+             f"{P}chats limpiar 30 me saca de los públicos sin "
              "mensajes desde hace 30 días (nunca del chat donde lo escribes ni de los que tienen algo con «aquí»).",
     "ship": f"{P}ship @a @b mira cuánto pegan dos personas. Con una sola mención, tú y esa "
             "persona. El resultado de cada pareja es siempre el mismo, así que no vale repetir.",

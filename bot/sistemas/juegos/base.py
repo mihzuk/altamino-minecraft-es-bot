@@ -160,3 +160,9 @@ class GestorPartidas:
 
     def terminar(self, chat_id: str) -> Partida | None:
         return self._partidas.pop(chat_id, None)
+
+    def jugando_por_privado(self) -> set[str]:
+        """Quién está ahora en una partida que le manda cosas por privado (fichas, cartas): de
+        sus chats privados con Bigotes no hay que salir."""
+        return {j.user_id for p in self._partidas.values() if not p.caducada()
+                for j in p.jugadores if p.privado(j) is not None}

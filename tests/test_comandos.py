@@ -1466,6 +1466,29 @@ class TestUneteYSalir(unittest.TestCase):
         self.assertEqual([c for c, _ in self.falso.enviados], ["viejo", "grupo"])
         self.assertIn("Viejo", texto)
 
+    def test_salir_de_los_privados(self):
+        self.preparar_chats()
+        self.falso.mis_chats.append({"threadId": "priv-leo", "type": 0, "membersSummary": [{"uid": "b"}]})
+        self.falso.mis_chats.append({"threadId": "priv-fichas", "type": 0})
+        #Leo juega al dominó: ni su privado ni el grupo donde está; tampoco el chat que Bigotes
+        #abrió para mandarle las fichas
+        self.db.guardar_ajuste("privado:123:b", "priv-fichas")
+        partidas = mock.Mock()
+        partidas.jugando_por_privado.return_value = {"b"}
+        ctx = contexto(self.db, args=[], autor_id="uid-1", autor_nick="Alex", chat_id="c", es_staff=True,
+                       bot_id="uid-bot", sub_client=self.falso, enviar_a=self.falso.enviar_a, partidas=partidas)
+        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+            texto = asyncio.run(comandos.responder("!chats salir privados", ctx))
+        self.assertEqual(self.falso.salidas, ["priv"])
+        self.assertEqual(texto, textos.privados_dejados(1, 3))
+        #sin despedidas una por una
+        self.assertEqual(self.falso.enviados, [])
+        #sin partidas, de todos
+        self.falso.salidas = []
+        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+            self.u("!chats salir privados", staff=True)
+        self.assertEqual(self.falso.salidas, ["grupo", "priv", "priv-leo", "priv-fichas"])
+
     def test_limpiar(self):
         self.preparar_chats()
         #el chat donde se escribe y los que tienen algo con «aquí» no se tocan; tampoco los privados
@@ -2310,6 +2333,15 @@ class TestJuegosDeMesa(unittest.TestCase):
         ahora[0] += 301
         self.assertEqual(gestor.caducadas(), [("c", partida)])
         self.assertIsNone(gestor.partida("c"))
+
+    def test_jugando_por_privado(self):
+        from bot.sistemas.juegos import Domino, GestorPartidas, TresEnRaya
+        gestor = GestorPartidas()
+        gestor.empezar("c1", TresEnRaya(self.jugadores()))
+        self.assertEqual(gestor.jugando_por_privado(), set())
+        #el dominó manda las fichas por privado
+        gestor.empezar("c2", Domino(self.jugadores()))
+        self.assertEqual(gestor.jugando_por_privado(), {"uid-1", "uid-2"})
 
 
 class TestAjedrez(unittest.TestCase):

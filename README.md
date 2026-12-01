@@ -171,7 +171,7 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!sorteo 30m premio` | Abre un sorteo; `!sortear` lo termina antes |
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
-| `!chats` | La lista numerada de chats de Bigotes (públicos y grupos privados). `!chats salir 3` le saca de ese chat, despidiéndose antes (o de varios: `!chats salir 3 5`). `!chats limpiar 30` le saca de los públicos sin mensajes desde hace 30 días o más (nunca del chat donde se escribe ni de los que tienen algo puesto con «aquí») |
+| `!chats` | La lista numerada de chats de Bigotes (públicos y grupos privados). `!chats salir 3` le saca de ese chat, despidiéndose antes (o de varios: `!chats salir 3 5`). `!chats salir privados` le saca de todos los privados, de dos y de grupo, menos los de quien esté jugando al dominó o al ocho loco. `!chats limpiar 30` le saca de los públicos sin mensajes desde hace 30 días o más (nunca del chat donde se escribe ni de los que tienen algo puesto con «aquí») |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
 | `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, seguir a los miembros, despedida, espera entre comandos, zona horaria, enlace a las normas y la IA (encendida, modelo y preguntas por persona al día) |
 | `!regla` | `!regla añadir texto`, `!regla quitar 2` o `!regla restaurar`: cambia las normas que salen en `!reglas` y en la bienvenida |

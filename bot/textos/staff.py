@@ -157,7 +157,8 @@ def monedas_bigotes(total: str, loteria: float | None) -> str:
 CHATS_ERROR = "Ahora mismo no puedo mirar mis chats. Prueba en un rato."
 CHATS_FORMATO = (f"Así: {P}chats (la lista; {P}chats 2 es la página 2), {P}chats salir 3 o "
                  f"{P}chats limpiar 30 (los días sin mensajes; como mínimo 7).")
-CHATS_SALIR_FORMATO = f"Dime el número de la lista de {P}chats: {P}chats salir 3 (o varios: {P}chats salir 3 5)."
+CHATS_SALIR_FORMATO = (f"Dime el número de la lista de {P}chats: {P}chats salir 3 (o varios: {P}chats salir 3 5). "
+                       f"Para salir de todos los privados: {P}chats salir privados.")
 CHATS_SIN_LISTA = f"Primero mira la lista con {P}chats, y luego {P}chats salir y el número."
 CHATS_NO_HAY_NUMERO = f"Ese número no está en la lista. Mírala otra vez con {P}chats."
 
@@ -189,6 +190,18 @@ def lista_chats(publicos: int, maximo: int, grupos: int, de_dos: int,
         f"[I]{P}chats salir 3 me saca de ese chat (me despido antes). {P}chats limpiar 30 me saca de los "
         "públicos sin mensajes desde hace 30 días.",
     )
+
+
+def privados_dejados(hechos: int, quedan: int) -> str:
+    """!chats salir privados: de cuántos salió y en cuántos sigue (partidas en marcha, el chat
+    donde se escribió o los que fallaron)."""
+    if not hechos and not quedan:
+        return "No estoy en ningún chat privado. ᓚᘏᗢ"
+    texto = f"Hecho: me he ido de {hechos} {'chat privado' if hechos == 1 else 'chats privados'}."
+    if quedan:
+        texto += (f" Sigo en {quedan}: los de partidas en marcha (dominó, ocho loco) y, si lo escribiste "
+                  "en un privado, ese.")
+    return texto
 
 
 def chats_dejados(titulos: list[str]) -> str:

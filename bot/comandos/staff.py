@@ -116,7 +116,31 @@ async def _chats(ctx: Contexto):
     return textos.lista_chats(publicos, MAX_CHATS, len(lista) - publicos, de_dos, filas, pagina, paginas)
 
 
+async def _chats_salir_privados(ctx: Contexto):
+    """Sale de todos los privados (de dos y de grupo), sin despedirse uno por uno, menos los de
+    quien está en una partida con fichas o cartas por privado."""
+    try:
+        todos = await api.chats_del_bot(ctx.sub_client, ctx.com_id)
+    except Exception:
+        return textos.CHATS_ERROR
+    jugando = ctx.partidas.jugando_por_privado() if ctx.partidas is not None else set()
+    salir = chats_mod.privados_para_salir(ctx.db, ctx.com_id, todos, ctx.chat_id, jugando)
+    hechos = 0
+    for i, chat in enumerate(salir):
+        if i:
+            await asyncio.sleep(PAUSA_AL_SALIR)
+        try:
+            await ctx.sub_client.leave_chat(chat["threadId"])
+            hechos += 1
+        except Exception:
+            continue
+    privados = [c for c in todos if c.get("type") in chats_mod.TIPOS_PRIVADOS]
+    return textos.privados_dejados(hechos, len(privados) - hechos)
+
+
 async def _chats_salir(ctx: Contexto):
+    if len(ctx.args) > 1 and ctx.args[1].lower() == "privados":
+        return await _chats_salir_privados(ctx)
     numeros = [int(a) for a in ctx.args[1:] if a.isdigit()]
     if not numeros:
         return textos.CHATS_SALIR_FORMATO

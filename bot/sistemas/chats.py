@@ -15,6 +15,8 @@ from bot.nucleo.tiempo import leer_fecha_iso
 
 #los que salen numerados en !chats (los privados de dos solo se cuentan)
 TIPOS_LISTA = (api.CHAT_PUBLICO, api.CHAT_GRUPO)
+#los privados: de dos (0) y de grupo (1), para !chats salir privados
+TIPOS_PRIVADOS = (api.CHAT_PRIVADO, api.CHAT_GRUPO)
 #los que se pueden limpiar por estar parados
 TIPOS_LIMPIAR = (api.CHAT_PUBLICO,)
 #días sin mensajes por defecto, y el mínimo que se deja pedir
@@ -84,4 +86,21 @@ def para_limpiar(chats: list[dict], ahora: float, dias: float, no_tocar: set[str
         if (chat.get("type") in TIPOS_LIMPIAR and parado is not None and parado >= dias
                 and chat["threadId"] not in no_tocar):
             salir.append(chat)
+    return salir
+
+
+def privados_para_salir(db, com_id, chats: list[dict], chat_actual: str | None,
+                        jugando: set[str]) -> list[dict]:
+    """Los privados (de dos y de grupo) de los que salir con !chats salir privados: todos menos
+    el chat donde se escribe y los de quien está en una partida que le manda sus fichas o cartas
+    por privado (el chat que Bigotes abrió para eso, o cualquier privado donde esté)."""
+    de_partidas = {db.ajuste(f"privado:{com_id}:{uid}") for uid in jugando} - {None}
+    salir = []
+    for chat in chats:
+        if chat.get("type") not in TIPOS_PRIVADOS or chat["threadId"] in de_partidas | {chat_actual}:
+            continue
+        miembros = {m.get("uid") for m in chat.get("membersSummary") or []}
+        if miembros & jugando:
+            continue
+        salir.append(chat)
     return salir
