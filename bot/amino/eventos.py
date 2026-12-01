@@ -26,6 +26,7 @@ from bot.sistemas import (
     externo,
     logros,
     muro,
+    personas,
     resumen,
     tags,
     temporada,
@@ -778,12 +779,19 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             await escribiendo(event.comId, msg.chatId)
         if con_tarjeta:
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
+        #"!perfil Alex": el nick sin mención se busca y cuenta como si se le hubiera mencionado
+        contenido = msg.content
+        if cmd.persona and not ctx.menciones:
+            encontrado = await personas.resolver(db, event.sub_client, event.comId, contenido)
+            if encontrado is not None:
+                contenido, user_id = encontrado
+                ctx.menciones = [user_id]
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:
             objetivo = comandos.objetivo_perfil(ctx.menciones, autor.userId)
             if objetivo != client.userId:
                 ctx.perfil_nativo = await consultar_perfil(event.sub_client, objetivo)
-        respuesta = comandos.responder(msg.content, ctx)
+        respuesta = comandos.responder(contenido, ctx)
         #los comandos que preguntan a AltAmino (como !top) hay que esperarlos
         if inspect.isawaitable(respuesta):
             respuesta = await respuesta

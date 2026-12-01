@@ -113,7 +113,7 @@ async def _top(ctx: Contexto, tipo: str):
 MAX_GRACIAS_AL_DIA = 3
 
 
-@comando("gracias")
+@comando("gracias", persona=True)
 async def _gracias(ctx: Contexto) -> str:
     if not ctx.menciones:
         return textos.GRACIAS_FORMATO
@@ -228,7 +228,7 @@ async def _unete(ctx: Contexto) -> str:
 
 
 #logros
-@comando("logros")
+@comando("logros", persona=True)
 async def _logros(ctx: Contexto) -> str:
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     if ctx.bot_id and user_id == ctx.bot_id:

@@ -393,6 +393,14 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
 
+    async def test_nick_sin_mencion(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("hola", autor="uid-alex", nick="Alex"))
+        self.db.pagar_esmeraldas("123", "uid-usuario", "Steve", 100)
+        await client.call(evento("!dar alex 10"))
+        self.assertEqual(self.db.esmeraldas("123", "uid-alex"), 10)
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
+
     async def test_escribiendo_en_lo_que_tarda(self):
         client, sub = self.preparar(espera=0, tarjetas=True)
         client.typing = mock.AsyncMock()

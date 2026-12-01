@@ -88,7 +88,7 @@ for _accion in reglas_economia.ACCIONES:
     _registrar_accion(_accion)
 
 
-@comando("inventario")
+@comando("inventario", persona=True)
 async def _inventario(ctx: Contexto) -> str:
     user_id = ctx.menciones[0] if ctx.menciones else ctx.autor_id
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
@@ -109,7 +109,7 @@ async def _inventario(ctx: Contexto) -> str:
 COMANDOS["bolsa"] = COMANDOS["inventario"]
 
 
-@comando("esmeraldas")
+@comando("esmeraldas", persona=True)
 async def _esmeraldas(ctx: Contexto) -> str:
     if ctx.menciones and ctx.menciones[0] != ctx.autor_id:
         nombre = textos.nombre(await nick_de(ctx, ctx.menciones[0]))
@@ -210,7 +210,7 @@ def _craftear(ctx: Contexto) -> str:
 
 
 #dar esmeraldas o materiales a otro
-@comando("dar")
+@comando("dar", persona=True)
 async def _dar(ctx: Contexto) -> str:
     if not ctx.menciones:
         return textos.DAR_FORMATO

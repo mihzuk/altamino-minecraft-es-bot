@@ -16,7 +16,7 @@ from bot.sistemas.apariencia import Apariencia
 from bot.sistemas.reglas_economia import TIENDA
 
 
-@comando("perfil", perfil_nativo=True)
+@comando("perfil", perfil_nativo=True, persona=True)
 async def _perfil(ctx: Contexto):
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     #easter egg: si le piden su propio perfil

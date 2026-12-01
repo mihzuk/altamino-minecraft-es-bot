@@ -49,14 +49,14 @@ def _registrar_roleplay(nombre: str) -> None:
         texto = textos.roleplay(frase.format(de=de, para=textos.mencion(nombre_para)))
         return Respuesta(texto, menciones=[para])
 
-    comando(nombre)(accion)
+    comando(nombre, persona=con_mencion)(accion)
 
 
 for _nombre in acciones():
     _registrar_roleplay(_nombre)
 
 
-@comando("bloquear")
+@comando("bloquear", persona=True)
 async def _bloquear(ctx: Contexto) -> str:
     if not ctx.menciones or ctx.menciones[0] in (ctx.autor_id, ctx.bot_id):
         return textos.BLOQUEAR_FORMATO
@@ -65,7 +65,7 @@ async def _bloquear(ctx: Contexto) -> str:
     return textos.BLOQUEAR_OK.format(nombre=nick)
 
 
-@comando("desbloquear")
+@comando("desbloquear", persona=True)
 async def _desbloquear(ctx: Contexto) -> str:
     if not ctx.menciones:
         return textos.DESBLOQUEAR_FORMATO
@@ -76,7 +76,7 @@ async def _desbloquear(ctx: Contexto) -> str:
 
 
 #matrimonio
-@comando("casarse")
+@comando("casarse", persona=True)
 async def _casarse(ctx: Contexto):
     if not ctx.menciones:
         return textos.CASARSE_FORMATO

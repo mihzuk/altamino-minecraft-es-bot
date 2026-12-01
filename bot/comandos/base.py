@@ -83,6 +83,9 @@ class Comando:
     #si es True, se comprueba bien si quien escribe es staff aunque el comando no sea solo
     #para el staff (por ejemplo !cerrar: lo puede usar quien creó la encuesta o el staff)
     mira_staff: bool = False
+    #si es True, el primer argumento puede ser el nick de alguien en vez de una mención
+    #("!perfil Alex"): se busca y se trata como si se le hubiera mencionado
+    persona: bool = False
 
 
 COMANDOS: dict[str, Comando] = {}
@@ -95,11 +98,11 @@ PENDIENTES: list[tuple[int, object]] = []
 
 
 def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
-            mira_staff: bool = False):
+            mira_staff: bool = False, persona: bool = False):
     """Registra una función como comando: @comando("dado")."""
 
     def registrar(funcion):
-        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff)
+        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff, persona)
         return funcion
 
     return registrar

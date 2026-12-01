@@ -85,7 +85,7 @@ async def _anunciar(ctx: Contexto, hallazgo: Hallazgo):
 
 # ---------- !coleccion y !mob ----------
 
-@comando("coleccion")
+@comando("coleccion", persona=True)
 async def _coleccion(ctx: Contexto):
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
@@ -167,7 +167,7 @@ def _mob_al_final(palabras: list[str]) -> coleccion.Mob | None:
     return None
 
 
-@comando("intercambiar")
+@comando("intercambiar", persona=True)
 async def _intercambiar(ctx: Contexto):
     """!intercambiar @alguien creeper por enderman: le ofreces tu creeper por su enderman."""
     palabras = list(ctx.args)
