@@ -8,13 +8,17 @@ están en bot/datos/muro.json.
 import random
 
 from bot import datos
+from bot.dibujo.estilo import GATO
 
 #como mucho tantas respuestas por vuelta
 MAX_POR_VUELTA = 5
 
 
 def respuesta(nombre: str, azar: random.Random | None = None) -> str:
-    return (azar or random).choice(datos.cargar("muro")["respuestas"]).format(nombre=nombre)
+    """Una de las frases, centrada y en cursiva, con el gatito debajo (el formato de Amino
+    también se ve en los comentarios del muro)."""
+    frase = (azar or random).choice(datos.cargar("muro")["respuestas"]).format(nombre=nombre)
+    return f"[CI]{frase}\n[C]{GATO}"
 
 
 def _vistos(db, com_id, ids: list[str]) -> set[str]:

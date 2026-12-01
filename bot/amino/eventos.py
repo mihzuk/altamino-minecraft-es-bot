@@ -485,9 +485,11 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             comentarios = await api.comentarios_del_muro(sub_client, com_id, client.userId)
             for comentario in muro.a_cuales_contestar(db, com_id, comentarios, client.userId):
                 nick = (comentario.get("author") or {}).get("nickname")
+                texto = muro.respuesta(textos.nombre(nick))
+                if not ajustes.si("formato"):
+                    texto = estilo.quitar_formato(texto)
                 try:
-                    await api.comentar_en_muro(sub_client, com_id, client.userId,
-                                               muro.respuesta(textos.nombre(nick)), comentario["commentId"])
+                    await api.comentar_en_muro(sub_client, com_id, client.userId, texto, comentario["commentId"])
                     log.info("Contesté en mi muro a %s", textos.nombre(nick))
                 except Exception as error:
                     log.warning("No pude contestar en mi muro: %s", error)

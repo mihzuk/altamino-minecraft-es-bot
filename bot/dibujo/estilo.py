@@ -1,7 +1,20 @@
 """Piezas de estilo para los mensajes, con los códigos de formato de Amino.
 
-Los códigos van al principio de cada línea y afectan a la línea entera:
-[C] centrado, [B] negrita, [I] cursiva, [U] subrayado, [S] tachado. Se combinan: [CB], [CBI]...
+Cómo funciona el formato de Amino (y de AltAmino):
+- Códigos: [C] centrado, [B] negrita, [I] cursiva, [U] subrayado, [S] tachado.
+- Se combinan en un solo corchete y en cualquier orden: [CB] = [BC], [CBI], [CIU]...
+- Van al PRINCIPIO de la línea y afectan a esa línea entera, hasta el salto de línea. Un
+  código a mitad de línea se ve tal cual, como texto. No se puede poner en negrita una sola
+  palabra: para destacar algo dentro de una frase se usan símbolos o versalitas (ᴀsí).
+- Cada línea lleva su propio código: el formato no pasa a la siguiente. Una línea con solo
+  "[C]" deja un hueco.
+- Funciona en todos los sitios donde escribe Bigotes: mensajes de chat, comentarios del muro,
+  la biografía del perfil, y también blogs y wikis.
+- Las menciones necesitan marcas invisibles alrededor del nombre (ver mencion()).
+
+Estilo de Bigotes: títulos dentro del marco ╭─ ✦ ─╮ en [CB] y versalitas, secciones con ✦,
+viñetas ◦, separadores ┈ ⋆ ┈ y el gatito ᓚᘏᗢ al cerrar. Nada de flechas ni píxeles. Los
+comandos se escriben siempre en letra normal, para que se puedan copiar.
 """
 
 import re

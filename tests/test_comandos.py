@@ -1561,7 +1561,7 @@ class TestMantenimiento(unittest.TestCase):
         avisados = [chat for chat, _ in self.falso.enviados]
         self.assertEqual(avisados, ["chat-general", "chat-grupo"])
         self.assertIn("nuevas funciones", self.falso.enviados[0][1])
-        self.assertTrue(self.falso.biografia.startswith("[En mantenimiento: nuevas funciones"))
+        self.assertTrue(self.falso.biografia.startswith("[CB]✦ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦\n[CI]nuevas funciones"))
         self.assertTrue(self.falso.biografia.endswith("¡Miau! Soy Bigotes"))
         self.assertEqual(self.apagado, [True])
 

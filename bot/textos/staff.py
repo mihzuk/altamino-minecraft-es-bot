@@ -61,7 +61,13 @@ MOTIVO_POR_DEFECTO = "unos ajustes"
 MANTENIMIENTO_ERROR = "No he podido prepararlo todo para el mantenimiento. Sigo encendido."
 MANTENIMIENTO_OK = "Avisado en {chats} chats. Me apago en unos segundos."
 #va delante de la biografía mientras dura
-BIOGRAFIA_MANTENIMIENTO = "[En mantenimiento: {motivo}. Vuelvo pronto]\n\n"
+BIOGRAFIA_MANTENIMIENTO = bloque(
+    "[CB]✦ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦",
+    "[CI]{motivo}. Vuelvo pronto ᓚᘏᗢ",
+    "[C]┈┈┈┈┈┈ ⋆ ┈┈┈┈┈┈",
+    "",
+    "",
+)
 VUELTA_MANTENIMIENTO = bloque(
     "[CB]✦ ¡He vuelto! ✦",
     centrado("Ya terminó el mantenimiento. Escribe " + P + "ayuda para ver lo que sé hacer"),
