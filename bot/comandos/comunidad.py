@@ -1,24 +1,20 @@
 """Perfil, rankings, agradecimientos, cumpleaños, reglas y llevar a Bigotes a otros chats."""
 
-import asyncio
 
 from bot import textos
-from bot.amino import api, fotos
+from bot.amino import api
 from bot.comandos.base import (
     COMANDOS,
     Contexto,
     Respuesta,
     comando,
-    fecha,
-    miles,
     nick_de,
     objetivo_perfil,
     redondeado,
     tarjeta_ranking,
 )
-from bot.dibujo.tarjetas import DatosPerfil, tarjeta_perfil
 from bot.nucleo import tiempo
-from bot.sistemas import cumpleanos, equipo, logros, normas, ranking, reglas_economia
+from bot.sistemas import cumpleanos, equipo, logros, normas, ranking
 
 
 @comando("reglas")
@@ -33,99 +29,6 @@ async def _staff(ctx: Contexto) -> str:
         return textos.STAFF_DESCONOCIDO
     actual = await equipo.actual(ctx.sub_client, ctx.com_id)
     return textos.staff_actual(actual.lideres, actual.curadores)
-
-
-@comando("perfil", perfil_nativo=True)
-async def _perfil(ctx: Contexto):
-    user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
-    #easter egg: si le piden su propio perfil
-    if ctx.bot_id and user_id == ctx.bot_id:
-        return textos.PERFIL_YO
-    usuario = ctx.db.usuario(ctx.com_id, user_id)
-    nativo = ctx.perfil_nativo
-    if usuario is None and nativo is None:
-        return textos.PERFIL_DESCONOCIDO
-    texto = _perfil_texto(usuario, nativo, ctx.db.pareja(ctx.com_id, user_id))
-    #!perfil texto: la versión escrita aunque las tarjetas estén activadas
-    if not ctx.tarjetas or "texto" in (a.lower() for a in ctx.args):
-        return texto
-
-    nombre = textos.nombre((usuario and usuario.nickname) or getattr(nativo, "nickname", None))
-    datos = []
-    reputacion = getattr(nativo, "reputation", None)
-    if reputacion is not None:
-        datos.append(("reputación", miles(round(float(reputacion)))))
-    if usuario is not None:
-        datos.append(("mensajes", miles(usuario.mensajes)))
-        datos.append(("trivia", miles(usuario.aciertos_trivia)))
-        if usuario.gracias:
-            datos.append(("gracias", miles(usuario.gracias)))
-    subtitulo = (textos.TARJETA_DESDE.format(desde=fecha(usuario.primera_vez)) if usuario
-                 else textos.TARJETA_SIN_MENSAJES)
-    pareja = ctx.db.pareja(ctx.com_id, user_id)
-    if pareja is not None:
-        subtitulo = textos.TARJETA_CASADO.format(pareja=textos.nombre(pareja.pareja_nick))
-    #el título comprado en la tienda va delante
-    titulo = reglas_economia.TIENDA.get(usuario.titulo) if usuario and usuario.titulo else None
-    if titulo is not None:
-        subtitulo = f"«{titulo.nombre}» · {subtitulo}"
-    try:
-        foto, logo, fondo = await fotos.descargar_varias(
-            [getattr(nativo, "icon", None), ctx.foto_bot, fondo_de_perfil(nativo)])
-        imagen = await asyncio.to_thread(tarjeta_perfil, DatosPerfil(
-            nombre, foto, getattr(nativo, "level", None), datos, subtitulo, fondo), logo)
-    except Exception:
-        return texto
-    return Respuesta(textos.PIE_PERFIL.format(nombre=nombre), imagen=imagen, respaldo=texto)
-
-
-def _primera_imagen(lista) -> str | None:
-    """De una lista de medios de AltAmino ([[100, enlace, ...], ...]), el enlace de la primera
-    imagen (el tipo 100 es imagen)."""
-    for medio in lista or []:
-        if isinstance(medio, (list, tuple)) and len(medio) > 1 and medio[0] == 100 and medio[1]:
-            return medio[1]
-    return None
-
-
-def fondo_de_perfil(nativo) -> str | None:
-    """El enlace del fondo del perfil; si no tiene, la primera foto de su galería (la portada)."""
-    if nativo is None:
-        return None
-    extensiones = getattr(nativo, "extensions", None) or {}
-    estilo = extensiones.get("style") or {}
-    return (_primera_imagen(estilo.get("backgroundMediaList"))
-            or _primera_imagen(getattr(nativo, "media_list", None)))
-
-
-def _perfil_texto(usuario, nativo, pareja=None) -> str:
-    """La ficha escrita, como antes de las tarjetas."""
-    filas = []
-    #nivel y reputación de AltAmino, si se pudieron consultar
-    if nativo is not None and getattr(nativo, "level", None) is not None:
-        filas.append((textos.ETIQUETA_NIVEL, str(nativo.level)))
-    if nativo is not None and getattr(nativo, "reputation", None) is not None:
-        filas.append((textos.ETIQUETA_REPUTACION, miles(round(float(nativo.reputation)))))
-    #lo que ha visto Bigotes
-    if usuario is not None:
-        filas.append((textos.ETIQUETA_MENSAJES, str(usuario.mensajes)))
-        filas.append((textos.ETIQUETA_DESDE, "el " + fecha(usuario.primera_vez)))
-        if usuario.aciertos_trivia:
-            filas.append((textos.ETIQUETA_TRIVIA, str(usuario.aciertos_trivia)))
-        if usuario.gracias:
-            filas.append((textos.ETIQUETA_GRACIAS, str(usuario.gracias)))
-        if usuario.esmeraldas:
-            filas.append((textos.ETIQUETA_ESMERALDAS, miles(usuario.esmeraldas)))
-        if usuario.titulo in reglas_economia.TIENDA:
-            filas.insert(0, (textos.ETIQUETA_TITULO, reglas_economia.TIENDA[usuario.titulo].nombre))
-        if usuario.mascota in reglas_economia.TIENDA:
-            filas.append((textos.ETIQUETA_MASCOTA, reglas_economia.TIENDA[usuario.mascota].nombre))
-    if pareja is not None:
-        filas.append((textos.ETIQUETA_PAREJA, textos.nombre(pareja.pareja_nick)
-                      + " desde el " + fecha(pareja.desde)))
-
-    nombre = (usuario and usuario.nickname) or getattr(nativo, "nickname", None)
-    return textos.perfil(textos.nombre(nombre), filas)
 
 
 @comando("top")

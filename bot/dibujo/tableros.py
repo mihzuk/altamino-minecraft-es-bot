@@ -3,7 +3,7 @@ de cada pieza en español."""
 
 from PIL import Image, ImageDraw
 
-from bot.dibujo import tarjetas
+from bot.dibujo import piezas
 
 CASILLA = 72
 MARGEN = 36
@@ -33,8 +33,8 @@ def tablero(casillas: list[str], resaltadas: set[int] = frozenset(), letras: dic
     lado = CASILLA * 8 + MARGEN * 2
     lienzo = Image.new("RGB", (lado, lado), FONDO)
     dibujo = ImageDraw.Draw(lienzo)
-    fuente_pieza = tarjetas._redonda(900, 34)
-    fuente_coord = tarjetas._redonda(800, 20)
+    fuente_pieza = piezas.fuente_redonda(900, 34)
+    fuente_coord = piezas.fuente_redonda(800, 20)
     for fila in range(8):
         for col in range(8):
             indice = fila * 8 + col

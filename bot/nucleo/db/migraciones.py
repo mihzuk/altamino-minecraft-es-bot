@@ -303,4 +303,20 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, semana, votante_id)
     );
     """,
+    #21: lo que cada uno lleva puesto en su perfil: una fila por ranura (titulo, mascota, fondo,
+    #marco, insignia1..3, favorito). Se copian aquí el título y la mascota de usuarios; esas dos
+    #columnas ya no se usan, pero no se borran porque DROP COLUMN falla en los SQLite antiguos
+    """
+    CREATE TABLE equipado (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        ranura TEXT NOT NULL,
+        clave TEXT NOT NULL,
+        PRIMARY KEY (com_id, user_id, ranura)
+    );
+    INSERT INTO equipado (com_id, user_id, ranura, clave)
+        SELECT com_id, user_id, 'titulo', titulo FROM usuarios WHERE titulo IS NOT NULL;
+    INSERT INTO equipado (com_id, user_id, ranura, clave)
+        SELECT com_id, user_id, 'mascota', mascota FROM usuarios WHERE mascota IS NOT NULL;
+    """,
 ]

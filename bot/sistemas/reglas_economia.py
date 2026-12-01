@@ -194,11 +194,21 @@ def ingredientes_reales(receta: Receta, inventario: dict[str, int]) -> dict[str,
 class Articulo:
     nombre: str
     precio: int
-    #"titulo" o "mascota"
+    #"titulo", "mascota", "fondo" (un paisaje de bot/dibujo/escenas.py) o "marco" (de
+    #bot/dibujo/marcos.py); la clave de un fondo es "fondo_" + la escena, y la de un marco,
+    #"marco_" + el marco
     tipo: str
-    #si es True no se vende: se gana (por ejemplo, el título del reto semanal)
+    #si es True no se vende: se gana (por ejemplo, el título del reto semanal); se_gana dice cómo
     exclusivo: bool = False
+    se_gana: str = ""
 
+    @property
+    def gratis(self) -> bool:
+        """Lo tiene todo el mundo sin comprarlo (como el paisaje de siempre)."""
+        return self.precio == 0 and not self.exclusivo
+
+
+RETO = "en el reto semanal de construcción"
 
 TIENDA = {
     "aprendiz": Articulo("Aprendiz de minero", 150, "titulo"),
@@ -206,25 +216,49 @@ TIENDA = {
     "domador": Articulo("Domador de creepers", 800, "titulo"),
     "leyenda": Articulo("Leyenda del Nether", 2000, "titulo"),
     "dragon": Articulo("Vencedor del dragón", 5000, "titulo"),
-    "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True),
+    "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
     "pollito": Articulo("Pollito", 100, "mascota"),
     "gato": Articulo("Gato", 300, "mascota"),
     "lobo": Articulo("Lobo", 500, "mascota"),
     "loro": Articulo("Loro", 700, "mascota"),
     "zorro": Articulo("Zorro", 1000, "mascota"),
     "axolotl": Articulo("Axolotl", 1500, "mascota"),
+    #fondos de la tarjeta de perfil
+    "fondo_llanura": Articulo("Llanura", 0, "fondo"),
+    "fondo_cerezos": Articulo("Bosque de cerezos", 600, "fondo"),
+    "fondo_desierto": Articulo("Desierto", 800, "fondo"),
+    "fondo_tundra": Articulo("Tundra nevada", 1000, "fondo"),
+    "fondo_oceano": Articulo("Océano", 1200, "fondo"),
+    "fondo_cueva": Articulo("Cueva de cristal", 1500, "fondo"),
+    "fondo_nether": Articulo("Nether", 3000, "fondo"),
+    "fondo_end": Articulo("El End", 5000, "fondo"),
+    #marcos para la foto de la tarjeta
+    "marco_piedra": Articulo("Marco de piedra", 300, "marco"),
+    "marco_hierro": Articulo("Marco de hierro", 800, "marco"),
+    "marco_oro": Articulo("Marco de oro", 1500, "marco"),
+    "marco_diamante": Articulo("Marco de diamante", 3000, "marco"),
+    "marco_obsidiana": Articulo("Marco de obsidiana", 6000, "marco"),
 }
 
 #lo que hace la mascota con !mascota
 ACCIONES_MASCOTA = datos.cargar("juegos")["acciones_mascota"]
 
 
-def buscar(diccionario: dict, texto: str) -> str | None:
-    """La clave de un diccionario (recetas, tienda...) por su clave o por su nombre."""
+def buscar(diccionario: dict, texto: str, tipo: str | None = None) -> str | None:
+    """La clave de un diccionario (recetas, tienda...) por su clave o por su nombre.
+
+    Con tipo, solo entre los artículos de ese tipo, y vale escribirlo sin él: con tipo "marco",
+    "oro", "marco oro" y "marco de oro" dan "marco_oro"."""
     buscado = _normalizar(texto.strip())
+    formas = {buscado}
+    if tipo:
+        formas |= {f"{tipo}_{buscado}", f"{tipo}_de_{buscado}"}
     for clave, valor in diccionario.items():
+        if tipo and getattr(valor, "tipo", None) != tipo:
+            continue
         nombre = getattr(valor, "nombre", None)
-        if buscado in (clave, _normalizar(nombre) if nombre else None):
+        nombres = {clave, _normalizar(nombre)} if nombre else {clave}
+        if formas & nombres:
             return clave
     return None
 

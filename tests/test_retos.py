@@ -8,7 +8,7 @@ from unittest import mock
 
 from bot import comandos, textos
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import curiosidades, retos
+from bot.sistemas import curiosidades, reglas_economia, retos
 
 #el lunes 30/11/2026 es la semana 2026-W49
 LUNES = datetime(2026, 11, 30, 11, 0)
@@ -135,7 +135,7 @@ class TestDesafio(unittest.TestCase):
     def test_el_titulo_no_se_vende(self):
         self.assertNotIn("Arquitecto", self.responder("!tienda"))
         self.assertEqual(self.responder("!comprar arquitecto"),
-                         textos.COMPRAR_EXCLUSIVO.format(nombre="Arquitecto de la semana"))
+                         textos.COMPRAR_EXCLUSIVO.format(nombre="Arquitecto de la semana", como=reglas_economia.RETO))
         self.db.ejecutar("INSERT INTO compras (com_id, user_id, articulo) VALUES ('123', 'uid-steve', 'arquitecto')")
         self.assertIn("Arquitecto", self.responder("!tienda"))
         self.assertIn("Arquitecto de la semana", self.responder("!titulo arquitecto"))

@@ -5,6 +5,7 @@ resto del bot los usa como textos.ALGO, venga del archivo que venga.
 """
 
 from bot.textos.actividades import *  # noqa: F403
+from bot.textos.apariencia import *  # noqa: F403
 from bot.textos.ayuda import *  # noqa: F403
 from bot.textos.base import *  # noqa: F403
 from bot.textos.casino import *  # noqa: F403

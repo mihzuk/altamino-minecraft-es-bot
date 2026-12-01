@@ -5,98 +5,112 @@
       "nombre": "Charlatán",
       "descripcion": "Escribe 100 mensajes",
       "tipo": "mensajes",
-      "meta": 100
+      "meta": 100,
+      "icono": "libro"
     },
     {
       "clave": "parlanchin",
       "nombre": "Parlanchín",
       "descripcion": "Escribe 1.000 mensajes",
       "tipo": "mensajes",
-      "meta": 1000
+      "meta": 1000,
+      "icono": "libro"
     },
     {
       "clave": "leyenda-del-chat",
       "nombre": "Leyenda del chat",
       "descripcion": "Escribe 5.000 mensajes",
       "tipo": "mensajes",
-      "meta": 5000
+      "meta": 5000,
+      "icono": "pluma"
     },
     {
       "clave": "cerebrito",
       "nombre": "Cerebrito",
       "descripcion": "Acierta 10 preguntas de trivia",
       "tipo": "trivia",
-      "meta": 10
+      "meta": 10,
+      "icono": "diamante"
     },
     {
       "clave": "sabio",
       "nombre": "Sabio de la aldea",
       "descripcion": "Acierta 50 preguntas de trivia",
       "tipo": "trivia",
-      "meta": 50
+      "meta": 50,
+      "icono": "estrella"
     },
     {
       "clave": "querido",
       "nombre": "Querido por todos",
       "descripcion": "Recibe 10 gracias",
       "tipo": "gracias",
-      "meta": 10
+      "meta": 10,
+      "icono": "corazon"
     },
     {
       "clave": "idolo",
       "nombre": "Ídolo de la comunidad",
       "descripcion": "Recibe 50 gracias",
       "tipo": "gracias",
-      "meta": 50
+      "meta": 50,
+      "icono": "corazon"
     },
     {
       "clave": "ahorrador",
       "nombre": "Ahorrador",
       "descripcion": "Junta 1.000 esmeraldas",
       "tipo": "esmeraldas",
-      "meta": 1000
+      "meta": 1000,
+      "icono": "esmeralda"
     },
     {
       "clave": "magnate",
       "nombre": "Magnate",
       "descripcion": "Junta 10.000 esmeraldas",
       "tipo": "esmeraldas",
-      "meta": 10000
+      "meta": 10000,
+      "icono": "oro"
     },
     {
       "clave": "artesano",
       "nombre": "Artesano",
       "descripcion": "Craftea tu primera herramienta",
       "tipo": "herramientas",
-      "meta": 1
+      "meta": 1,
+      "icono": "pico"
     },
     {
       "clave": "maestro-herrero",
       "nombre": "Maestro herrero",
       "descripcion": "Craftea todas las herramientas",
       "tipo": "herramientas",
-      "meta": 5
+      "meta": 5,
+      "icono": "hierro"
     },
     {
       "clave": "constante",
       "nombre": "Constante",
       "descripcion": "Cobra el !diario 7 días seguidos",
       "tipo": "racha",
-      "meta": 7
+      "meta": 7,
+      "icono": "reloj"
     },
     {
       "clave": "enamorado",
       "nombre": "Enamorado/a",
       "descripcion": "Cásate con alguien",
       "tipo": "casado",
-      "meta": 1
+      "meta": 1,
+      "icono": "anillo"
     },
     {
       "clave": "fiestero",
       "nombre": "Fiestero/a",
       "descripcion": "Apúntate a 3 eventos",
       "tipo": "eventos",
-      "meta": 3
+      "meta": 3,
+      "icono": "pastel"
     }
   ]
 }

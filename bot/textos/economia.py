@@ -1,7 +1,6 @@
 """Economía: diario, minar, inventario, vender, craftear, dar, tienda, mercado y misiones."""
 
 from bot.dibujo.estilo import (
-    VIÑETA,
     bloque,
     centrado,
     lista,
@@ -93,31 +92,41 @@ def tienda(titulos, mascotas, tienes: str) -> str:
         "[B]Mascotas",
         filas(mascotas),
         "",
+        f"Para tu tarjeta de perfil: {P}tienda fondos y {P}tienda marcos",
         f"Tienes {tienes} esmeraldas. Compra con {P}comprar y lo de entre paréntesis",
+    )
+
+
+_SECCIONES_TARJETA = {
+    "fondo": ("Fondos para tu perfil", "fondo nether"),
+    "marco": ("Marcos para tu foto", "marco oro"),
+}
+
+
+def tienda_tarjeta(tipo: str, articulos, tienes: str) -> str:
+    """!tienda fondos o !tienda marcos. Cada fila: (clave, nombre, precio, si ya lo tiene)."""
+    titulo, ejemplo = _SECCIONES_TARJETA[tipo]
+    return bloque(
+        seccion(titulo),
+        lista([(nombre, "ya lo tienes" if comprado else f"{precio} esmeraldas")
+               for _, nombre, precio, comprado in articulos]),
+        "",
+        f"Mira cómo te queda antes de comprar: {P}vistazo {ejemplo}",
+        f"Tienes {tienes} esmeraldas. Compra con {P}comprar {ejemplo}",
     )
 
 
 COMPRAR_FORMATO = f"¿Qué quieres comprar? Mira la {P}tienda y escribe {P}comprar lobo"
 COMPRAR_YA = "Ya tienes {nombre}."
-COMPRAR_EXCLUSIVO = f"«{{nombre}}» no se vende: se gana en el reto semanal de construcción ({P}desafio)."
+COMPRAR_EXCLUSIVO = "«{nombre}» no se vende: se gana {como}."
 COMPRAR_POBRE = "{nombre} cuesta {precio} esmeraldas y tienes {tienes}. ¡A minar!"
 COMPRAR_TITULO = "¡Comprado! Desde ahora en tu perfil pone «{nombre}»."
 COMPRAR_MASCOTA = f"¡Comprado! Tu nueva mascota: {{nombre}}. Llámala con {P}mascota."
-QUITADO = "Hecho, quitado de tu perfil."
-NO_LO_TIENES = f"No tienes eso. Mira lo que hay en la {P}tienda."
-PUESTO = "Hecho: ahora llevas «{nombre}»."
+COMPRAR_FONDO = f"¡Comprado! Tu tarjeta ya luce el fondo «{{nombre}}». Mírala con {P}perfil."
+COMPRAR_MARCO = f"¡Comprado! Tu foto ya lleva el «{{nombre}}». Mírala con {P}perfil."
+#lo que se dice al comprar cada tipo de cosa
+COMPRADO = {"titulo": COMPRAR_TITULO, "mascota": COMPRAR_MASCOTA, "fondo": COMPRAR_FONDO, "marco": COMPRAR_MARCO}
 SIN_MASCOTA = f"No tienes mascota. Hay varias en la {P}tienda."
-
-
-def mis_titulos(titulos: list[str]) -> str:
-    if not titulos:
-        return f"No tienes títulos. Se compran en la {P}tienda."
-    return bloque(
-        seccion("Tus títulos"),
-        *(f"{VIÑETA} {t}" for t in titulos),
-        "",
-        f"Ponte uno con {P}titulo y su nombre, o {P}titulo quitar",
-    )
 
 
 MERCADO_FORMATO = (f"Así: {P}mercado vender diamante 3 100 (3 diamantes por 100 esmeraldas), "

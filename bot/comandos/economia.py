@@ -9,9 +9,11 @@ from datetime import timedelta
 
 from bot import textos
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, miles, nick_de
+from bot.comandos.perfil import cambiar_puesto
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion
-from bot.sistemas import reglas_economia
+from bot.sistemas import apariencia, reglas_economia
+from bot.sistemas.reglas_economia import TIENDA
 
 
 def _hoy() -> str:
@@ -226,75 +228,56 @@ async def _dar(ctx: Contexto) -> str:
                      menciones=[para])
 
 
-#tienda
+#tienda (lo que se compra se pone con los comandos de bot/comandos/perfil.py)
+#!tienda: títulos y mascotas; !tienda fondos y !tienda marcos: lo de la tarjeta de perfil
+_SECCIONES_TIENDA = {"fondos": "fondo", "fondo": "fondo", "marcos": "marco", "marco": "marco"}
+
+
 @comando("tienda")
 def _tienda(ctx: Contexto) -> str:
     compradas = ctx.db.compras(ctx.com_id, ctx.autor_id)
 
     def filas(tipo):
-        #los exclusivos solo salen a quien ya los ha ganado
+        #los exclusivos solo salen a quien ya los ha ganado; lo gratis no se vende
         return [(clave, a.nombre, miles(a.precio), clave in compradas)
-                for clave, a in reglas_economia.TIENDA.items()
-                if a.tipo == tipo and (not a.exclusivo or clave in compradas)]
+                for clave, a in TIENDA.items()
+                if a.tipo == tipo and not a.gratis and (not a.exclusivo or clave in compradas)]
 
-    return textos.tienda(filas("titulo"), filas("mascota"),
-                         miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
+    tienes = miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id))
+    seccion = _SECCIONES_TIENDA.get(ctx.args[0].lower()) if ctx.args else None
+    if seccion is not None:
+        return textos.tienda_tarjeta(seccion, filas(seccion), tienes)
+    return textos.tienda(filas("titulo"), filas("mascota"), tienes)
 
 
 @comando("comprar")
 def _comprar(ctx: Contexto) -> str:
-    clave = reglas_economia.buscar(reglas_economia.TIENDA, " ".join(ctx.args)) if ctx.args else None
+    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args)) if ctx.args else None
     if clave is None:
         return textos.COMPRAR_FORMATO
-    articulo = reglas_economia.TIENDA[clave]
-    if clave in ctx.db.compras(ctx.com_id, ctx.autor_id):
+    articulo = TIENDA[clave]
+    if apariencia.tiene(ctx.db, ctx.com_id, ctx.autor_id, clave):
         return textos.COMPRAR_YA.format(nombre=articulo.nombre)
     if articulo.exclusivo:
-        return textos.COMPRAR_EXCLUSIVO.format(nombre=articulo.nombre)
+        return textos.COMPRAR_EXCLUSIVO.format(nombre=articulo.nombre, como=articulo.se_gana)
     if not ctx.db.comprar(ctx.com_id, ctx.autor_id, clave, articulo.precio):
         return textos.COMPRAR_POBRE.format(nombre=articulo.nombre, precio=miles(articulo.precio),
                                            tienes=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
     #lo recién comprado se pone directamente
-    ctx.db.poner(ctx.com_id, ctx.autor_id, articulo.tipo, clave)
-    plantilla = textos.COMPRAR_TITULO if articulo.tipo == "titulo" else textos.COMPRAR_MASCOTA
-    return plantilla.format(nombre=articulo.nombre)
-
-
-def _cambiar_puesto(ctx: Contexto, tipo: str) -> str | None:
-    """!titulo leyenda o !mascota lobo: cambia a otro de los que ya tiene. None si no se pidió."""
-    if not ctx.args:
-        return None
-    if ctx.args[0].lower() == "quitar":
-        ctx.db.poner(ctx.com_id, ctx.autor_id, tipo, None)
-        return textos.QUITADO
-    clave = reglas_economia.buscar(reglas_economia.TIENDA, " ".join(ctx.args))
-    if clave is None or reglas_economia.TIENDA[clave].tipo != tipo or clave not in ctx.db.compras(ctx.com_id, ctx.autor_id):
-        return textos.NO_LO_TIENES
-    ctx.db.poner(ctx.com_id, ctx.autor_id, tipo, clave)
-    return textos.PUESTO.format(nombre=reglas_economia.TIENDA[clave].nombre)
-
-
-@comando("titulo")
-def _titulo(ctx: Contexto) -> str:
-    cambio = _cambiar_puesto(ctx, "titulo")
-    if cambio is not None:
-        return cambio
-    suyos = [reglas_economia.TIENDA[c].nombre for c in reglas_economia.TIENDA
-             if c in ctx.db.compras(ctx.com_id, ctx.autor_id) and reglas_economia.TIENDA[c].tipo == "titulo"]
-    return textos.mis_titulos(suyos)
+    apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, articulo.tipo, clave)
+    return textos.COMPRADO[articulo.tipo].format(nombre=articulo.nombre)
 
 
 @comando("mascota")
 def _mascota(ctx: Contexto) -> str:
-    cambio = _cambiar_puesto(ctx, "mascota")
+    cambio = cambiar_puesto(ctx, "mascota")
     if cambio is not None:
         return cambio
-    usuario = ctx.db.usuario(ctx.com_id, ctx.autor_id)
-    clave = usuario.mascota if usuario else None
-    if clave not in reglas_economia.TIENDA:
+    clave = apariencia.de(ctx.db, ctx.com_id, ctx.autor_id).mascota
+    if clave is None:
         return textos.SIN_MASCOTA
     frase = random.choice(reglas_economia.ACCIONES_MASCOTA)
-    return textos.roleplay(frase.format(mascota="El " + reglas_economia.TIENDA[clave].nombre.lower(),
+    return textos.roleplay(frase.format(mascota="El " + TIENDA[clave].nombre.lower(),
                                         nombre=textos.nombre(ctx.autor_nick)))
 
 

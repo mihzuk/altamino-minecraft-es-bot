@@ -1,10 +1,13 @@
 """Logros: insignias que se desbloquean solas (100 mensajes, 10 aciertos de trivia, casarse...).
 
-El catálogo está en bot/datos/logros.json: cada logro tiene un tipo (qué se mide) y una meta.
+El catálogo está en bot/datos/logros.json: cada logro tiene un tipo (qué se mide), una meta y
+el icono con el que se ve como insignia en el perfil (los iconos están en bot/dibujo/iconos.py).
 Después de cada mensaje se miran solo los logros que esa persona aún no tiene.
 """
 
+import unicodedata
 from dataclasses import dataclass
+from functools import cache
 
 from bot import datos
 
@@ -16,10 +19,30 @@ class Logro:
     descripcion: str
     tipo: str
     meta: int
+    icono: str
+
+
+@cache
+def _catalogo() -> tuple[Logro, ...]:
+    return tuple(Logro(**logro) for logro in datos.cargar("logros")["logros"])
 
 
 def catalogo() -> list[Logro]:
-    return [Logro(**logro) for logro in datos.cargar("logros")["logros"]]
+    return list(_catalogo())
+
+
+def _normalizar(texto: str) -> str:
+    sin_tildes = unicodedata.normalize("NFKD", texto.lower().strip())
+    return "".join(c for c in sin_tildes if not unicodedata.combining(c)).replace(" ", "-")
+
+
+def buscar(texto: str) -> Logro | None:
+    """Un logro por su clave o su nombre, sin importar tildes ni mayúsculas."""
+    buscado = _normalizar(texto)
+    for logro in _catalogo():
+        if buscado in (logro.clave, _normalizar(logro.nombre)):
+            return logro
+    return None
 
 
 #cómo se mide cada tipo de logro: una consulta que devuelve un número para (comunidad, usuario)
@@ -44,6 +67,13 @@ def medir(db, com_id, user_id: str, tipo: str) -> int:
 def conseguidos(db, com_id, user_id: str) -> set[str]:
     filas = db.filas("SELECT clave FROM logros WHERE com_id = ? AND user_id = ?", (str(com_id), user_id))
     return {f["clave"] for f in filas}
+
+
+def recientes(db, com_id, user_id: str, cantidad: int) -> list[str]:
+    """Las claves de sus últimos logros, del más nuevo al más viejo."""
+    filas = db.filas("SELECT clave FROM logros WHERE com_id = ? AND user_id = ? ORDER BY cuando DESC, rowid DESC "
+                     "LIMIT ?", (str(com_id), user_id, cantidad))
+    return [f["clave"] for f in filas]
 
 
 def revisar(db, com_id, user_id: str) -> list[Logro]:

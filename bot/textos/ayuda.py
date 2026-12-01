@@ -86,10 +86,20 @@ SECCIONES_AYUDA = {
     "tienda": ("Tienda y mercado", "títulos, mascotas y comercio", [
         (f"{P}tienda", "títulos y mascotas a la venta"),
         (f"{P}comprar", "lobo, leyenda..."),
-        (f"{P}titulo", "el título que se ve en tu perfil"),
         (f"{P}mascota", "tu mascota hace algo"),
         (f"{P}dar", "@alguien 50, o 3 diamante"),
         (f"{P}mercado", "compra y vende a otros"),
+    ]),
+    "perfil": ("Tu perfil", "fondos, marcos, insignias y títulos", [
+        (f"{P}perfil", "tu tarjeta"),
+        (f"{P}tienda fondos", "paisajes para tu tarjeta"),
+        (f"{P}tienda marcos", "marcos para tu foto"),
+        (f"{P}vistazo", "fondo nether: pruébatelo antes"),
+        (f"{P}fondo", "cambia el fondo de tu tarjeta"),
+        (f"{P}marco", "cambia el marco de tu foto"),
+        (f"{P}titulo", "el título que sale bajo tu nombre"),
+        (f"{P}insignias", "elige las 3 que se ven"),
+        (f"{P}armario", "todo lo que tienes"),
     ]),
     "utilidades": ("Utilidades", "charla, afk, citas, sugerencias y tags", [
         (f"{P}bigotes", "pregunta: charla conmigo"),
@@ -219,9 +229,20 @@ DETALLES_AYUDA = {
                 f"{P}recetas para ver qué necesitas.",
     "misiones": "Tres misiones cada día, distintas para cada uno. Al completarlas ganas "
                 "esmeraldas sin hacer nada más.",
-    "comprar": f"{P}comprar lobo o {P}comprar leyenda. Lo que compras se pone solo; con {P}titulo "
-               f"y {P}mascota cambias entre los que tengas.",
+    "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo nether. Lo que compras se "
+               f"pone solo; con {P}titulo, {P}mascota, {P}fondo y {P}marco cambias entre los que tengas.",
     "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "fondo": f"{P}fondo enseña los tuyos. {P}fondo nether se pone ese y {P}fondo quitar vuelve al "
+             f"fondo de tu perfil de AltAmino. Se compran en la {P}tienda fondos.",
+    "marco": f"{P}marco enseña los tuyos. {P}marco oro se pone ese y {P}marco quitar lo quita. "
+             f"Se compran en la {P}tienda marcos.",
+    "insignias": f"Tus insignias son tus {P}logros. En la tarjeta se ven 3: las últimas que "
+                 f"conseguiste, o las que elijas con {P}insignias cerebrito artesano constante. "
+                 f"{P}insignias auto vuelve a las últimas.",
+    "armario": "Todo lo que tienes para tu perfil: títulos, mascotas, fondos y marcos. Lo puesto "
+               "lleva ✓.",
+    "vistazo": f"{P}vistazo fondo nether o {P}vistazo marco oro: te enseño tu tarjeta con eso "
+               "puesto, para que lo veas antes de comprarlo.",
     "mascota": f"{P}mascota hace que tu mascota haga algo. {P}mascota lobo cambia a otra de las tuyas.",
     "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. {P}dar @alguien 3 diamante le da materiales.",
     "mercado": f"{P}mercado enseña las ofertas. {P}mercado vender diamante 3 100 pone 3 diamantes "

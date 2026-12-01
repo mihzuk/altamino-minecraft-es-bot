@@ -1,6 +1,6 @@
 """Usuarios: mensajes, niveles, aciertos de trivia, rankings propios y !gracias."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 
 @dataclass(frozen=True)
@@ -15,8 +15,15 @@ class Usuario:
     aciertos_trivia: int = 0
     gracias: int = 0
     esmeraldas: int = 0
-    titulo: str | None = None
-    mascota: str | None = None
+
+
+#la tabla tiene columnas viejas que ya no se usan (titulo y mascota, ahora en "equipado"):
+#el Usuario se crea solo con las columnas que conoce
+_CAMPOS = tuple(campo.name for campo in fields(Usuario))
+
+
+def _usuario(fila) -> Usuario:
+    return Usuario(**{campo: fila[campo] for campo in _CAMPOS})
 
 
 class ConsultasUsuarios:
@@ -70,7 +77,7 @@ class ConsultasUsuarios:
         fila = self._con.execute(
             "SELECT * FROM usuarios WHERE com_id = ? AND user_id = ?", (str(com_id), user_id)
         ).fetchone()
-        return Usuario(**dict(fila)) if fila else None
+        return _usuario(fila) if fila else None
 
     def mejores(self, com_id, columna: str, cantidad: int) -> list[Usuario]:
         """Los usuarios con más mensajes o más aciertos, de mayor a menor."""
@@ -82,7 +89,7 @@ class ConsultasUsuarios:
             f"ORDER BY {columna} DESC, primera_vez ASC LIMIT ?",
             (str(com_id), cantidad),
         ).fetchall()
-        return [Usuario(**dict(f)) for f in filas]
+        return [_usuario(f) for f in filas]
 
     def contar_usuarios(self, com_id) -> int:
         fila = self._con.execute(

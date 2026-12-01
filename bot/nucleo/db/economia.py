@@ -171,17 +171,6 @@ class ConsultasEconomia:
 
         return self._todo_o_nada(operacion)
 
-    def poner(self, com_id, user_id: str, columna: str, valor: str | None) -> None:
-        """Pone (o quita, con None) el título o la mascota que se ve en el perfil."""
-        #la columna no puede venir de fuera: solo estas
-        if columna not in ("titulo", "mascota"):
-            raise ValueError(f"columna no válida: {columna}")
-        with self._con:
-            self._con.execute(
-                f"UPDATE usuarios SET {columna} = ? WHERE com_id = ? AND user_id = ?",
-                (valor, str(com_id), user_id),
-            )
-
     #mercado entre miembros
 
     def crear_oferta(self, com_id, user_id: str, nick: str | None, material: str, cantidad: int,

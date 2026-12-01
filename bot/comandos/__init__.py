@@ -2,8 +2,8 @@
 
 Cada módulo registra sus comandos con @comando al importarse:
 - base: el registro, el contexto de cada mensaje y utilidades comunes
-- ayuda, comunidad, juegos, roleplay, actividades (encuestas, sorteos y recordatorios),
-  economia y staff
+- ayuda, comunidad, perfil (y cómo se ve), juegos, roleplay, actividades (encuestas, sorteos y
+  recordatorios), economia y staff
 """
 
 from bot.comandos import (  # noqa: F401
@@ -14,6 +14,7 @@ from bot.comandos import (  # noqa: F401
     economia,
     juegos,
     mesa,
+    perfil,
     roleplay,
     staff,
     utilidades,
@@ -34,7 +35,8 @@ from bot.comandos.base import (
     responder,
     separar,
 )
-from bot.comandos.comunidad import felicitacion, fondo_de_perfil
+from bot.comandos.comunidad import felicitacion
+from bot.comandos.perfil import fondo_de_perfil
 from bot.comandos.staff import CLAVE_NOVEDADES
 
 __all__ = [
