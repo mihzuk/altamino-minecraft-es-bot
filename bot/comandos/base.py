@@ -83,6 +83,12 @@ class Comando:
 
 COMANDOS: dict[str, Comando] = {}
 
+#lo que se contesta con !aceptar o !rechazar (una boda, un intercambio de mobs...): cada módulo
+#registra con @pendiente(prioridad) una función (ctx, acepta) que responde si esa persona tiene
+#algo suyo esperando respuesta, o devuelve None si no tiene nada. Si tiene varias cosas, contesta
+#primero a la de menor prioridad: (prioridad, función)
+PENDIENTES: list[tuple[int, object]] = []
+
 
 def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
             mira_staff: bool = False):
@@ -93,6 +99,29 @@ def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
         return funcion
 
     return registrar
+
+
+def pendiente(prioridad: int):
+    """Registra algo que se acepta o se rechaza: @pendiente(1)."""
+
+    def registrar(funcion):
+        PENDIENTES.append((prioridad, funcion))
+        PENDIENTES.sort(key=lambda par: par[0])
+        return funcion
+
+    return registrar
+
+
+def _contestar(ctx: "Contexto", acepta: bool):
+    for _, funcion in PENDIENTES:
+        respuesta = funcion(ctx, acepta)
+        if respuesta is not None:
+            return respuesta
+    return textos.NADA_PENDIENTE
+
+
+comando("aceptar")(lambda ctx: _contestar(ctx, True))
+comando("rechazar")(lambda ctx: _contestar(ctx, False))
 
 
 def separar(texto: str | None) -> tuple[str, list[str]] | None:

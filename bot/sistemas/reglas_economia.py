@@ -209,6 +209,7 @@ class Articulo:
 
 
 RETO = "en el reto semanal de construcción"
+COLECCION = "completando la colección de mobs (!explorar)"
 
 TIENDA = {
     "aprendiz": Articulo("Aprendiz de minero", 150, "titulo"),
@@ -217,6 +218,7 @@ TIENDA = {
     "leyenda": Articulo("Leyenda del Nether", 2000, "titulo"),
     "dragon": Articulo("Vencedor del dragón", 5000, "titulo"),
     "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
+    "coleccionista": Articulo("Coleccionista de mobs", 0, "titulo", exclusivo=True, se_gana=COLECCION),
     "pollito": Articulo("Pollito", 100, "mascota"),
     "gato": Articulo("Gato", 300, "mascota"),
     "lobo": Articulo("Lobo", 500, "mascota"),
@@ -238,6 +240,7 @@ TIENDA = {
     "marco_oro": Articulo("Marco de oro", 1500, "marco"),
     "marco_diamante": Articulo("Marco de diamante", 3000, "marco"),
     "marco_obsidiana": Articulo("Marco de obsidiana", 6000, "marco"),
+    "marco_coleccionista": Articulo("Marco de coleccionista", 0, "marco", exclusivo=True, se_gana=COLECCION),
 }
 
 #lo que hace la mascota con !mascota

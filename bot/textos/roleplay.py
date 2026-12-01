@@ -32,7 +32,8 @@ CASARSE_BIGOTES = "Me halagas, pero estoy casado con mi trabajo: vigilar la comu
 CASARSE_YA_CASADO = f"Ya estás casado/a. Si quieres separarte: {P}divorcio"
 CASARSE_OTRO_CASADO = "{nombre} ya está casado/a con otra persona."
 CASARSE_LLEGO_TARDE = "Demasiado tarde: uno de los dos ya se ha casado con otra persona."
-SIN_PROPUESTA = "Nadie te ha pedido matrimonio (o ya pasaron los 5 minutos)."
+#!aceptar o !rechazar sin nada pendiente (ni boda ni intercambio)
+NADA_PENDIENTE = "No tienes nada que aceptar: ni propuestas de matrimonio ni intercambios (o ya caducaron)."
 RECHAZO = "{para} ha rechazado la propuesta de {de}. Bigotes le trae un pescado para consolarle."
 DIVORCIO_NO = "No estás casado/a con nadie."
 DIVORCIO_OK = "Hecho. Ya no estás casado/a con {pareja}. Bigotes se queda con el gato."

@@ -111,6 +111,38 @@
       "tipo": "eventos",
       "meta": 3,
       "icono": "pastel"
+    },
+    {
+      "clave": "explorador",
+      "nombre": "Explorador",
+      "descripcion": "Encuentra 10 mobs distintos",
+      "tipo": "coleccion",
+      "meta": 10,
+      "icono": "huevo"
+    },
+    {
+      "clave": "naturalista",
+      "nombre": "Naturalista",
+      "descripcion": "Encuentra 25 mobs distintos",
+      "tipo": "coleccion",
+      "meta": 25,
+      "icono": "huevo"
+    },
+    {
+      "clave": "coleccion-completa",
+      "nombre": "Coleccionista",
+      "descripcion": "Encuentra los 40 mobs",
+      "tipo": "coleccion",
+      "meta": 40,
+      "icono": "trofeo"
+    },
+    {
+      "clave": "brillo",
+      "nombre": "¡Qué brillo!",
+      "descripcion": "Encuentra un mob brillante",
+      "tipo": "brillantes",
+      "meta": 1,
+      "icono": "estrella"
     }
   ]
 }

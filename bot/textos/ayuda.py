@@ -90,6 +90,15 @@ SECCIONES_AYUDA = {
         (f"{P}dar", "@alguien 50, o 3 diamante"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
+    "coleccion": ("Colección de mobs", "explora y colecciona los 40 mobs", [
+        (f"{P}explorar", "sal a buscar mobs"),
+        (f"{P}coleccion", "tu álbum o el de @alguien"),
+        (f"{P}mob", "creeper: su ficha"),
+        (f"{P}liberar", "zombi 2: repetidos por esmeraldas"),
+        (f"{P}intercambiar", "@alguien creeper por enderman"),
+        (f"{P}favorito", "creeper: sale en tu perfil"),
+        (f"{P}top-coleccion", "los mejores coleccionistas"),
+    ]),
     "perfil": ("Tu perfil", "fondos, marcos, insignias y títulos", [
         (f"{P}perfil", "tu tarjeta"),
         (f"{P}tienda fondos", "paisajes para tu tarjeta"),
@@ -232,6 +241,18 @@ DETALLES_AYUDA = {
     "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo nether. Lo que compras se "
                f"pone solo; con {P}titulo, {P}mascota, {P}fondo y {P}marco cambias entre los que tengas.",
     "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "explorar": f"Sales a explorar y te encuentras un mob, que se queda en tu colección. Gratis cada "
+                f"3 horas; si no quieres esperar, {P}explorar pagar cuesta 60 esmeraldas (hasta 10 veces al "
+                "día). Hay 40 mobs: comunes, poco comunes, raros, épicos y legendarios, y a veces salen "
+                "brillantes. Con los 40, título y marco exclusivos.",
+    "coleccion": f"Tu álbum de mobs, o el de otro con {P}coleccion @alguien. {P}top-coleccion, los mejores.",
+    "mob": f"{P}mob warden enseña su ficha: rareza, dónde vive, un dato curioso y si lo tienes.",
+    "liberar": f"{P}liberar zombi suelta un zombi repetido a cambio de esmeraldas ({P}liberar zombi 3 o "
+               f"{P}liberar zombi todos). Siempre te quedas uno, y los brillantes no se liberan.",
+    "intercambiar": f"{P}intercambiar @alguien creeper por enderman le ofrece tu creeper por su "
+                    f"enderman. Tiene 2 minutos para {P}aceptar o {P}rechazar.",
+    "favorito": f"{P}favorito creeper pone a tu mob favorito en tu tarjeta de {P}perfil. "
+                f"{P}favorito quitar lo quita.",
     "fondo": f"{P}fondo enseña los tuyos. {P}fondo nether se pone ese y {P}fondo quitar vuelve al "
              f"fondo de tu perfil de AltAmino. Se compran en la {P}tienda fondos.",
     "marco": f"{P}marco enseña los tuyos. {P}marco oro se pone ese y {P}marco quitar lo quita. "

@@ -3,6 +3,7 @@
 import os
 import sqlite3
 import time
+from contextlib import contextmanager
 
 from bot.nucleo.db.migraciones import MIGRACIONES
 
@@ -48,6 +49,17 @@ class Conexion:
         """Una escritura, guardada al momento."""
         with self._con:
             return self._con.execute(sql, parametros)
+
+    @contextmanager
+    def transaccion(self):
+        """Varias escrituras juntas: se guardan todas al final, o ninguna si algo falla.
+
+        Dentro hay que escribir con la conexión que da (no con ejecutar, que guarda al momento):
+            with db.transaccion() as con:
+                con.execute(...)
+        """
+        with self._con:
+            yield self._con
 
     def copiar_a(self, ruta: str) -> None:
         """Copia la base de datos entera a otro archivo, aunque se esté usando (copia en caliente)."""

@@ -1,0 +1,918 @@
+{
+ "mobs": [
+  {
+   "clave": "vaca",
+   "nombre": "Vaca",
+   "rareza": "comun",
+   "lugar": "llanura",
+   "dato": "Si usas un cubo con ella, te da leche.",
+   "dibujo": [
+    "HWBBBBWH",
+    "WWBBWWWW",
+    "WKWWWWKW",
+    "BBWWWWBB",
+    "WWPPPPWW",
+    "WPKPPKPW",
+    "WPPPPPPW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "W": "#e8e4de",
+    "B": "#44342c",
+    "K": "#161616",
+    "P": "#dea096",
+    "H": "#c8c6ba"
+   }
+  },
+  {
+   "clave": "cerdo",
+   "nombre": "Cerdo",
+   "rareza": "comun",
+   "lugar": "llanura",
+   "dato": "Si le cae un rayo, se convierte en un piglin zombificado.",
+   "dibujo": [
+    "PPPPPPPP",
+    "PLPPPPLP",
+    "PWKPPKWP",
+    "PPPPPPPP",
+    "PPSSSSPP",
+    "PPDSSDPP",
+    "PPSSSSPP",
+    "PPPPPPPP"
+   ],
+   "colores": {
+    "P": "#f0a0a0",
+    "L": "#fababa",
+    "W": "#fafafa",
+    "K": "#161616",
+    "S": "#de8288",
+    "D": "#964650"
+   }
+  },
+  {
+   "clave": "oveja",
+   "nombre": "Oveja",
+   "rareza": "comun",
+   "lugar": "llanura",
+   "dato": "Si la llamas jeb_ con una etiqueta, su lana cambia de color sin parar.",
+   "dibujo": [
+    "WWLWWWLW",
+    "WWWWWWWW",
+    "WTTTTTTW",
+    "WKWTTWKW",
+    "WTTTTTTW",
+    "WTTPPTTW",
+    "WWTTTTWW",
+    "WWWLWWWW"
+   ],
+   "colores": {
+    "W": "#f5f5f5",
+    "L": "#d7d7d7",
+    "T": "#dec8aa",
+    "K": "#161616",
+    "P": "#e6a096"
+   }
+  },
+  {
+   "clave": "gallina",
+   "nombre": "Gallina",
+   "rareza": "comun",
+   "lugar": "llanura",
+   "dato": "A veces, al lanzar uno de sus huevos, sale un pollito.",
+   "dibujo": [
+    "WWWWWWWW",
+    "WWWWWWWW",
+    "WKWWWWKW",
+    "WWYYYYWW",
+    "WWYOOYWW",
+    "WWWRRWWW",
+    "WWWRRWWW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "W": "#fafafa",
+    "K": "#161616",
+    "Y": "#fac83c",
+    "O": "#dc9628",
+    "R": "#d22828"
+   }
+  },
+  {
+   "clave": "zombi",
+   "nombre": "Zombi",
+   "rareza": "comun",
+   "lugar": "cueva",
+   "dato": "Se quema al sol si no lleva casco.",
+   "dibujo": [
+    "DDDDDDDD",
+    "DGGDDGGD",
+    "GGGGGGGG",
+    "GKKGGKKG",
+    "GGGDDGGG",
+    "GGDDDDGG",
+    "GGGGGGGG",
+    "GLGGGGLG"
+   ],
+   "colores": {
+    "D": "#346432",
+    "G": "#609650",
+    "L": "#78aa64",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "esqueleto",
+   "nombre": "Esqueleto",
+   "rareza": "comun",
+   "lugar": "cueva",
+   "dato": "Si lo mata un creeper cargado, suelta su calavera.",
+   "dibujo": [
+    "WWWWWWWW",
+    "WLWWWWLW",
+    "WKKWWKKW",
+    "WKKWWKKW",
+    "WWWKKWWW",
+    "WLWWWWLW",
+    "WKLKLKLW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "W": "#d2d2d2",
+    "L": "#aaaaaa",
+    "K": "#242424"
+   }
+  },
+  {
+   "clave": "arana",
+   "nombre": "Araña",
+   "rareza": "comun",
+   "lugar": "cueva",
+   "dato": "Trepa por las paredes, y con luz no ataca si no la molestas.",
+   "dibujo": [
+    "BBBBBBBB",
+    "BRBBBBRB",
+    "BBRBBRBB",
+    "BRRBBRRB",
+    "BBBBBBBB",
+    "BBDBBDBB",
+    "BBBDDBBB",
+    "BBBBBBBB"
+   ],
+   "colores": {
+    "B": "#2c262c",
+    "R": "#c81e1e",
+    "D": "#504650"
+   }
+  },
+  {
+   "clave": "calamar",
+   "nombre": "Calamar",
+   "rareza": "comun",
+   "lugar": "oceano",
+   "dato": "Al morir suelta sacos de tinta.",
+   "dibujo": [
+    "NNNNNNNN",
+    "NBBNNBBN",
+    "NWKNNKWN",
+    "NNNNNNNN",
+    "NBNBBNBN",
+    "NNBNNBNN",
+    "NBNBBNBN",
+    "NNNNNNNN"
+   ],
+   "colores": {
+    "N": "#2c4276",
+    "B": "#1e2e58",
+    "W": "#e6e6f0",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "murcielago",
+   "nombre": "Murciélago",
+   "rareza": "comun",
+   "lugar": "cueva",
+   "dato": "Duerme colgado del techo de las cuevas.",
+   "dibujo": [
+    "B......B",
+    "BB....BB",
+    "BBBBBBBB",
+    "BKBBBBKB",
+    "BBBBBBBB",
+    "BBWBBWBB",
+    "BBBBBBBB",
+    ".BBBBBB."
+   ],
+   "colores": {
+    "B": "#5c4634",
+    "K": "#161616",
+    "W": "#f0f0f0"
+   }
+  },
+  {
+   "clave": "aldeano",
+   "nombre": "Aldeano",
+   "rareza": "comun",
+   "lugar": "llanura",
+   "dato": "Cambia de oficio según el bloque de trabajo que tenga cerca.",
+   "dibujo": [
+    "SSSSSSSS",
+    "SSSSSSSS",
+    "SDDDDDDS",
+    "SWGSSGWS",
+    "SSSNNSSS",
+    "SSSNNSSS",
+    "SSSNNSSS",
+    "SSSSSSSS"
+   ],
+   "colores": {
+    "S": "#be8c6e",
+    "D": "#462e22",
+    "W": "#f5f5f5",
+    "G": "#288c3c",
+    "N": "#a06e55"
+   }
+  },
+  {
+   "clave": "creeper",
+   "nombre": "Creeper",
+   "rareza": "poco_comun",
+   "lugar": "llanura",
+   "dato": "Nació de un error al dibujar el cerdo: salió alto en vez de largo.",
+   "dibujo": [
+    "GLGGGLGG",
+    "GGLGGGGL",
+    "GKKGGKKG",
+    "GKKGGKKG",
+    "GGGKKGGG",
+    "GGKKKKGG",
+    "GGKKKKGG",
+    "GGKGGKGG"
+   ],
+   "colores": {
+    "G": "#50b446",
+    "L": "#82dc6e",
+    "K": "#141e14"
+   }
+  },
+  {
+   "clave": "enderman",
+   "nombre": "Enderman",
+   "rareza": "poco_comun",
+   "lugar": "end",
+   "dato": "Si le miras a los ojos, se enfada.",
+   "dibujo": [
+    "BBBBBBBB",
+    "BBBBBBBB",
+    "BBBBBBBB",
+    "PMPBBPMP",
+    "BBBBBBBB",
+    "BBBBBBBB",
+    "BBBBBBBB",
+    "BBBBBBBB"
+   ],
+   "colores": {
+    "B": "#18121c",
+    "P": "#cc00fa",
+    "M": "#e896ff"
+   }
+  },
+  {
+   "clave": "bruja",
+   "nombre": "Bruja",
+   "rareza": "poco_comun",
+   "lugar": "cueva",
+   "dato": "Bebe una poción de curación cuando le hacen daño.",
+   "dibujo": [
+    "..HHHH..",
+    "HHHHHHHH",
+    "SSSSSSSS",
+    "SWKSSKWS",
+    "SSSNNSSS",
+    "SSSNNSSS",
+    "SSSNVSSS",
+    "SSSSSSSS"
+   ],
+   "colores": {
+    "H": "#462252",
+    "S": "#b4886e",
+    "W": "#f5f5f5",
+    "K": "#161616",
+    "N": "#966854",
+    "V": "#468c32"
+   }
+  },
+  {
+   "clave": "slime",
+   "nombre": "Slime",
+   "rareza": "poco_comun",
+   "lugar": "cueva",
+   "dato": "Al morir se divide en slimes más pequeños.",
+   "dibujo": [
+    "LLLLLLLL",
+    "LGGGGGGL",
+    "LGKGGKGL",
+    "LGKGGKGL",
+    "LGGGGGGL",
+    "LGGGKGGL",
+    "LGGGGGGL",
+    "LLLLLLLL"
+   ],
+   "colores": {
+    "L": "#82d26e",
+    "G": "#5cb048",
+    "K": "#285a28"
+   }
+  },
+  {
+   "clave": "lobo",
+   "nombre": "Lobo",
+   "rareza": "poco_comun",
+   "lugar": "tundra",
+   "dato": "Se domestica con huesos y te defiende para siempre.",
+   "dibujo": [
+    "GGWWWWGG",
+    "GWWWWWWG",
+    "WKWWWWKW",
+    "WWWWWWWW",
+    "WWWLLWWW",
+    "WWLKKLWW",
+    "WWLLLLWW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "G": "#b0b0b0",
+    "W": "#dedede",
+    "K": "#161616",
+    "L": "#c8baac"
+   }
+  },
+  {
+   "clave": "zorro",
+   "nombre": "Zorro",
+   "rareza": "poco_comun",
+   "lugar": "tundra",
+   "dato": "Puede llevar cosas en la boca, ¡incluso tus objetos!",
+   "dibujo": [
+    "O......O",
+    "OO....OO",
+    "OOOOOOOO",
+    "OKOOOOKO",
+    "WOOOOOOW",
+    "WWWOOWWW",
+    "WWWKKWWW",
+    ".WWWWWW."
+   ],
+   "colores": {
+    "O": "#e68232",
+    "W": "#f6f0e6",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "abeja",
+   "nombre": "Abeja",
+   "rareza": "poco_comun",
+   "lugar": "cerezos",
+   "dato": "Poliniza las flores y hace crecer los cultivos al pasar.",
+   "dibujo": [
+    "YYYYYYYY",
+    "YYYYYYYY",
+    "YKKYYKKY",
+    "YKWYYKWY",
+    "YYYYYYYY",
+    "KKKKKKKK",
+    "YYYYYYYY",
+    "KKKKKKKK"
+   ],
+   "colores": {
+    "Y": "#f0c83c",
+    "K": "#281e14",
+    "W": "#fafafa"
+   }
+  },
+  {
+   "clave": "tortuga",
+   "nombre": "Tortuga",
+   "rareza": "poco_comun",
+   "lugar": "oceano",
+   "dato": "Siempre vuelve a la playa donde nació para poner sus huevos.",
+   "dibujo": [
+    "GGGGGGGG",
+    "GDGGGGDG",
+    "GKGGGGKG",
+    "GGGGGGGG",
+    "GGDDDDGG",
+    "GGGGGGGG",
+    "LLLLLLLL",
+    "LDLLLDLL"
+   ],
+   "colores": {
+    "G": "#6eaa5a",
+    "D": "#46783c",
+    "K": "#161616",
+    "L": "#5a8246"
+   }
+  },
+  {
+   "clave": "ahogado",
+   "nombre": "Ahogado",
+   "rareza": "poco_comun",
+   "lugar": "oceano",
+   "dato": "Algunos llevan un tridente y te lo lanzan.",
+   "dibujo": [
+    "TTDTTDTT",
+    "TTTTTTTT",
+    "TTTTTTTT",
+    "TCCTTCCT",
+    "TTTDDTTT",
+    "TTDDDDTT",
+    "TTTTTTTT",
+    "DTTDTTTD"
+   ],
+   "colores": {
+    "T": "#488e8c",
+    "D": "#286464",
+    "C": "#82f5f0"
+   }
+  },
+  {
+   "clave": "blaze",
+   "nombre": "Blaze",
+   "rareza": "raro",
+   "lugar": "nether",
+   "dato": "Su vara sirve para hacer pociones y ojos de ender.",
+   "dibujo": [
+    "YYOOOOYY",
+    "YOOOOOOY",
+    "OKKOOKKO",
+    "OYYOOYYO",
+    "OOOOOOOO",
+    "OOKKKKOO",
+    "YOOOOOOY",
+    "YYOOOOYY"
+   ],
+   "colores": {
+    "Y": "#ffe65a",
+    "O": "#f0a01e",
+    "K": "#3c1e0a"
+   }
+  },
+  {
+   "clave": "ghast",
+   "nombre": "Ghast",
+   "rareza": "raro",
+   "lugar": "nether",
+   "dato": "Puedes devolverle sus bolas de fuego de un golpe.",
+   "dibujo": [
+    "WWWWWWWW",
+    "WWWWWWWW",
+    "WKKWWKKW",
+    "WLKWWKLW",
+    "WWWWWWWW",
+    "WWWKKWWW",
+    "WWWKKWWW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "W": "#f0f0f0",
+    "K": "#323232",
+    "L": "#bebec8"
+   }
+  },
+  {
+   "clave": "guardian",
+   "nombre": "Guardián",
+   "rareza": "raro",
+   "lugar": "oceano",
+   "dato": "Vive en los monumentos del fondo del océano.",
+   "dibujo": [
+    "O.TTTT.O",
+    ".TTTTTT.",
+    "TTWWWWTT",
+    "TTWOKWTT",
+    "TTWWWWTT",
+    "TTTTTTTT",
+    ".TTTTTT.",
+    "O.TTTT.O"
+   ],
+   "colores": {
+    "T": "#5a968c",
+    "O": "#e67832",
+    "W": "#f0f0dc",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "ajolote",
+   "nombre": "Ajolote",
+   "rareza": "raro",
+   "lugar": "cueva",
+   "dato": "Te ayuda a pelear contra los mobs del agua.",
+   "dibujo": [
+    "R.PPPP.R",
+    "RRPPPPRR",
+    "PPPPPPPP",
+    "PKPPPPKP",
+    "PPPPPPPP",
+    "PPPKKPPP",
+    "PPPPPPPP",
+    "R......R"
+   ],
+   "colores": {
+    "R": "#e65a8c",
+    "P": "#fab6ca",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "panda",
+   "nombre": "Panda",
+   "rareza": "raro",
+   "lugar": "cerezos",
+   "dato": "Cada panda tiene su carácter: perezoso, juguetón, miedoso...",
+   "dibujo": [
+    "KK....KK",
+    "KWWWWWWK",
+    "WKKWWKKW",
+    "WKWWWWKW",
+    "WWWKKWWW",
+    "WWWWWWWW",
+    "WWWKKWWW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "K": "#1e1e1e",
+    "W": "#f5f5f5"
+   }
+  },
+  {
+   "clave": "piglin",
+   "nombre": "Piglin",
+   "rareza": "raro",
+   "lugar": "nether",
+   "dato": "Le encanta el oro: si no llevas algo de oro puesto, te ataca.",
+   "dibujo": [
+    "PPPPPPPP",
+    "PPPPPPPP",
+    "PWKPPKWP",
+    "PPPPPPPP",
+    "PPNNNNPP",
+    "PPNKKNPP",
+    "PWPPPPWP",
+    "YPPPPPPY"
+   ],
+   "colores": {
+    "P": "#de9682",
+    "W": "#f5f5f5",
+    "K": "#161616",
+    "N": "#be7864",
+    "Y": "#fad23c"
+   }
+  },
+  {
+   "clave": "golem_hierro",
+   "nombre": "Gólem de hierro",
+   "rareza": "raro",
+   "lugar": "llanura",
+   "dato": "A veces les regala una amapola a los aldeanos.",
+   "dibujo": [
+    "LLLLLLLL",
+    "LLLLLLLL",
+    "LKRLLRKL",
+    "LDDLLDDL",
+    "LLLNNLLL",
+    "LGLNNLLL",
+    "LGLNNLGL",
+    "LLLLLLGL"
+   ],
+   "colores": {
+    "L": "#ccc6bc",
+    "K": "#161616",
+    "R": "#aa281e",
+    "D": "#827c72",
+    "N": "#aca69c",
+    "G": "#468c32"
+   }
+  },
+  {
+   "clave": "oso_polar",
+   "nombre": "Oso polar",
+   "rareza": "raro",
+   "lugar": "tundra",
+   "dato": "Si te acercas a sus crías, se enfada.",
+   "dibujo": [
+    "W......W",
+    "WW....WW",
+    "WWWWWWWW",
+    "WKWWWWKW",
+    "WWWWWWWW",
+    "WWLLLLWW",
+    "WWLKKLWW",
+    ".WWWWWW."
+   ],
+   "colores": {
+    "W": "#f0f0ec",
+    "K": "#161616",
+    "L": "#d6d2c8"
+   }
+  },
+  {
+   "clave": "cubo_magma",
+   "nombre": "Cubo de magma",
+   "rareza": "raro",
+   "lugar": "nether",
+   "dato": "Se divide como el slime, pero la lava no le hace nada.",
+   "dibujo": [
+    "RRKRRKRR",
+    "KKKKKKKK",
+    "ROYRRYOR",
+    "KKKKKKKK",
+    "RRKRRKRR",
+    "KOOOOOOK",
+    "RRKRRKRR",
+    "KKKKKKKK"
+   ],
+   "colores": {
+    "R": "#701e14",
+    "K": "#2c0c0a",
+    "O": "#fa8c1e",
+    "Y": "#ffde50"
+   }
+  },
+  {
+   "clave": "shulker",
+   "nombre": "Shulker",
+   "rareza": "epico",
+   "lugar": "end",
+   "dato": "Sus proyectiles te hacen flotar por los aires.",
+   "dibujo": [
+    "PPPPPPPP",
+    "PLPPPPLP",
+    "PPPPPPPP",
+    "KKKKKKKK",
+    "YYYYYYYY",
+    "YKYYYYKY",
+    "PPPPPPPP",
+    "PPPPPPPP"
+   ],
+   "colores": {
+    "P": "#9664a0",
+    "L": "#be8cc8",
+    "K": "#281428",
+    "Y": "#f0dc78"
+   }
+  },
+  {
+   "clave": "esqueleto_wither",
+   "nombre": "Esqueleto wither",
+   "rareza": "epico",
+   "lugar": "nether",
+   "dato": "Su calavera sirve para invocar al Wither.",
+   "dibujo": [
+    "DDDDDDDD",
+    "DGDDDDGD",
+    "DKKDDKKD",
+    "DKKDDKKD",
+    "DDDKKDDD",
+    "DGDDDDGD",
+    "DKGKGKGD",
+    "DDDDDDDD"
+   ],
+   "colores": {
+    "D": "#3e3e3e",
+    "G": "#606060",
+    "K": "#0c0c0c"
+   }
+  },
+  {
+   "clave": "devastador",
+   "nombre": "Devastador",
+   "rareza": "epico",
+   "lugar": "llanura",
+   "dato": "Llega con las invasiones de los saqueadores.",
+   "dibujo": [
+    "H......H",
+    "HG....GH",
+    "GGGGGGGG",
+    "GKGGGGKG",
+    "GGGGGGGG",
+    "GNNNNNNG",
+    "GNWNNWNG",
+    "GGGGGGGG"
+   ],
+   "colores": {
+    "H": "#dcd2b4",
+    "G": "#5e5852",
+    "K": "#161616",
+    "N": "#3e3834",
+    "W": "#f0ecdc"
+   }
+  },
+  {
+   "clave": "evocador",
+   "nombre": "Evocador",
+   "rareza": "epico",
+   "lugar": "llanura",
+   "dato": "Al vencerlo suelta el tótem de la inmortalidad.",
+   "dibujo": [
+    "SSSSSSSS",
+    "SSSSSSSS",
+    "SDDDDDDS",
+    "SWBSSBWS",
+    "SSSNNSSS",
+    "SSSNNSSS",
+    "SSSNNSSS",
+    "YYYYYYYY"
+   ],
+   "colores": {
+    "S": "#989892",
+    "D": "#282828",
+    "W": "#f0f0f0",
+    "B": "#1e1e1e",
+    "N": "#7e7e78",
+    "Y": "#e6be3c"
+   }
+  },
+  {
+   "clave": "allay",
+   "nombre": "Allay",
+   "rareza": "epico",
+   "lugar": "llanura",
+   "dato": "Si le das un objeto, te trae todos los iguales que encuentre.",
+   "dibujo": [
+    "..CCCC..",
+    ".CLLLLC.",
+    "CLLLLLLC",
+    "CLKLLKLC",
+    "CLLLLLLC",
+    "CLLLLLLC",
+    ".CLLLLC.",
+    "..CCCC.."
+   ],
+   "colores": {
+    "C": "#50a0fa",
+    "L": "#98deff",
+    "K": "#142850"
+   }
+  },
+  {
+   "clave": "sniffer",
+   "nombre": "Sniffer",
+   "rareza": "epico",
+   "lugar": "llanura",
+   "dato": "Desentierra semillas de plantas antiguas.",
+   "dibujo": [
+    "GGGGGGGG",
+    "RRRRRRRR",
+    "RKRRRRKR",
+    "RRRRRRRR",
+    "RRYYYYRR",
+    "RRYKKYRR",
+    "RRYYYYRR",
+    "RRRRRRRR"
+   ],
+   "colores": {
+    "G": "#5a8e3c",
+    "R": "#a03e32",
+    "K": "#161616",
+    "Y": "#e8c878"
+   }
+  },
+  {
+   "clave": "ajolote_azul",
+   "nombre": "Ajolote azul",
+   "rareza": "epico",
+   "lugar": "cueva",
+   "dato": "Solo nace uno de cada 1.200 ajolotes.",
+   "dibujo": [
+    "R.PPPP.R",
+    "RRPPPPRR",
+    "PPPPPPPP",
+    "PKPPPPKP",
+    "PPPPPPPP",
+    "PPPKKPPP",
+    "PPPPPPPP",
+    "R......R"
+   ],
+   "colores": {
+    "R": "#3c50d2",
+    "P": "#7896fa",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "warden",
+   "nombre": "Warden",
+   "rareza": "legendario",
+   "lugar": "cueva",
+   "dato": "Es ciego: te encuentra por las vibraciones y el olor.",
+   "dibujo": [
+    "C......C",
+    "CN....NC",
+    "NNNNNNNN",
+    "NNNNNNNN",
+    "NDDNNDDN",
+    "NNNNNNNN",
+    "NNCCCCNN",
+    "NNNNNNNN"
+   ],
+   "colores": {
+    "C": "#28dede",
+    "N": "#16343e",
+    "D": "#0a1c22"
+   }
+  },
+  {
+   "clave": "guardian_anciano",
+   "nombre": "Guardián anciano",
+   "rareza": "legendario",
+   "lugar": "oceano",
+   "dato": "Hay tres en cada monumento y te cansan al minar.",
+   "dibujo": [
+    "O.WWWW.O",
+    ".WWWWWW.",
+    "WWEEEEWW",
+    "WWEOKEWW",
+    "WWEEEEWW",
+    "WWWWWWWW",
+    ".WWWWWW.",
+    "O.WWWW.O"
+   ],
+   "colores": {
+    "W": "#c8c4ba",
+    "O": "#b478aa",
+    "E": "#fafaf0",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "conejo_asesino",
+   "nombre": "Conejo asesino",
+   "rareza": "legendario",
+   "lugar": "llanura",
+   "dato": "Parece un conejito blanco, pero ataca a todo el mundo.",
+   "dibujo": [
+    ".W....W.",
+    ".WP..PW.",
+    ".WP..PW.",
+    "WWWWWWWW",
+    "WRWWWWRW",
+    "WWWPPWWW",
+    "WWWKKWWW",
+    "WWWWWWWW"
+   ],
+   "colores": {
+    "W": "#f8f8f8",
+    "P": "#f0aab4",
+    "R": "#dc141e",
+    "K": "#161616"
+   }
+  },
+  {
+   "clave": "caballo_esqueleto",
+   "nombre": "Caballo esqueleto",
+   "rareza": "legendario",
+   "lugar": "tundra",
+   "dato": "Aparece con las tormentas, montado por esqueletos.",
+   "dibujo": [
+    "..WWWW..",
+    ".WWWWWW.",
+    ".WKWWKW.",
+    ".WWWWWW.",
+    "..WWWW..",
+    "..WLLW..",
+    "..WKKW..",
+    "..WWWW.."
+   ],
+   "colores": {
+    "W": "#dcdcd6",
+    "K": "#1e1e1e",
+    "L": "#b4b4ac"
+   }
+  },
+  {
+   "clave": "champinaca_marron",
+   "nombre": "Champiñaca marrón",
+   "rareza": "legendario",
+   "lugar": "cerezos",
+   "dato": "Una champiñaca roja se vuelve marrón si le cae un rayo.",
+   "dibujo": [
+    ".MM..MM.",
+    "BBBBBBBB",
+    "BKBBBBKB",
+    "BBBBBBBB",
+    "BBPPPPBB",
+    "BPKPPKPB",
+    "BPPPPPPB",
+    "BBBBBBBB"
+   ],
+   "colores": {
+    "M": "#8c6446",
+    "B": "#9a6840",
+    "K": "#161616",
+    "P": "#dea296"
+   }
+  }
+ ]
+}

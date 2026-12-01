@@ -32,6 +32,9 @@ MARCOS: dict[str, Marco] = {
                       gema=(255, 255, 255)),
     "obsidiana": Marco(((30, 18, 48), (44, 26, 70), (22, 12, 34), (60, 36, 92)), (110, 70, 160), (10, 6, 16),
                        gema=(190, 110, 255)),
+    #exclusivo: completar la colección de mobs
+    "coleccionista": Marco(((245, 213, 59), (65, 205, 112), (228, 190, 40), (23, 153, 74)), (255, 250, 190),
+                           (120, 90, 10), gema=(65, 205, 112)),
 }
 
 #lo que mide de grueso cada marco (los cuadritos son la mitad)

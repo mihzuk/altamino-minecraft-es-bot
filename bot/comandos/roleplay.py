@@ -8,6 +8,7 @@ from bot.comandos.base import (
     Respuesta,
     comando,
     nick_de,
+    pendiente,
 )
 
 #las frases están en bot/datos/roleplay.json. {de} es quien escribe el comando y {para} la
@@ -96,27 +97,23 @@ async def _casarse(ctx: Contexto):
                      menciones=[para])
 
 
-@comando("aceptar")
-def _aceptar(ctx: Contexto):
+#la boda va primero: dura poco y es lo más importante
+@pendiente(1)
+def _boda(ctx: Contexto, acepta: bool):
+    """!aceptar o !rechazar una propuesta de matrimonio."""
     propuesta = ctx.propuestas.quitar(ctx.com_id, ctx.autor_id) if ctx.propuestas else None
     if propuesta is None:
-        return textos.SIN_PROPUESTA
+        return None
+    if not acepta:
+        return Respuesta(textos.RECHAZO.format(de=textos.mencion(textos.nombre(propuesta.de_nick)),
+                                               para=textos.nombre(ctx.autor_nick)),
+                         menciones=[propuesta.de_id])
     de, para = textos.nombre(propuesta.de_nick), textos.nombre(ctx.autor_nick or propuesta.para_nick)
     #puede que mientras tanto uno de los dos se haya casado con otra persona
     if not ctx.db.casar(ctx.com_id, propuesta.de_id, propuesta.de_nick, ctx.autor_id,
                         ctx.autor_nick or propuesta.para_nick):
         return textos.CASARSE_LLEGO_TARDE
     return Respuesta(textos.boda(de, para), menciones=[propuesta.de_id])
-
-
-@comando("rechazar")
-def _rechazar(ctx: Contexto):
-    propuesta = ctx.propuestas.quitar(ctx.com_id, ctx.autor_id) if ctx.propuestas else None
-    if propuesta is None:
-        return textos.SIN_PROPUESTA
-    return Respuesta(textos.RECHAZO.format(de=textos.mencion(textos.nombre(propuesta.de_nick)),
-                                           para=textos.nombre(ctx.autor_nick)),
-                     menciones=[propuesta.de_id])
 
 
 @comando("divorcio")

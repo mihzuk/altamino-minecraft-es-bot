@@ -208,3 +208,36 @@ POR_NOMBRE = {
     "corazon": CORAZON, "pico": PICO, "estrella": ESTRELLA, "reloj": RELOJ, "anillo": ANILLO,
     "pastel": PASTEL, "pluma": PLUMA, "gato": GATO,
 }
+
+HUEVO = ([
+    "....kkkk....",
+    "...kGGGGk...",
+    "..kGGDGGGk..",
+    "..kGGGGGGk..",
+    ".kGDGGGGDGk.",
+    ".kGGGGGGGGk.",
+    ".kGGGDGGGGk.",
+    ".kGGGGGGDGk.",
+    "..kGDGGGGk..",
+    "..kGGGGGGk..",
+    "...kkkkkk...",
+    "............",
+], paleta(k=(20, 50, 20), G=(80, 180, 70), D=(30, 70, 30)))
+
+TROFEO = ([
+    "kkkkkkkkkkkk",
+    "kYkYYYYYYkYk",
+    "kYkYLYYYYkYk",
+    ".kkYLYYYYkk.",
+    "...kYYYYk...",
+    "....kYYk....",
+    ".....kk.....",
+    ".....kk.....",
+    "....kYYk....",
+    "...kOOOOk...",
+    "..kkkkkkkk..",
+    "............",
+], paleta(k=(90, 66, 6), Y=(255, 214, 64), L=(255, 248, 196), O=(199, 154, 30)))
+
+POR_NOMBRE["huevo"] = HUEVO
+POR_NOMBRE["trofeo"] = TROFEO

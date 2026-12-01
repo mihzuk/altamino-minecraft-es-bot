@@ -162,6 +162,7 @@ TOP_SUBTITULOS = {
     "mensajes": "mensajes que les he visto escribir",
     "gracias": f"gracias recibidas con {P}gracias",
     "esmeraldas": "los que más esmeraldas tienen",
+    "coleccion": "los que más mobs distintos han encontrado",
 }
 #{valor} y {nivel} se rellenan con los datos de cada puesto
 TOP_FILA_NATIVA = "{valor} de reputación · nivel {nivel}"
@@ -173,6 +174,7 @@ TITULO_TOP = "Top de la comunidad"
 PIE_TOP = "[C]✦ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ✦\n[CI]{subtitulo}"
 TOP_FILA_TRIVIA = "{valor} aciertos"
 TOP_FILA_MENSAJES = "{valor} mensajes"
+TOP_FILA_COLECCION = "{valor} mobs"
 TOP_FILA_GRACIAS = "{valor} gracias"
 TOP_FILA_ESMERALDAS = "{valor} esmeraldas"
 

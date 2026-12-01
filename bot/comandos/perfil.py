@@ -11,7 +11,7 @@ from bot.amino import fotos
 from bot.comandos.base import Contexto, Respuesta, comando, fecha, miles, objetivo_perfil
 from bot.dibujo import iconos
 from bot.dibujo.tarjetas import DatosPerfil, tarjeta_perfil
-from bot.sistemas import apariencia, logros, reglas_economia
+from bot.sistemas import apariencia, coleccion, logros, reglas_economia
 from bot.sistemas.apariencia import Apariencia
 from bot.sistemas.reglas_economia import TIENDA
 
@@ -73,12 +73,21 @@ def _datos_tarjeta(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparien
     if puesto.titulo:
         subtitulo = f"«{TIENDA[puesto.titulo].nombre}» · {subtitulo}"
     insignias = apariencia.insignias_visibles(ctx.db, ctx.com_id, user_id, puesto)
+    favorito = _favorito(ctx, user_id, puesto)
     return DatosPerfil(
         _nombre(usuario, nativo), nivel=getattr(nativo, "level", None), datos=datos, subtitulo=subtitulo,
         escena=puesto.fondo.removeprefix("fondo_") if puesto.fondo else None,
         marco=puesto.marco.removeprefix("marco_") if puesto.marco else None,
         insignias=[iconos.POR_NOMBRE.get(logro.icono, iconos.ESTRELLA) for logro in insignias],
+        favorito=favorito.icono if favorito else None,
     )
+
+
+def _favorito(ctx: Contexto, user_id: str, puesto: Apariencia) -> coleccion.Mob | None:
+    """Su mob favorito, si aún lo tiene (puede haberlo cambiado o liberado)."""
+    if puesto.favorito is None or puesto.favorito not in coleccion.de(ctx.db, ctx.com_id, user_id):
+        return None
+    return coleccion.catalogo()[puesto.favorito]
 
 
 def _primera_imagen(lista) -> str | None:
@@ -122,6 +131,9 @@ def _perfil_texto(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparienc
             filas.append((textos.ETIQUETA_ESMERALDAS, miles(usuario.esmeraldas)))
     if puesto.mascota:
         filas.append((textos.ETIQUETA_MASCOTA, TIENDA[puesto.mascota].nombre))
+    favorito = _favorito(ctx, user_id, puesto)
+    if favorito:
+        filas.append((textos.ETIQUETA_FAVORITO, favorito.nombre))
     pareja = ctx.db.pareja(ctx.com_id, user_id)
     if pareja is not None:
         filas.append((textos.ETIQUETA_PAREJA, textos.nombre(pareja.pareja_nick)

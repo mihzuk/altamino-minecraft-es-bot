@@ -319,4 +319,36 @@ MIGRACIONES = [
     INSERT INTO equipado (com_id, user_id, ranura, clave)
         SELECT com_id, user_id, 'mascota', mascota FROM usuarios WHERE mascota IS NOT NULL;
     """,
+    #22: colección de mobs (!explorar): cuántos tiene cada uno de cada mob (normales y
+    #brillantes), cuántas exploraciones pagó cada día y los intercambios que esperan respuesta
+    #(uno por persona que lo recibe; caducan solos)
+    """
+    CREATE TABLE coleccion (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        mob TEXT NOT NULL,
+        cantidad INTEGER NOT NULL DEFAULT 0,
+        brillantes INTEGER NOT NULL DEFAULT 0,
+        primera INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, mob)
+    );
+    CREATE TABLE exploraciones_pagadas (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        veces INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, dia)
+    );
+    CREATE TABLE intercambios (
+        com_id TEXT NOT NULL,
+        para_id TEXT NOT NULL,
+        para_nick TEXT,
+        de_id TEXT NOT NULL,
+        de_nick TEXT,
+        da TEXT NOT NULL,
+        pide TEXT NOT NULL,
+        caduca INTEGER NOT NULL,
+        PRIMARY KEY (com_id, para_id)
+    );
+    """,
 ]

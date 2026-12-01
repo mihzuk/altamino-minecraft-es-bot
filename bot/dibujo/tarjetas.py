@@ -92,6 +92,8 @@ class DatosPerfil:
     marco: str | None = None
     #los iconos de sus insignias (de iconos.py), arriba a la derecha
     insignias: list = field(default_factory=list)
+    #la cara de su mob favorito, en la esquina de la foto
+    favorito: tuple | None = None
 
 
 def _cielo_y_suelo(lienzo: Image.Image, datos: DatosPerfil, alto: int) -> bool:
@@ -133,6 +135,13 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
         marcos.foto_con_marco(lienzo, foto, x_foto, y_foto, datos.marco)
     else:
         foto_en_casilla(lienzo, foto, x_foto, y_foto, 6)
+    if datos.favorito:
+        #como un objeto en la mano: una casilla pequeña sobre la esquina de abajo de la foto
+        lado, pixel = 76, 8
+        x, y = x_foto + tam_foto - lado + 22, y_foto + tam_foto - lado + 22
+        panel(dibujo, (x, y, x + lado, y + lado), CASILLA, 4)
+        hueco = (lado - 8 * pixel) // 2
+        dibujar_icono(lienzo, datos.favorito, x + hueco, y + hueco, pixel)
     if datos.insignias:
         _insignias(lienzo, datos.insignias, ancho - margen, 26)
 

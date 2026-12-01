@@ -1,0 +1,211 @@
+"""Comandos de la colección de mobs: !explorar, !coleccion, !mob, !liberar, !intercambiar y
+!favorito. La lógica y los números están en bot/sistemas/coleccion.py.
+"""
+
+import asyncio
+
+from bot import textos
+from bot.amino import fotos
+from bot.comandos.base import (
+    Contexto,
+    Respuesta,
+    comando,
+    miles,
+    nick_de,
+    objetivo_perfil,
+    pendiente,
+)
+from bot.dibujo.coleccion import CasillaAlbum, DatosAlbum, DatosMob, tarjeta_album, tarjeta_mob
+from bot.nucleo import tiempo
+from bot.nucleo.tiempo import escribir_duracion
+from bot.sistemas import apariencia, coleccion
+from bot.sistemas.coleccion import RAREZAS, Espera, Fallo, Hallazgo
+
+
+async def _con_tarjeta(ctx: Contexto, texto: str, pie: str, dibujar, datos) -> Respuesta | str:
+    """La respuesta con su tarjeta si las tarjetas están activadas (y se pudo dibujar)."""
+    if not ctx.tarjetas:
+        return texto
+    try:
+        (logo,) = await fotos.descargar_varias([ctx.foto_bot])
+        imagen = await asyncio.to_thread(dibujar, datos, logo)
+    except Exception:
+        return texto
+    return Respuesta(pie, imagen=imagen, respaldo=texto)
+
+
+def _datos_mob(mob: coleccion.Mob, estado: str, pie: str, brillante: bool = False,
+               silueta: bool = False) -> DatosMob:
+    return DatosMob(mob.nombre, mob.icono, mob.rareza, RAREZAS[mob.rareza].nombre, mob.lugar, mob.dato,
+                    estado, pie, brillante, silueta)
+
+
+def _estado(hallazgo: Hallazgo) -> str:
+    if hallazgo.nuevo:
+        return textos.MOB_NUEVO
+    return textos.MOB_REPETIDO.format(copias=hallazgo.copias)
+
+
+# ---------- !explorar ----------
+
+@comando("explorar")
+async def _explorar(ctx: Contexto):
+    pagar = bool(ctx.args) and ctx.args[0].lower() in ("pagar", "ya")
+    dia = tiempo.hoy().isoformat()
+    resultado = coleccion.explorar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, dia, pagar=pagar)
+    if isinstance(resultado, Espera):
+        return textos.EXPLORAR_ESPERA.format(
+            cuando=escribir_duracion(resultado.hasta - ctx.db.ahora()), precio=coleccion.PRECIO_EXPLORAR,
+            quedan=coleccion.MAX_PAGADAS_AL_DIA - resultado.pagadas_hoy)
+    if resultado is Fallo.TOPE:
+        return textos.EXPLORAR_TOPE.format(maximo=coleccion.MAX_PAGADAS_AL_DIA)
+    if resultado is Fallo.POBRE:
+        return textos.EXPLORAR_POBRE.format(precio=coleccion.PRECIO_EXPLORAR,
+                                            tienes=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
+    return await _anunciar(ctx, resultado)
+
+
+async def _anunciar(ctx: Contexto, hallazgo: Hallazgo):
+    """Lo que se ha encontrado: la tarjeta del mob y, si toca, la colección completa."""
+    mob = hallazgo.mob
+    nombre = textos.nombre(ctx.autor_nick)
+    lugar = coleccion.LUGARES.get(mob.lugar, mob.lugar)
+    progreso = textos.PROGRESO.format(tiene=hallazgo.distintos, total=coleccion.total())
+    extra = textos.COLECCION_COMPLETA if hallazgo.completada else ""
+    texto = textos.hallazgo(nombre, lugar, mob.nombre, RAREZAS[mob.rareza].nombre, _estado(hallazgo), mob.dato,
+                            progreso, hallazgo.brillante) + extra
+    pie = textos.PIE_HALLAZGO.format(nombre=nombre, lugar=lugar, mob=mob.nombre,
+                                     rareza=RAREZAS[mob.rareza].nombre.lower(),
+                                     brillo=textos.BRILLO if hallazgo.brillante else "") + extra
+    datos = _datos_mob(mob, _estado(hallazgo), progreso, hallazgo.brillante)
+    return await _con_tarjeta(ctx, texto, pie, tarjeta_mob, datos)
+
+
+# ---------- !coleccion y !mob ----------
+
+@comando("coleccion")
+async def _coleccion(ctx: Contexto):
+    user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
+    nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
+    suya = coleccion.de(ctx.db, ctx.com_id, user_id)
+    if not suya:
+        return textos.COLECCION_VACIA if user_id == ctx.autor_id else textos.COLECCION_VACIA_OTRO.format(nombre=nombre)
+    mobs = coleccion.catalogo().values()
+    rarezas = [(r, sum(1 for m in mobs if m.rareza == r and m.clave in suya), sum(1 for m in mobs if m.rareza == r))
+               for r in coleccion.ORDEN]
+    texto = textos.coleccion(
+        nombre, len(suya), coleccion.total(),
+        [(RAREZAS[r].nombre, [(e.mob.nombre, e.copias, e.brillantes > 0) for e in suya.values() if e.mob.rareza == r],
+          todos) for r, _, todos in rarezas])
+    casillas = [CasillaAlbum(m.icono, m.rareza, suya[m.clave].copias if m.clave in suya else 0,
+                             m.clave in suya and suya[m.clave].brillantes > 0) for m in mobs]
+    pie = textos.PIE_COLECCION.format(nombre=nombre, tiene=len(suya), total=coleccion.total())
+    return await _con_tarjeta(ctx, texto, pie, tarjeta_album, DatosAlbum(nombre, casillas, rarezas))
+
+
+@comando("mob")
+async def _mob(ctx: Contexto):
+    mob = coleccion.buscar(" ".join(ctx.args)) if ctx.args else None
+    if mob is None:
+        return textos.MOB_FORMATO
+    entrada = coleccion.de(ctx.db, ctx.com_id, ctx.autor_id).get(mob.clave)
+    estado = textos.MOB_TIENES.format(copias=entrada.copias) if entrada else textos.MOB_NO_TIENES
+    rareza = RAREZAS[mob.rareza]
+    pie = textos.MOB_VALOR.format(valor=rareza.valor)
+    texto = textos.ficha_mob(mob.nombre, rareza.nombre, coleccion.LUGARES.get(mob.lugar, mob.lugar), mob.dato,
+                             estado, pie)
+    datos = _datos_mob(mob, estado, pie, brillante=bool(entrada and entrada.brillantes), silueta=entrada is None)
+    return await _con_tarjeta(ctx, texto, textos.PIE_MOB.format(mob=mob.nombre), tarjeta_mob, datos)
+
+
+# ---------- !liberar y !favorito ----------
+
+@comando("liberar")
+def _liberar(ctx: Contexto) -> str:
+    palabras = list(ctx.args)
+    cantidad: int | None = 1
+    if palabras and (palabras[-1].isdigit() or palabras[-1].lower() == "todos"):
+        cantidad = None if palabras[-1].lower() == "todos" else int(palabras[-1])
+        palabras = palabras[:-1]
+    mob = coleccion.buscar(" ".join(palabras)) if palabras else None
+    if mob is None or cantidad == 0:
+        return textos.LIBERAR_FORMATO
+    liberados = coleccion.liberar(ctx.db, ctx.com_id, ctx.autor_id, mob, cantidad)
+    if liberados is None:
+        return textos.LIBERAR_NO.format(mob=mob.nombre)
+    cuantos, esmeraldas = liberados
+    return textos.LIBERAR_OK.format(cuantos=cuantos, mob=mob.nombre, esmeraldas=miles(esmeraldas),
+                                    total=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
+
+
+@comando("favorito")
+def _favorito(ctx: Contexto) -> str:
+    if not ctx.args:
+        return textos.FAVORITO_FORMATO
+    if ctx.args[0].lower() == "quitar":
+        apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, "favorito", None)
+        return textos.FAVORITO_QUITADO
+    mob = coleccion.buscar(" ".join(ctx.args))
+    if mob is None:
+        return textos.MOB_FORMATO
+    if mob.clave not in coleccion.de(ctx.db, ctx.com_id, ctx.autor_id):
+        return textos.FAVORITO_NO_LO_TIENES.format(mob=mob.nombre)
+    apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, "favorito", mob.clave)
+    return textos.FAVORITO_OK.format(mob=mob.nombre)
+
+
+# ---------- !intercambiar ----------
+
+def _mob_al_final(palabras: list[str]) -> coleccion.Mob | None:
+    """El mob escrito al final, aunque delante esté el nick: "@Steve gólem de hierro"."""
+    for inicio in range(len(palabras)):
+        mob = coleccion.buscar(" ".join(palabras[inicio:]))
+        if mob is not None:
+            return mob
+    return None
+
+
+@comando("intercambiar")
+async def _intercambiar(ctx: Contexto):
+    """!intercambiar @alguien creeper por enderman: le ofreces tu creeper por su enderman."""
+    palabras = list(ctx.args)
+    minusculas = [p.lower() for p in palabras]
+    if not ctx.menciones or "por" not in minusculas:
+        return textos.INTERCAMBIO_FORMATO
+    corte = len(minusculas) - 1 - minusculas[::-1].index("por")
+    da, pide = _mob_al_final(palabras[:corte]), coleccion.buscar(" ".join(palabras[corte + 1:]))
+    para = ctx.menciones[0]
+    if da is None or pide is None:
+        return textos.INTERCAMBIO_FORMATO
+    if para == ctx.autor_id:
+        return textos.INTERCAMBIO_CONTIGO
+    if ctx.bot_id and para == ctx.bot_id:
+        return textos.INTERCAMBIO_BIGOTES
+    para_nick = await nick_de(ctx, para)
+    fallo = coleccion.proponer(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, para, para_nick, da, pide)
+    if fallo == "da":
+        return textos.INTERCAMBIO_NO_TIENES.format(mob=da.nombre)
+    if fallo == "pide":
+        return textos.INTERCAMBIO_NO_TIENE.format(nombre=textos.nombre(para_nick), mob=pide.nombre)
+    return Respuesta(textos.INTERCAMBIO_PROPUESTO.format(
+        de=textos.nombre(ctx.autor_nick), para=textos.mencion(textos.nombre(para_nick)), da=da.nombre,
+        pide=pide.nombre, minutos=coleccion.DURACION_INTERCAMBIO // 60), menciones=[para])
+
+
+@pendiente(2)
+def _responder_intercambio(ctx: Contexto, acepta: bool):
+    intercambio = coleccion.quitar_pendiente(ctx.db, ctx.com_id, ctx.autor_id)
+    if intercambio is None:
+        return None
+    de = textos.mencion(textos.nombre(intercambio.de_nick))
+    if not acepta:
+        return Respuesta(textos.INTERCAMBIO_RECHAZADO.format(de=de, para=textos.nombre(ctx.autor_nick)),
+                         menciones=[intercambio.de_id])
+    completados = coleccion.hacer(ctx.db, ctx.com_id, intercambio)
+    if completados is None:
+        return textos.INTERCAMBIO_YA_NO
+    texto = textos.INTERCAMBIO_HECHO.format(de=de, para=textos.nombre(ctx.autor_nick), da=intercambio.da.nombre,
+                                            pide=intercambio.pide.nombre)
+    if completados:
+        texto += textos.COLECCION_COMPLETA
+    return Respuesta(texto, menciones=[intercambio.de_id])

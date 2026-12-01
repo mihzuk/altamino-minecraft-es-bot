@@ -1547,7 +1547,7 @@ class TestMatrimonio(unittest.TestCase):
         self.assertEqual(self.db.pareja("123", "uid-1").pareja_id, "uid-2")
         self.assertEqual(self.db.pareja("123", "uid-2").pareja_nick, "Alex")
         #ya no queda nada que aceptar
-        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.SIN_PROPUESTA)
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.NADA_PENDIENTE)
 
     def test_rechazar_y_caducar(self):
         self.m("!casarse @Steve", menciones=["uid-2"])
@@ -1555,7 +1555,7 @@ class TestMatrimonio(unittest.TestCase):
         self.assertIsNone(self.db.pareja("123", "uid-1"))
         self.m("!casarse @Steve", menciones=["uid-2"])
         self.ahora[0] += 301
-        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.SIN_PROPUESTA)
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.NADA_PENDIENTE)
 
     def test_casos_que_no_valen(self):
         self.assertEqual(self.m("!casarse"), textos.CASARSE_FORMATO)
@@ -1576,7 +1576,7 @@ class TestMatrimonio(unittest.TestCase):
     def test_una_propuesta_nueva_sustituye_a_la_anterior(self):
         self.m("!casarse @Steve", menciones=["uid-2"])
         self.m("!casarse @Zombi", menciones=["uid-3"])
-        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.SIN_PROPUESTA)
+        self.assertEqual(self.m("!aceptar", autor="uid-2", nick="Steve"), textos.NADA_PENDIENTE)
         self.assertIsInstance(self.m("!aceptar", autor="uid-3", nick="Zombi"), comandos.Respuesta)
 
     def test_divorcio(self):

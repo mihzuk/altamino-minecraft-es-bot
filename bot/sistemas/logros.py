@@ -56,6 +56,8 @@ _MEDIDAS = {
     "casado": "SELECT COUNT(*) AS n FROM parejas WHERE com_id = ? AND user_id = ?",
     "eventos": "SELECT COUNT(*) AS n FROM eventos_asistentes a JOIN eventos e ON e.id = a.evento_id "
                "WHERE e.com_id = ? AND a.user_id = ?",
+    "coleccion": "SELECT COUNT(*) AS n FROM coleccion WHERE com_id = ? AND user_id = ? AND cantidad + brillantes > 0",
+    "brillantes": "SELECT COUNT(*) AS n FROM coleccion WHERE com_id = ? AND user_id = ? AND brillantes > 0",
 }
 
 
