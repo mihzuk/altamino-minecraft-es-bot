@@ -8,7 +8,7 @@ tarea en segundo plano: al mirar la granja se ve qué está listo.
 import random
 from dataclasses import dataclass
 
-from bot.sistemas import reglas_economia
+from bot.sistemas import reglas_economia, temporada
 
 
 @dataclass(frozen=True)
@@ -100,4 +100,5 @@ def cosechar(db, com_id, user_id: str, azar: random.Random | None = None) -> dic
                     "ON CONFLICT (com_id, user_id) DO UPDATE SET veces = veces + excluded.veces",
                     (str(com_id), user_id, len(listas)))
     db.guardar_materiales(com_id, user_id, recogido)
+    temporada.sumar(db, com_id, user_id, None, "cosecha", veces=len(listas))
     return recogido

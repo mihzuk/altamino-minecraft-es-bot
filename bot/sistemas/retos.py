@@ -14,6 +14,7 @@ from datetime import timedelta
 
 from bot import datos
 from bot.nucleo import tiempo
+from bot.sistemas import temporada
 from bot.sistemas.resumen import semana
 
 #el reto empieza el lunes (0) a esta hora; de sábado (5) en adelante se vota
@@ -136,6 +137,7 @@ def cerrar(db, reto: Reto) -> Resultado:
         premio = PREMIO_GANADOR if entrega in ganadores else PREMIO_PARTICIPAR
         db.pagar_esmeraldas(reto.com_id, entrega.user_id, entrega.nickname, premio)
     for ganador in ganadores:
+        temporada.sumar(db, reto.com_id, ganador.user_id, ganador.nickname, "reto")
         db.ejecutar("INSERT OR IGNORE INTO compras (com_id, user_id, articulo) VALUES (?, ?, ?)",
                     (reto.com_id, ganador.user_id, TITULO_GANADOR))
     db.ejecutar("UPDATE retos SET cerrado = 1 WHERE com_id = ? AND semana = ?", (reto.com_id, reto.semana))

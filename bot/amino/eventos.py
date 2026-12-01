@@ -17,7 +17,18 @@ from bot.nucleo.antispam import Limitador
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
-from bot.sistemas import afk, agenda, cumpleanos, curiosidades, externo, logros, muro, resumen, tags
+from bot.sistemas import (
+    afk,
+    agenda,
+    cumpleanos,
+    curiosidades,
+    externo,
+    logros,
+    muro,
+    resumen,
+    tags,
+    temporada,
+)
 from bot.sistemas import bienvenidas as bienvenidas_mod
 from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import ia as ia_mod
@@ -314,6 +325,20 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 except Exception as error:
                     log.warning("No pude contestar en mi muro: %s", error)
 
+    async def cerrar_temporadas() -> None:
+        """Al empezar un mes, el podio de la temporada anterior: en el chat del resumen semanal o,
+        si no hay, en el de los jefes (si tampoco, los premios se dan igual, sin anunciarlo)."""
+        for cierre in temporada.cerrar_pendientes(db):
+            chat_id = resumen.chat(db, cierre.com_id) or jefes_mod.chat(db, cierre.com_id)
+            log.info("Temporada %s cerrada en la comunidad %s", cierre.temporada, cierre.com_id)
+            if not chat_id or not cierre.podio:
+                continue
+            try:
+                sub_client = client.get_community_client(int(cierre.com_id))
+                await contestar(sub_client, chat_id, comandos.temporada.anuncio_cierre(cierre))
+            except Exception as error:
+                log.error("No pude anunciar el final de la temporada: %s", error)
+
     async def revisar_jefes() -> None:
         """Los jefes: los que aparecen solos, el resumen de los golpes y los que se escapan."""
         for suceso in jefes_mod.revisar(db, actividad, INTERVALO_VIGILANCIA):
@@ -337,7 +362,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_jefes, hacer_copia):
+                            revisar_encadenadas, revisar_jefes, cerrar_temporadas, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -501,6 +526,10 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for logro in logros.revisar(db, str(event.comId), autor.userId):
                 await enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
                     textos.nombre(autor.nickname), logro.nombre, logro.descripcion))
+            #igual con los premios del pase de temporada
+            cobrados = temporada.cobrar_pase(db, str(event.comId), autor.userId, autor.nickname)
+            for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados):
+                await enviar(event.sub_client, chat_id, mensaje)
         except Exception as error:
             log.warning("No pude revisar los logros de %s: %s", autor.userId, error)
 
@@ -579,6 +608,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             if partida.tarea:
                 partida.tarea.cancel()
             total = db.sumar_acierto_trivia(event.comId, autor.userId, autor.nickname)
+            temporada.sumar(db, event.comId, autor.userId, autor.nickname, "trivia")
             await enviar(event.sub_client, msg.chatId, textos.TRIVIA_ACIERTO.format(
                 nombre=textos.nombre(autor.nickname), letra=partida.letra_correcta.upper(),
                 respuesta=partida.correcta, total=total))

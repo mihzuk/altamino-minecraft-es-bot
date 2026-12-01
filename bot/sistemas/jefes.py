@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from bot import datos
-from bot.sistemas import coleccion, reglas_economia
+from bot.sistemas import coleccion, reglas_economia, temporada
 
 # ---------- los números ----------
 
@@ -300,6 +300,7 @@ def _vencer(db, combate: Combate, golpe_final: str, azar: random.Random) -> Vict
                for luchador in todos]
     for premio in premios:
         db.pagar_esmeraldas(combate.com_id, premio.user_id, premio.nickname, premio.esmeraldas)
+        temporada.sumar(db, combate.com_id, premio.user_id, premio.nickname, "jefe")
         for articulo in PREMIOS_EXCLUSIVOS.get(combate.jefe.clave, ()):
             db.ejecutar("INSERT OR IGNORE INTO compras (com_id, user_id, articulo) VALUES (?, ?, ?)",
                         (combate.com_id, premio.user_id, articulo))

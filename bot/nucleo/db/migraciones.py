@@ -430,4 +430,26 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id, dia)
     );
     """,
+    #27: temporadas (una por mes, "2026-12"): los puntos de cada uno, hasta qué premio del pase
+    #ha cobrado, y el podio de cada temporada ya cerrada
+    """
+    CREATE TABLE temporada_puntos (
+        com_id TEXT NOT NULL,
+        temporada TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        puntos INTEGER NOT NULL DEFAULT 0,
+        cobrado INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, temporada, user_id)
+    );
+    CREATE TABLE temporada_podio (
+        com_id TEXT NOT NULL,
+        temporada TEXT NOT NULL,
+        puesto INTEGER NOT NULL,
+        user_id TEXT,
+        nickname TEXT,
+        puntos INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, temporada, puesto)
+    );
+    """,
 ]

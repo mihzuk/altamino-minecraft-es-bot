@@ -17,6 +17,7 @@ from enum import Enum
 from functools import cache
 
 from bot import datos
+from bot.sistemas import temporada
 
 # ---------- los números ----------
 
@@ -199,6 +200,8 @@ def guardar(db, com_id, user_id: str, mob: Mob, brillante: bool) -> Hallazgo:
     antes = de(db, com_id, user_id).get(mob.clave)
     with db.transaccion() as con:
         _sumar(con, com_id, user_id, mob.clave, 0 if brillante else 1, 1 if brillante else 0, db.ahora())
+    if antes is None:
+        temporada.sumar(db, com_id, user_id, None, "mob_nuevo")
     completada = antes is None and _premiar_si_completa(db, com_id, user_id)
     return Hallazgo(mob, brillante, antes is None, (antes.copias if antes else 0) + 1,
                     distintos(db, com_id, user_id), completada)

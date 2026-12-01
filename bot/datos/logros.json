@@ -183,6 +183,14 @@
       "tipo": "cosechas",
       "meta": 25,
       "icono": "pastel"
+    },
+    {
+      "clave": "campeon",
+      "nombre": "Campeón/a de temporada",
+      "descripcion": "Queda entre los 3 primeros de una temporada",
+      "tipo": "podio",
+      "meta": 1,
+      "icono": "trofeo"
     }
   ]
 }

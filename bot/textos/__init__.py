@@ -19,4 +19,5 @@ from bot.textos.juegos import *  # noqa: F403
 from bot.textos.mesa import *  # noqa: F403
 from bot.textos.roleplay import *  # noqa: F403
 from bot.textos.staff import *  # noqa: F403
+from bot.textos.temporada import *  # noqa: F403
 from bot.textos.utilidades import *  # noqa: F403

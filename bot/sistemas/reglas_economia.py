@@ -225,6 +225,7 @@ class Articulo:
 
 RETO = "en el reto semanal de construcción"
 COLECCION = "completando la colección de mobs (!explorar)"
+TEMPORADA = "llegando a 600 puntos en una temporada (!temporada)"
 TUTORIAL = "terminando los primeros pasos (!empezar)"
 DRAGON = "ayudando a vencer al Dragón del End cuando aparece como jefe (!atacar)"
 
@@ -253,6 +254,7 @@ TIENDA = {
     "fondo_cueva": Articulo("Cueva de cristal", 1500, "fondo"),
     "fondo_nether": Articulo("Nether", 3000, "fondo"),
     "fondo_end": Articulo("El End", 5000, "fondo"),
+    "fondo_aurora": Articulo("Aurora boreal", 0, "fondo", exclusivo=True, se_gana=TEMPORADA),
     #marcos para la foto de la tarjeta
     "marco_piedra": Articulo("Marco de piedra", 300, "marco"),
     "marco_hierro": Articulo("Marco de hierro", 800, "marco"),

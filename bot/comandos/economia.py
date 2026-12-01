@@ -12,7 +12,7 @@ from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, miles, nic
 from bot.comandos.perfil import cambiar_puesto
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion
-from bot.sistemas import apariencia, gatito, regalos, reglas_economia
+from bot.sistemas import apariencia, gatito, regalos, reglas_economia, temporada
 from bot.sistemas.reglas_economia import TIENDA
 
 
@@ -25,6 +25,7 @@ def _mision(ctx: Contexto, clave: str, cantidad: int) -> str:
     for mision, texto, meta, premio in reglas_economia.misiones_del_dia(ctx.autor_id, _hoy()):
         if mision == clave and ctx.db.avanzar_mision(ctx.com_id, ctx.autor_id, ctx.autor_nick, _hoy(),
                                                      clave, cantidad, meta, premio):
+            temporada.sumar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, "mision")
             return "\n" + textos.MISION_COMPLETA.format(mision=texto.format(meta=meta), premio=premio)
     return ""
 

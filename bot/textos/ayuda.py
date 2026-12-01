@@ -28,6 +28,7 @@ SECCIONES_AYUDA = {
         (f"{P}top-actividad", "los más activos de la semana"),
         (f"{P}top-check", "los de más días de check-in"),
         (f"{P}top-quiz", "los mejores en los quizzes"),
+        (f"{P}temporada", "los puntos del mes y su pase"),
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
         (f"{P}trivia", "una pregunta de Minecraft"),
@@ -261,6 +262,9 @@ DETALLES_AYUDA = {
     "plantar": f"{P}plantar trigo, patatas, zanahorias, calabaza o sandía, en la primera parcela libre. "
                f"Cuanto más tarda, más vale. Mira las semillas en {P}granja.",
     "cosechar": f"Recoge todo lo que esté listo en tu {P}granja y lo guarda en tu {P}inventario.",
+    "temporada": "Cada mes es una temporada: jugar da puntos (trivia, jefes, mobs nuevos, misiones, "
+                 "cosechas, cuidar a Bigotes, el reto semanal) y con ellos cobras los premios del pase. Al "
+                 "acabar el mes, el podio gana esmeraldas y los puntos vuelven a cero.",
     "gatito": "Bigotes es la mascota de toda la comunidad: tiene comida, ánimo y pelo, que bajan con "
               f"las horas. Si entre todos le tenéis feliz, el {P}diario de todos da un 20 % más.",
     "alimentar": f"Le das a Bigotes un pescado de tu inventario (sácalos con {P}pescar). Cada cuidado "

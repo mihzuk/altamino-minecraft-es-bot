@@ -9,6 +9,8 @@ con las horas, y los miembros le cuidan con !alimentar (con un pescado), !jugar 
 
 from dataclasses import dataclass
 
+from bot.sistemas import temporada
+
 #lo que baja cada hora
 BAJA_POR_HORA = {"comida": 4.0, "animo": 3.0, "pelo": 2.0}
 #lo que sube cada cuidado, y qué cuida cada uno
@@ -113,6 +115,7 @@ def cuidar(db, com_id, user_id: str, nickname: str | None, cuidado: str) -> Cuid
     _guardar(db, com_id, despues)
     db.poner_espera(com_id, user_id, accion, ahora + ESPERA)
     db.pagar_esmeraldas(com_id, user_id, nickname, PREMIO)
+    temporada.sumar(db, com_id, user_id, nickname, "gatito")
     db.ejecutar("INSERT INTO gatito_cuidados (com_id, user_id, veces) VALUES (?, ?, 1) "
                 "ON CONFLICT (com_id, user_id) DO UPDATE SET veces = veces + 1", (str(com_id), user_id))
     return Cuidado(antes, despues, pescado, PREMIO)

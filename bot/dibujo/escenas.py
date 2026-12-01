@@ -8,6 +8,7 @@ Los adornos van apagados (mezclados con el cielo) y lejos de donde va el nombre,
 texto de la tarjeta se siga leyendo bien.
 """
 
+import math
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -235,6 +236,19 @@ def _nubes(nubes: tuple[tuple[int, int, int], ...], color: Color) -> Adorno:
     return adorno
 
 
+def _aurora(colores_: tuple[Color, ...]) -> Adorno:
+    """Cortinas de luz que ondulan en lo alto del cielo, hechas de bloques."""
+    def adorno(lienzo, alto, azar, colores):
+        dibujo = ImageDraw.Draw(lienzo)
+        for banda, color in enumerate(colores_):
+            fase = azar.uniform(0, 6.28)
+            for x in range(0, lienzo.width, 16):
+                y = int(14 + banda * 22 + 18 * math.sin(fase + x / 90))
+                largo = azar.choice((16, 24, 32))
+                dibujo.rectangle((x, y, x + 15, y + largo), fill=_apagado(color, colores, 0.55))
+    return adorno
+
+
 # ---------- las escenas ----------
 
 @dataclass(frozen=True)
@@ -297,6 +311,16 @@ ESCENAS: dict[str, Escena] = {
                   (200, 120, 40)),
          _caidas((8, 968), (230, 98, 20), (255, 170, 40)),
          _particulas(50, ((255, 150, 40), (255, 90, 20)), 4, 0.2, 1.0)),
+        oscura=True,
+    ),
+    #exclusivo: se gana en la temporada (bot/sistemas/temporada.py)
+    "aurora": Escena(
+        "Aurora boreal", ((8, 14, 34), (24, 40, 70)),
+        (Bloque(_TIERRA, _NIEVE, 3), Bloque(_TIERRA), Bloque(_PIEDRA)),
+        (_estrellas(90, (230, 240, 255), hasta=0.9),
+         _aurora(((60, 230, 150), (80, 200, 230), (170, 110, 240))),
+         _montanas((20, 26, 44), 40, 100, 40, 0.0, cumbre=(200, 210, 230)),
+         _arboles((30, 290, 520, 760, 940), (30, 22, 16), ((16, 34, 28), (22, 44, 34)), 0.0, forma="pico")),
         oscura=True,
     ),
     "end": Escena(
