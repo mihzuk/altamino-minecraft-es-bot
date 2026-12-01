@@ -15,6 +15,7 @@ fijan quién gana en cada caso, para poder reorganizar el código sin cambiar lo
 import unittest
 from unittest import mock
 
+from bot.dibujo.estilo import mencion
 from bot.funciones.comunidad import equipo, ranking
 from bot.funciones.juegos.trivia import PREGUNTAS
 from bot.funciones.utilidades import tags
@@ -53,7 +54,7 @@ class TestPrecedencia(unittest.IsolatedAsyncioTestCase):
         #"a" vale para los dos: se la queda la trivia, y el ahorcado no se entera
         await client.call(evento("a", autor="uid-2", nick="Alex"))
         self.assertEqual(len(sub.enviados), antes + 1)
-        self.assertIn("¡Alex ha acertado!", sub.enviados[-1]["mensaje"])
+        self.assertIn(f"¡{mencion('Alex')} ha acertado!", sub.enviados[-1]["mensaje"])
         #acabada la trivia, una letra ya es para el ahorcado
         await client.call(evento("z", autor="uid-2", nick="Alex"))
         self.assertIn("ᴀʜᴏʀᴄᴀᴅᴏ", sub.enviados[-1]["mensaje"])
@@ -66,7 +67,7 @@ class TestPrecedencia(unittest.IsolatedAsyncioTestCase):
         self.assertIn("dado", sub.enviados[-1]["mensaje"])
         #la trivia sigue abierta: su respuesta aún cuenta
         await client.call(evento("a", autor="uid-2", nick="Alex"))
-        self.assertIn("¡Alex ha acertado!", sub.enviados[-1]["mensaje"])
+        self.assertIn(f"¡{mencion('Alex')} ha acertado!", sub.enviados[-1]["mensaje"])
 
     async def test_todo_se_cuenta_aunque_lo_atienda_un_juego(self):
         client, sub = self.preparar()

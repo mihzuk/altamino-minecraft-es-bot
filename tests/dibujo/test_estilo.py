@@ -49,11 +49,11 @@ class TestEstiloMinecraft(unittest.TestCase):
 class TestLegibilidad(unittest.TestCase):
     def test_destaca_comandos_y_numeros(self):
         self.assertEqual(estilo.destacar("Escribe !diario y gana 120 esmeraldas"),
-                         "Escribe 「!diario」 y gana 𝟏𝟐𝟎 esmeraldas")
-        self.assertEqual(estilo.destacar("Tienes 1.000 (50 %)"), "Tienes 𝟏.𝟎𝟎𝟎 (𝟓𝟎 %)")
+                         "Escribe !𝗱𝗶𝗮𝗿𝗶𝗼 y gana 𝟭𝟮𝟬 esmeraldas")
+        self.assertEqual(estilo.destacar("Tienes 1.000 (50 %)"), "Tienes 𝟭.𝟬𝟬𝟬 (𝟱𝟬 %)")
         #los números de un comando no se tocan
-        self.assertEqual(estilo.destacar("!votar 2"), "「!votar」 𝟐")
-        self.assertEqual(estilo.destacar("!8ball pregunta"), "「!8ball」 pregunta")
+        self.assertEqual(estilo.destacar("!votar 2"), "!𝘃𝗼𝘁𝗮𝗿 𝟮")
+        self.assertEqual(estilo.destacar("!8ball pregunta"), "!𝟴𝗯𝗮𝗹𝗹 pregunta")
 
     def test_lo_que_no_se_toca(self):
         for texto in ("¡Hola!", "a las 18:00", "el 5/12", "mc.ejemplo.com:25565", "https://a.com/x?id=12",
@@ -83,3 +83,19 @@ class TestLegibilidad(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEtiquetar(unittest.TestCase):
+    def test_etiqueta_la_primera_vez_al_principio(self):
+        texto = estilo.etiquetar("¡Alex ha acertado!\nAlex suma 3", "Alex")
+        self.assertEqual(texto, f"¡{estilo.mencion('Alex')} ha acertado!\nAlex suma 3")
+
+    def test_solo_el_nombre_entero_y_al_principio(self):
+        self.assertIsNone(estilo.etiquetar("Alexandra ha venido", "Alex"))
+        self.assertIsNone(estilo.etiquetar("nadie", "Alex"))
+        #en una lista larga (como un ranking), más abajo no se etiqueta
+        self.assertIsNone(estilo.etiquetar("a\nb\nc\nd\nAlex", "Alex"))
+        #si ya estaba mencionado, no se repite
+        self.assertIsNone(estilo.etiquetar(f"Hola {estilo.mencion('Alex')}", "Alex"))
+        #nicks con símbolos raros también
+        self.assertIsNotNone(estilo.etiquetar("Hola ★Neo★ y bienvenido", "★Neo★"))

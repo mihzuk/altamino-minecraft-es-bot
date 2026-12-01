@@ -169,13 +169,13 @@ def bloque(*partes: str) -> str:
 
 _CODIGO_LINEA = re.compile(r"^\[([CBIUS]+)\]")
 
-#lo que se destaca dentro de una frase (Amino solo pone en negrita líneas enteras):
-#los comandos entre 「」 (se escriben igual, sin los corchetes) y los números en negrita Unicode.
+#lo que se destaca dentro de una frase (Amino solo pone en negrita líneas enteras): los
+#comandos y los números, en la misma negrita Unicode que la ayuda (!𝗱𝗶𝗮𝗿𝗶𝗼, 𝟭𝟮𝟬). Se escriben
+#igual: Bigotes los entiende aunque alguien los copie así (comandos.separar los normaliza).
 #Los números pegados a ":", "/", "." o letras (horas, fechas, enlaces, IP) se quedan como están
-_COMANDO = re.compile(r"(?<![\w「/.])(![a-z0-9][\w-]*)", re.IGNORECASE)
+_COMANDO = re.compile(r"(?<![\w/.])!([a-z0-9][\w-]*)", re.IGNORECASE)
 _NUMERO = re.compile(r"(?<![\w.,:/@!-])(\d+(?:[.,]\d+)*)(?![\w.:/%-]?\w)")
 _ENLACE = re.compile(r"(?:https?://|www\.|ndc://)\S+", re.IGNORECASE)
-_NEGRITA = str.maketrans("0123456789", "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗")
 
 #ancho de una línea en el móvil (en letras) y cuántas líneas caben antes de que Amino corte el
 #mensaje con "…ver todo"
@@ -184,7 +184,7 @@ LINEAS_MAXIMAS = 18
 
 
 def destacar(linea: str) -> str:
-    """「!comandos」 y números en 𝐧𝐞𝐠𝐫𝐢𝐭𝐚 dentro de la línea (sin tocar los enlaces)."""
+    """Los !comandos y los números en negrita dentro de la línea (sin tocar los enlaces)."""
     partes = []
     ultimo = 0
     for enlace in _ENLACE.finditer(linea):
@@ -196,11 +196,34 @@ def destacar(linea: str) -> str:
 
 
 def _destacar_trozo(trozo: str) -> str:
-    trozo = _COMANDO.sub(r"「\1」", trozo)
-    #los números que forman parte de un comando ya enmarcado no se tocan
-    piezas = re.split(r"(「[^」]*」)", trozo)
-    return "".join(p if p.startswith("「") else _NUMERO.sub(lambda m: m.group(1).translate(_NEGRITA), p)
-                   for p in piezas)
+    #primero los números del texto suelto, y luego los comandos (con sus números dentro)
+    partes = []
+    ultimo = 0
+    for comando in _COMANDO.finditer(trozo):
+        partes.append(_NUMERO.sub(lambda m: negrita(m.group(1)), trozo[ultimo:comando.start()]))
+        partes.append("!" + negrita(comando.group(1)))
+        ultimo = comando.end()
+    partes.append(_NUMERO.sub(lambda m: negrita(m.group(1)), trozo[ultimo:]))
+    return "".join(partes)
+
+
+#cuántas líneas del principio de un mensaje se miran para etiquetar a quien se nombra (en un
+#ranking largo no se etiqueta a nadie de la lista)
+LINEAS_PARA_ETIQUETAR = 3
+
+
+def etiquetar(texto: str, nombre: str) -> str | None:
+    """Convierte la primera vez que sale el nombre (como palabra entera, en las primeras líneas)
+    en una mención de verdad. None si no sale o ya estaba mencionado."""
+    if not nombre or f"@{nombre}" in texto:
+        return None
+    lineas = texto.split("\n")
+    patron = re.compile(rf"(?<![\w@]){re.escape(nombre)}(?!\w)")
+    for i, linea in enumerate(lineas[:LINEAS_PARA_ETIQUETAR]):
+        if patron.search(linea):
+            lineas[i] = patron.sub(lambda _: mencion(nombre), linea, count=1)
+            return "\n".join(lineas)
+    return None
 
 
 def es_separador(linea: str) -> bool:

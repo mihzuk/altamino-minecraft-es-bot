@@ -4,7 +4,7 @@ import asyncio
 import logging
 import time
 
-from bot import comandos
+from bot import comandos, textos
 from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.estado import Estado
@@ -62,12 +62,31 @@ class Envio(Estado):
         except Exception as error:
             log.debug("No pude dejar de escribir en %s: %s", chat_id, error)
 
-    async def enviar(self, sub_client, chat_id: str, texto: str, destacando: bool = True, **opciones) -> None:
+    def etiquetar(self, texto: str, menciones: list[str] | None,
+                  autor: tuple[str, str | None] | None) -> tuple[str, list[str] | None]:
+        """Si el mensaje nombra a quien se contesta (autor: su ID y su nick) al principio, su
+        nombre pasa a ser una mención de verdad: sale como etiqueta y le llega el aviso.
+
+        Si el mensaje ya etiqueta a otra persona ("Steve le da 10 esmeraldas a @Alex"), el autor
+        no se etiqueta además: el aviso es para la otra persona, no para quien escribió."""
+        if autor is None or menciones:
+            return texto, menciones
+        user_id, nick = autor
+        if not user_id or user_id == self.client.userId:
+            return texto, menciones
+        etiquetado = estilo.etiquetar(texto, textos.nombre(nick))
+        if etiquetado is None:
+            return texto, menciones
+        return etiquetado, [*(menciones or []), user_id]
+
+    async def enviar(self, sub_client, chat_id: str, texto: str, destacando: bool = True,
+                     autor: tuple[str, str | None] | None = None, **opciones) -> None:
         """Todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio. Si
         no cabe en la pantalla del móvil, se manda en varios mensajes (por secciones): la cita
-        va en el primero y cada mención en el trozo donde sale su nombre."""
+        va en el primero y cada mención en el trozo donde sale su nombre. Con autor, su nombre
+        se etiqueta de verdad (ver etiquetar)."""
+        texto, menciones = self.etiquetar(texto, opciones.pop("mentionUserIds", None), autor)
         trozos = estilo.partir(self.dar_formato(texto, destacando), int(self.ajustes.numero("lineas-mensaje")))
-        menciones = opciones.pop("mentionUserIds", None)
         try:
             for i, trozo in enumerate(trozos):
                 if i:
@@ -79,8 +98,10 @@ class Envio(Estado):
             await self.dejar_de_escribir(chat_id)
 
     async def enviar_imagen(self, sub_client, chat_id: str, texto: str, imagen: bytes,
-                            reply_id: str | None = None, menciones: list[str] | None = None) -> None:
+                            reply_id: str | None = None, menciones: list[str] | None = None,
+                            autor: tuple[str, str | None] | None = None) -> None:
         """Imagen y texto en un mismo mensaje (si el texto es largo, lo que no cabe va detrás)."""
+        texto, menciones = self.etiquetar(texto, menciones, autor)
         trozos = estilo.partir(self.dar_formato(texto), int(self.ajustes.numero("lineas-mensaje")))
         try:
             await api.enviar_imagen(sub_client, sub_client.comId, chat_id, trozos[0], imagen, reply_id, menciones)
@@ -90,25 +111,27 @@ class Envio(Estado):
         finally:
             await self.dejar_de_escribir(chat_id)
 
-    async def contestar(self, sub_client, chat_id: str, respuesta, reply_id: str | None = None) -> None:
+    async def contestar(self, sub_client, chat_id: str, respuesta, reply_id: str | None = None,
+                        autor: tuple[str, str | None] | None = None) -> None:
         """Manda una respuesta de un comando o de un juego: texto, texto con menciones, o una
         imagen con su texto (si la imagen no se puede enviar, va el texto completo). Después,
         los mensajes privados que lleve (por ejemplo, las fichas del dominó)."""
         if not isinstance(respuesta, comandos.Respuesta):
-            await self.enviar(sub_client, chat_id, respuesta, replyId=reply_id)
+            await self.enviar(sub_client, chat_id, respuesta, autor=autor, replyId=reply_id)
             return
         enviada = False
         if respuesta.imagen:
             try:
                 await self.enviar_imagen(sub_client, chat_id, respuesta.texto, respuesta.imagen, reply_id,
-                                    respuesta.menciones or None)
+                                         respuesta.menciones or None, autor)
                 enviada = True
             except Exception as error:
                 log.warning("No pude enviar la imagen, mando el texto: %s", error)
         if not enviada:
             #si la imagen falló, va el texto completo (respaldo)
             texto = (respuesta.respaldo or respuesta.texto) if respuesta.imagen else respuesta.texto
-            await self.enviar(sub_client, chat_id, texto, replyId=reply_id, mentionUserIds=respuesta.menciones or None)
+            await self.enviar(sub_client, chat_id, texto, autor=autor, replyId=reply_id,
+                              mentionUserIds=respuesta.menciones or None)
         for user_id, texto in respuesta.privados.items():
             try:
                 await self.enviar_privado(sub_client, user_id, texto)

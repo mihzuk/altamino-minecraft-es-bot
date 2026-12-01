@@ -14,6 +14,7 @@ from unittest import mock
 from altamino.utils import exceptions
 
 from bot import textos
+from bot.dibujo.estilo import mencion
 from bot.dibujo.estilo import vestir as v
 from bot.funciones.comunidad import equipo, normas, ranking
 from bot.nucleo.config import Config
@@ -198,8 +199,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_bienvenida(self):
         client, sub = self.preparar()
         await client.call(evento(tipo=101, nick="Alex"))
+        #quien entra queda etiquetado de verdad (le llega el aviso)
         self.assertEqual(sub.enviados[0]["mensaje"],
-                         v(textos.bienvenida("Alex", normas.lista(self.db), "", [], [])))
+                         v(textos.bienvenida(mencion("Alex"), normas.lista(self.db), "", [], [])))
+        self.assertEqual(sub.enviados[0]["menciones"], ["uid-usuario"])
 
     async def test_filtra_por_comunidad(self):
         client, sub = self.preparar(comunidad_id="999")
@@ -265,7 +268,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("hola otra vez", nick="Alex", nivel=5))
         self.assertEqual(sub.enviados, [])
         await client.call(evento("¡subí!", nick="Alex", nivel=6))
-        self.assertEqual(sub.enviados[0]["mensaje"], v(textos.SUBIDA_NIVEL.format(nombre="Alex", nivel=6)))
+        self.assertEqual(sub.enviados[0]["mensaje"], v(textos.SUBIDA_NIVEL.format(nombre=mencion("Alex"), nivel=6)))
+        self.assertEqual(sub.enviados[0]["menciones"], ["uid-usuario"])
 
     async def test_sin_nivel_en_el_mensaje_lo_consulta_con_limite(self):
         client, sub = self.preparar()
@@ -281,8 +285,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.perfiles["uid-alex"] = {"level": 12, "reputation": 4380, "nickname": "Alex"}
         await client.call(evento("!perfil @Alex", menciones=["uid-alex"]))
         mensaje = sub.enviados[0]["mensaje"]
-        self.assertIn("ɴɪᴠᴇʟ — 𝟏𝟐", mensaje)
-        self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 𝟒.𝟑𝟖𝟎", mensaje)
+        self.assertIn("ɴɪᴠᴇʟ — 𝟭𝟮", mensaje)
+        self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 𝟰.𝟯𝟴𝟬", mensaje)
 
     async def test_borrados_para_el_staff(self):
         client, sub = self.preparar()
@@ -314,13 +318,15 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn(PREGUNTAS[0][0], sub.enviados[0]["mensaje"])
         await client.call(evento("c", autor="uid-1", nick="Steve"))
         #el fallo se avisa
-        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.TRIVIA_FALLO.format(nombre="Steve")))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.TRIVIA_FALLO.format(nombre=mencion("Steve"))))
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-1"])
         #y su segundo intento ya no cuenta, aunque sea el bueno
         enviados_antes = len(sub.enviados)
         await client.call(evento("a", autor="uid-1", nick="Steve"))
         self.assertEqual(len(sub.enviados), enviados_antes)
         await client.call(evento("a", autor="uid-2", nick="Alex"))
-        self.assertIn("¡Alex ha acertado!", sub.enviados[-1]["mensaje"])
+        self.assertIn(f"¡{mencion('Alex')} ha acertado!", sub.enviados[-1]["mensaje"])
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-2"])
         self.assertEqual(self.db.usuario("123", "uid-2").aciertos_trivia, 1)
         self.assertEqual(self.db.usuario("123", "uid-1").aciertos_trivia, 0)
 
@@ -335,7 +341,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3}]
         await client.call(evento("!top"))
-        self.assertIn("𝟏. Annn — 𝟏𝟐 de reputación · nivel 𝟑", sub.enviados[-1]["mensaje"])
+        self.assertIn("𝟭. Annn — 𝟭𝟮 de reputación · nivel 𝟯", sub.enviados[-1]["mensaje"])
 
     async def test_encuesta_se_cierra_sola(self):
         with mock.patch("bot.amino.eventos.constantes.DURACION_ENCUESTA", 0.01):
@@ -344,7 +350,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!votar 2", autor="uid-2", message_id="m-2"))
             await asyncio.sleep(0.05)
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
-        self.assertIn("[CB]▰▰▰▰▰▰▰▰ Desierto · 𝟏 (𝟏𝟎𝟎 %)", sub.enviados[-1]["mensaje"])
+        self.assertIn("[CB]▰▰▰▰▰▰▰▰ Desierto · 𝟭 (𝟭𝟬𝟬 %)", sub.enviados[-1]["mensaje"])
 
     async def test_cerrar_a_mano_cancela_el_cierre_automatico(self):
         with mock.patch("bot.amino.eventos.constantes.DURACION_ENCUESTA", 0.02):
@@ -946,7 +952,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(mensaje["ruta"].endswith("/s/chat/thread/chat-1/message"))
         self.assertEqual(mensaje["mediaType"], 100)
         self.assertEqual(mensaje["replyMessageId"], "msg-1")
-        self.assertIn("ꜰɪᴄʜᴀ ᴅᴇ Steve", mensaje["content"])
+        self.assertIn(f"ꜰɪᴄʜᴀ ᴅᴇ {mencion('Steve')}", mensaje["content"])
         self.assertTrue(base64.b64decode(mensaje["mediaUploadValue"]).startswith(b"\xff\xd8"))
 
     async def test_si_falla_la_tarjeta_manda_el_texto(self):
@@ -954,7 +960,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.falla_imagen = True
         with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos), mock.patch("bot.amino.fotos.precargar"):
             await client.call(evento("!perfil"))
-        self.assertIn("ꜰɪᴄʜᴀ ᴅᴇ Steve", sub.enviados[0]["mensaje"])
+        self.assertIn(f"ꜰɪᴄʜᴀ ᴅᴇ {mencion('Steve')}", sub.enviados[0]["mensaje"])
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ", sub.enviados[0]["mensaje"])
 
     async def test_top_como_tarjeta(self):

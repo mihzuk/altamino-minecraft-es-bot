@@ -41,7 +41,7 @@ class Mensajes(Moderacion):
         if anterior is not None and nivel > anterior:
             nombre = textos.nombre(autor.nickname)
             await self.enviar(event.sub_client, event.message.chatId,
-                         textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel))
+                              textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel), autor=(autor.userId, autor.nickname))
 
     def repetido(self, message_id: str | None) -> bool:
         if not message_id:
@@ -83,11 +83,11 @@ class Mensajes(Moderacion):
         try:
             for logro in logros.revisar(self.db, str(event.comId), autor.userId):
                 await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
-                    textos.nombre(autor.nickname), logro.nombre, logro.descripcion))
+                    textos.nombre(autor.nickname), logro.nombre, logro.descripcion), autor=(autor.userId, autor.nickname))
             #igual con los premios del pase de temporada
             cobrados = temporada.cobrar_pase(self.db, str(event.comId), autor.userId, autor.nickname)
             for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados):
-                await self.enviar(event.sub_client, chat_id, mensaje)
+                await self.enviar(event.sub_client, chat_id, mensaje, autor=(autor.userId, autor.nickname))
         except Exception as error:
             log.warning("No pude revisar los logros de %s: %s", autor.userId, error)
 
@@ -101,7 +101,7 @@ class Mensajes(Moderacion):
                 ausencia, quienes = vuelta
                 await self.enviar(event.sub_client, msg.chatId, textos.afk_vuelta(
                     textos.nombre(autor.nickname), escribir_duracion(time.time() - ausencia.desde),
-                    [textos.nombre(q) for q in quienes]))
+                    [textos.nombre(q) for q in quienes]), autor=(autor.userId, autor.nickname))
         for user_id in self.menciones_de(msg):
             ausente = afk.ausencia(self.db, com_id, user_id)
             if ausente is None or user_id == autor.userId:
@@ -193,12 +193,12 @@ class Mensajes(Moderacion):
             temporada.sumar(self.db, event.comId, autor.userId, autor.nickname, "trivia")
             await self.enviar(event.sub_client, msg.chatId, textos.TRIVIA_ACIERTO.format(
                 nombre=textos.nombre(autor.nickname), letra=partida.letra_correcta.upper(),
-                respuesta=partida.correcta, total=total))
+                respuesta=partida.correcta, total=total), autor=(autor.userId, autor.nickname))
             return True
         if resultado is False:
             #aviso del fallo, para que se sepa que su respuesta contó
             await self.enviar(event.sub_client, msg.chatId, textos.TRIVIA_FALLO.format(
-                nombre=textos.nombre(autor.nickname)), replyId=msg.messageId)
+                nombre=textos.nombre(autor.nickname)), autor=(autor.userId, autor.nickname), replyId=msg.messageId)
             return True
         return False
 
@@ -219,7 +219,7 @@ class Mensajes(Moderacion):
         if respuesta_juego is None:
             respuesta_juego = comandos.mesa.letra_ahorcado(self.ahorcados, msg.chatId, autor.nickname, msg.content)
         if respuesta_juego is not None:
-            await self.contestar(event.sub_client, msg.chatId, respuesta_juego)
+            await self.contestar(event.sub_client, msg.chatId, respuesta_juego, autor=(autor.userId, autor.nickname))
             return True
         return False
 
@@ -236,7 +236,7 @@ class Mensajes(Moderacion):
                     self.db, self.ajustes, self.cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
                     pregunta)
                 if texto:
-                    await self.enviar(event.sub_client, msg.chatId, texto, replyId=msg.messageId)
+                    await self.enviar(event.sub_client, msg.chatId, texto, autor=(autor.userId, autor.nickname), replyId=msg.messageId)
 
     async def atender_tag(self, event, msg, autor, nombre: str) -> None:
         """Un comando que no existe puede ser un tag del staff (!ip-server...)."""
@@ -290,7 +290,8 @@ class Mensajes(Moderacion):
         if not respuesta:
             return
         self.estado["comandos_respondidos"] += 1
-        await self.contestar(event.sub_client, msg.chatId, respuesta, msg.messageId)
+        await self.contestar(event.sub_client, msg.chatId, respuesta, msg.messageId,
+                             autor=(autor.userId, autor.nickname))
         self.programar_finales(event.sub_client, msg.chatId)
 
     def crear_contexto(self, event, msg, autor, staff: bool) -> comandos.Contexto:

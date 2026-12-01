@@ -68,7 +68,8 @@ class Miembros(Mensajes):
             return
         texto = await bienvenidas_mod.mensaje(self.db, self.ajustes, event.sub_client, event.comId,
                                               event.message.author.nickname, en_muro=False)
-        await self.enviar(event.sub_client, event.message.chatId, texto)
+        await self.enviar(event.sub_client, event.message.chatId, texto,
+                          autor=(event.message.author.userId, event.message.author.nickname))
 
     def apuntar_aviso(self, tipo: str):
         async def manejador(event):
