@@ -56,6 +56,22 @@ async def poner_biografia(sub_client, com_id, user_id: str, texto: str) -> None:
                  {"content": texto, "timestamp": int(time.time() * 1000)})
 
 
+#estar en línea
+
+#valores de onlineStatus: 1 en línea, 2 desconectado
+EN_LINEA = 1
+DESCONECTADO = 2
+
+
+async def poner_en_linea(sub_client, com_id, user_id: str, en_linea: bool = True) -> None:
+    """El interruptor de "en línea" del perfil (el punto verde), durante un día. Las apps de Amino
+    lo hacen con esta petición; la presencia en la lista de conectados va aparte, por el
+    websocket (client.online)."""
+    await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}/online-status",
+                 {"onlineStatus": EN_LINEA if en_linea else DESCONECTADO, "duration": 86400,
+                  "timestamp": int(time.time() * 1000)})
+
+
 #chats
 
 async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None) -> list[dict]:

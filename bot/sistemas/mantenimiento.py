@@ -49,6 +49,11 @@ async def irse(db, sub_client, com_id, bot_id: str, motivo: str, enviar) -> list
     except Exception as error:
         log.warning("No pude poner el aviso en la biografía: %s", error)
     await avisar(enviar, chats, textos.mantenimiento(motivo))
+    #y deja de salir en línea mientras está apagado
+    try:
+        await api.poner_en_linea(sub_client, com_id, bot_id, en_linea=False)
+    except Exception as error:
+        log.warning("No pude quitarme el «en línea»: %s", error)
     return chats
 
 

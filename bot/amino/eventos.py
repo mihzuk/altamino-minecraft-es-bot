@@ -67,6 +67,10 @@ INTERVALO_MIEMBROS = 300
 HORA_CUMPLEANOS = 10
 #cada cuántos segundos se mira si ha salido una versión nueva de Minecraft
 INTERVALO_VERSIONES = 1800
+#cada cuántos segundos se repite "estoy aquí" por el websocket (si no, la presencia caduca) y cada
+#cuántos se vuelve a encender el interruptor de "en línea" del perfil (dura un día)
+INTERVALO_PRESENCIA = 60
+INTERVALO_EN_LINEA = 6 * 3600
 
 #eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
 EVENTOS_BORRADO = {
@@ -297,6 +301,31 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.error("No pude cerrar la palabra encadenada de %s: %s", chat_id, error)
 
+    ultima_presencia = [0.0]
+    en_linea_desde: dict[str, float] = {}
+
+    async def mantener_en_linea() -> None:
+        """Que Bigotes salga en línea en sus comunidades mientras está encendido."""
+        if not ajustes.si("en-linea"):
+            return
+        ahora = time.time()
+        if ahora - ultima_presencia[0] < INTERVALO_PRESENCIA:
+            return
+        ultima_presencia[0] = ahora
+        for com_id in list(comunidades):
+            try:
+                await client.online(int(com_id))
+            except Exception as error:
+                log.warning("No pude marcarme en línea en %s: %s", com_id, error)
+            if ahora - en_linea_desde.get(com_id, 0) < INTERVALO_EN_LINEA or not client.userId:
+                continue
+            en_linea_desde[com_id] = ahora
+            try:
+                await api.poner_en_linea(client.get_community_client(int(com_id)), com_id, client.userId)
+                log.info("En línea en la comunidad %s", com_id)
+            except Exception as error:
+                log.warning("No pude encender el «en línea» del perfil en %s: %s", com_id, error)
+
     async def revisar_adivinanzas() -> None:
         """Las pistas de "adivina el mob" y, si nadie acierta, cuál era."""
         for chat_id, partida, fin in adivinanzas.revisar():
@@ -378,7 +407,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
         while True:
             await asyncio.sleep(INTERVALO_VIGILANCIA)
-            for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
+            for revisar in (mantener_en_linea, revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
                             revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, hacer_copia):

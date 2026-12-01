@@ -61,8 +61,11 @@ class SubClientFalso:
         self.muro = []
         #chats privados abiertos por el bot: {"para", "mensaje"}
         self.privados = []
+        #todas las peticiones directas: (método, ruta, datos)
+        self.peticiones = []
 
     async def make_async_request(self, metodo, ruta, datos_enviados=None):
+        self.peticiones.append((metodo, ruta, datos_enviados))
         if metodo == "POST" and ruta.endswith("/comment"):
             self.comentarios.append({"ruta": ruta, **datos_enviados})
         if metodo == "POST" and ruta.endswith("/s/chat/thread"):
@@ -389,6 +392,27 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(sub.enviados), antes)
             await asyncio.sleep(0.05)
         self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
+
+    async def test_se_marca_en_linea(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            await asyncio.sleep(0.05)
+        #la presencia por el websocket, y el interruptor del perfil (este, una sola vez)
+        client.online.assert_any_await(123)
+        en_linea = [p for p in sub.peticiones if p[1].endswith("/online-status")]
+        self.assertEqual(len(en_linea), 1)
+        self.assertEqual(en_linea[0][0], "POST")
+        self.assertEqual(en_linea[0][2]["onlineStatus"], 1)
+
+    async def test_no_se_marca_en_linea_si_el_staff_lo_apaga(self):
+        from bot.nucleo.ajustes import Ajustes
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            Ajustes(self.db).poner("en-linea", "no")
+            client.online = mock.AsyncMock()
+            await asyncio.sleep(0.05)
+        client.online.assert_not_awaited()
 
     async def test_sortear_desde_el_chat_menciona(self):
         client, sub = self.preparar(espera=0)
