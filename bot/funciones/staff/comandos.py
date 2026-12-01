@@ -25,10 +25,10 @@ from bot.nucleo.ajustes import AJUSTES, OCULTOS, grupo_de
 @comando("monedas", solo_staff=True)
 async def _monedas(ctx: Contexto) -> str:
     """Las monedas de AltAmino de Bigotes y lo que le tocó hoy en la lotería del check-in."""
-    if ctx.sub_client is None:
+    if ctx.cliente is None:
         return textos.MONEDAS_ERROR
     try:
-        total = checkin.total_monedas(await api.monedero(ctx.sub_client))
+        total = checkin.total_monedas(await api.monedero(ctx.cliente))
     except Exception:
         return textos.MONEDAS_ERROR
     if total is None:

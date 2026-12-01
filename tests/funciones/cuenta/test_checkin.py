@@ -5,6 +5,8 @@ import unittest
 from datetime import date
 from unittest import mock
 
+from altamino.api._async.users import GlobalUsersModule
+
 from bot import comandos, textos
 from bot.funciones.cuenta import checkin
 from bot.nucleo import tiempo
@@ -57,19 +59,23 @@ class TestCheckIn(unittest.TestCase):
         self.assertIsNone(checkin.total_monedas({}))
 
     def test_comando_monedas(self):
-        class Monedero:
-            async def make_async_request(self, metodo, ruta, datos=None):
+        #el cliente general de verdad (el monedero es de la cuenta, no de una comunidad), sin red.
+        #AltAmino manda "newUserCoupon": null si no hay cupón: antes rompía la librería
+        class Monedero(GlobalUsersModule):
+            def __init__(self):
+                self.req = self
+
+            async def make_async_request(self, metodo, ruta, datos=None, **opciones):
                 class Respuesta:
                     async def json(self):
-                        return {"wallet": {"totalCoins": 42}}
+                        return {"wallet": {"totalCoins": 42, "newUserCoupon": None}}
                 return Respuesta()
 
-        sub = Monedero()
-        sub.req = sub
+        cliente = Monedero()
 
         def pedir(staff):
             ctx = comandos.Contexto(args=[], autor_id="uid-1", autor_nick="A", com_id="123", db=self.db,
-                                    es_staff=staff, sub_client=sub)
+                                    es_staff=staff, cliente=cliente)
             respuesta = comandos.responder("!monedas", ctx)
             return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
 

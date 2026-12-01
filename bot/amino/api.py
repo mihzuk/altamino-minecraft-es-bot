@@ -36,12 +36,8 @@ async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25, desde: int
 
 async def seguir(sub_client, com_id, user_id: str) -> dict:
     """Bigotes empieza a seguir a alguien, como el botón "Seguir" de su perfil. Devuelve la
-    respuesta tal cual (api:statuscode 0 si fue bien).
-
-    A mano: así (con JSON) está probado en vivo; el follow() de la librería manda un formulario
-    vacío y no lo hemos probado."""
-    return await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{user_id}/member",
-                        {"timestamp": int(time.time() * 1000)})
+    respuesta tal cual (api:statuscode 0 si fue bien)."""
+    return await sub_client.follow(user_id)
 
 
 #muro y biografía
@@ -53,19 +49,13 @@ async def comentar_en_muro(sub_client, com_id, user_id: str, texto: str, respond
 
 
 async def comentarios_del_muro(sub_client, com_id, user_id: str, cantidad: int = 25) -> list[dict]:
-    """Los comentarios del muro de un perfil, del más nuevo al más antiguo.
-
-    A mano: el Comment de la librería no guarda quién escribió cada comentario, y Bigotes lo
-    necesita para contestar."""
-    datos = await _pedir(sub_client, "GET",
-                         f"/x{com_id}/s/user-profile/{user_id}/comment?sort=newest&start=0&size={cantidad}")
-    return datos.get("commentList", [])
+    """Los comentarios del muro de un perfil, del más nuevo al más antiguo."""
+    return [comentario.data for comentario in await sub_client.get_wall_comments(user_id, "newest", 0, cantidad)]
 
 
 async def leer_biografia(sub_client, com_id, user_id: str) -> str:
-    """La biografía del perfil, tal cual (a mano: la librería no la lee aparte)."""
-    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/user-profile/{user_id}")
-    return (datos.get("userProfile") or {}).get("content") or ""
+    """La biografía del perfil, tal cual."""
+    return (await sub_client.get_user_info(user_id)).content or ""
 
 
 async def poner_biografia(sub_client, com_id, user_id: str, texto: str) -> None:
@@ -109,13 +99,10 @@ async def loteria(sub_client, com_id, minutos_zona: int) -> dict:
 
 #monedas
 
-async def monedero(sub_client) -> dict:
-    """El monedero de la cuenta de Bigotes.
-
-    A mano: es global, no de una comunidad, y en la librería está en el cliente general
-    (get_wallet_info), no en el de la comunidad que reciben estas funciones."""
-    datos = await _pedir(sub_client, "GET", "/g/s/wallet")
-    return datos.get("wallet") or {}
+async def monedero(cliente) -> dict:
+    """El monedero de la cuenta de Bigotes. Es global, no de una comunidad: por eso recibe el
+    cliente general, no el de la comunidad."""
+    return (await cliente.get_wallet_info()).data.get("wallet") or {}
 
 
 #chats
