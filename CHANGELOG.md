@@ -1,7 +1,6 @@
 # Novedades
 
-Todo lo que cambia en Bigotes, versión a versión. Desde la 1.0.0 lo escribe solo
-[release-please](https://github.com/googleapis/release-please) a partir de los commits.
+Todo lo que cambia en Bigotes, versión a versión.
 
 ## 1.0.0 (2026-12-01)
 

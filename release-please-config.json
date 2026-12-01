@@ -3,7 +3,9 @@
   "include-v-in-tag": true,
   "include-component-in-tag": false,
   "pull-request-header": "Próxima versión de Bigotes. Al fusionar este pull request se publica con estas novedades.",
-  "pull-request-footer": "Este pull request se actualiza solo con cada commit feat: o fix: que llega a main.",
+  "pull-request-footer": "Historial completo en [CHANGELOG.md](https://github.com/mihzuk/altamino-minecraft-es-bot/blob/main/CHANGELOG.md).",
+  "label": "versión: pendiente",
+  "release-label": "versión: publicada",
   "packages": {
     ".": {
       "release-type": "python",
