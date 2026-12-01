@@ -4,6 +4,11 @@ import os
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+#dónde se guarda la base de datos si BOT_DB está vacío
+RUTA_DB = os.path.join("datos", "bot.db")
+#del 29/11 al 01/12/2026 (al reorganizar en paquetes) se guardó por error con este nombre
+RUTA_DB_ERRONEA = os.path.join("datos", "bot.nucleo.db")
+
 
 def cargar_env(ruta: str = ".env") -> None:
     """Carga un archivo .env sencillo (CLAVE=valor) sin sobrescribir variables existentes."""
@@ -53,7 +58,7 @@ class Config:
     #IDs de usuario con permisos de staff aunque no sean líderes ni curadores
     staff_ids: frozenset[str] = frozenset()
     #dónde se guarda la base de datos
-    ruta_db: str = "datos/bot.nucleo.db"
+    ruta_db: str = RUTA_DB
     #usar los códigos de formato de Amino ([C], [B]...) en los mensajes
     formato: bool = True
     #responder a !perfil y !top con una tarjeta como imagen (si no, con texto)
@@ -80,7 +85,7 @@ class Config:
             comunidad_id=os.environ.get("BOT_COMUNIDAD_ID", ""),
             espera_comandos=_numero("BOT_ESPERA_SEGUNDOS", 3.0),
             staff_ids=frozenset(s.strip() for s in staff.split(",") if s.strip()),
-            ruta_db=os.environ.get("BOT_DB", "").strip() or "datos/bot.nucleo.db",
+            ruta_db=os.environ.get("BOT_DB", "").strip() or RUTA_DB,
             formato=os.environ.get("BOT_FORMATO", "si").strip().lower() not in ("no", "0", "false"),
             tarjetas=os.environ.get("BOT_TARJETAS", "si").strip().lower() not in ("no", "0", "false"),
             bienvenida_muro=os.environ.get("BOT_BIENVENIDA_MURO", "si").strip().lower()
@@ -90,3 +95,22 @@ class Config:
             ia_clave=os.environ.get("BOT_IA_CLAVE", "").strip(),
             ia_url=os.environ.get("BOT_IA_URL", "").strip() or "https://api.groq.com/openai/v1/chat/completions",
         )
+
+
+def recuperar_db_mal_nombrada(ruta: str = RUTA_DB, erronea: str = RUTA_DB_ERRONEA) -> str | None:
+    """Si existe la base con el nombre equivocado, es la que se ha usado últimamente: pasa a ser
+    la buena. La de antes no se borra, se guarda al lado. Devuelve qué hizo, o None si nada."""
+    if not os.path.exists(erronea):
+        return None
+    guardada = None
+    if os.path.exists(ruta):
+        base = ruta.removesuffix(".db") + "-hasta-29-11"
+        guardada, n = base + ".db", 2
+        while os.path.exists(guardada):
+            guardada, n = f"{base}-{n}.db", n + 1
+        os.replace(ruta, guardada)
+    for extra in ("", "-journal"):
+        if os.path.exists(erronea + extra):
+            os.replace(erronea + extra, ruta + extra)
+    aviso = f"La base de datos {erronea} ahora se llama {ruta}"
+    return aviso + (f"; la anterior se guardó como {guardada}" if guardada else "")

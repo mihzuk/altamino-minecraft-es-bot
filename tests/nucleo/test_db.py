@@ -59,7 +59,7 @@ class TestBaseDeDatos(unittest.TestCase):
 
     def test_los_datos_sobreviven_a_un_reinicio(self):
         with tempfile.TemporaryDirectory() as carpeta:
-            ruta = os.path.join(carpeta, "sub", "bot.nucleo.db")
+            ruta = os.path.join(carpeta, "sub", "bot.db")
             db = BaseDeDatos(ruta)
             db.registrar_mensaje("123", "uid-1", "Steve")
             db.cerrar()

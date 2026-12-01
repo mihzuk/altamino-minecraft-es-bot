@@ -9,7 +9,7 @@ from altamino.utils import exceptions
 from bot.amino import eventos
 from bot.funciones.staff import mantenimiento
 from bot.nucleo.ajustes import Ajustes
-from bot.nucleo.config import Config
+from bot.nucleo.config import RUTA_DB, Config, recuperar_db_mal_nombrada
 from bot.nucleo.db import BaseDeDatos
 
 #errores de inicio de sesión con un mensaje claro en vez del error largo en inglés
@@ -48,6 +48,8 @@ async def main() -> None:
     if not config.email or not config.password:
         raise SystemExit("Falta BOT_EMAIL o BOT_PASSWORD en el archivo .env")
 
+    if config.ruta_db == RUTA_DB and (aviso := recuperar_db_mal_nombrada()):
+        logging.warning(aviso)
     db = BaseDeDatos(config.ruta_db)
     #!mantenimiento lo activa para apagar el bot
     apagado = asyncio.Event()

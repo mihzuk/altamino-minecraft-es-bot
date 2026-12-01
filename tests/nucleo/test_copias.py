@@ -33,7 +33,7 @@ class TestCopias(unittest.TestCase):
 
     def test_la_carpeta_va_junto_a_la_base_de_datos(self):
         from bot.nucleo import copias
-        self.assertEqual(copias.carpeta_de_copias(os.path.join("datos", "bot.nucleo.db")),
+        self.assertEqual(copias.carpeta_de_copias(os.path.join("datos", "bot.db")),
                          os.path.join(os.path.abspath("datos"), "copias"))
 
 

@@ -91,7 +91,7 @@ class TestSorteos(unittest.TestCase):
 
     def test_los_sorteos_sobreviven_a_un_reinicio(self):
         with tempfile.TemporaryDirectory() as carpeta:
-            ruta = os.path.join(carpeta, "bot.nucleo.db")
+            ruta = os.path.join(carpeta, "bot.db")
             db = BaseDeDatos(ruta)
             sorteo = db.crear_sorteo("123", "c", "Premio", "uid-1", 1, 999)
             db.participar(sorteo.id, "uid-2", "Alex")
