@@ -99,3 +99,30 @@ def config_lista(filas: list[tuple[str, str, str]]) -> str:
         "",
         f"Cambia uno con {P}config y su nombre: {P}config despedida si",
     )
+
+
+def _cambio(porcentaje: int | None) -> str:
+    if porcentaje is None:
+        return ""
+    return f" ({'+' if porcentaje >= 0 else ''}{porcentaje} % que la semana pasada)"
+
+
+def estadisticas(mensajes: str, cambio_mensajes: int | None, personas: str, cambio_personas: int | None,
+                 nuevos: str, hora_punta: int | None, activos: list[tuple[str, str]], esmeraldas: str,
+                 jefes_vencidos: int, jefes_escapados: int, mobs: str, clanes: int) -> str:
+    return bloque(
+        encabezado("Estadísticas", "de esta semana"),
+        seccion("Actividad"),
+        f"{VIÑETA} Mensajes: {mensajes}{_cambio(cambio_mensajes)}",
+        f"{VIÑETA} Personas que han escrito: {personas}{_cambio(cambio_personas)}",
+        f"{VIÑETA} Miembros nuevos: {nuevos}",
+        *([f"{VIÑETA} Hora con más gente: de {hora_punta}:00 a {(hora_punta + 1) % 24}:00"]
+          if hora_punta is not None else []),
+        *([f"{VIÑETA} Los más activos: " + ", ".join(f"{n} ({m})" for n, m in activos)] if activos else []),
+        "",
+        seccion("Juegos y economía"),
+        f"{VIÑETA} Esmeraldas en la comunidad: {esmeraldas}",
+        f"{VIÑETA} Jefes esta semana: {jefes_vencidos} vencidos, {jefes_escapados} escapados",
+        f"{VIÑETA} Mobs en las colecciones: {mobs}",
+        f"{VIÑETA} Clanes: {clanes}",
+    )

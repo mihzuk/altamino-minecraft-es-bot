@@ -1,4 +1,5 @@
-"""Herramientas del staff: estado, borrados, novedades, mantenimiento y salir de un chat."""
+"""Herramientas del staff: estado, estadísticas, borrados, novedades, mantenimiento y salir de un
+chat."""
 
 import asyncio
 import time
@@ -9,11 +10,23 @@ from bot.comandos.base import (
     Contexto,
     comando,
     duracion,
+    miles,
 )
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES
-from bot.sistemas import mantenimiento, normas
+from bot.sistemas import estadisticas, mantenimiento, normas
 from bot.sistemas.borrados import MENSAJES_HISTORIAL
+
+
+@comando("estadisticas", solo_staff=True)
+def _estadisticas(ctx: Contexto) -> str:
+    """Cómo va la comunidad esta semana, comparada con la anterior."""
+    e = estadisticas.calcular(ctx.db, ctx.com_id)
+    return textos.estadisticas(
+        miles(e.mensajes), e.cambio(e.mensajes, e.mensajes_antes), miles(e.personas),
+        e.cambio(e.personas, e.personas_antes), miles(e.nuevos), e.hora_punta,
+        [(textos.nombre(n), miles(m)) for n, m in e.activos], miles(e.esmeraldas), e.jefes_vencidos,
+        e.jefes_escapados, miles(e.mobs), e.clanes)
 
 
 @comando("estado", solo_staff=True)

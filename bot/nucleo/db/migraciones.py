@@ -488,4 +488,14 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, temporada)
     );
     """,
+    #29: mensajes por hora del día (hora de la comunidad) de cada semana, para !estadisticas
+    """
+    CREATE TABLE actividad_horas (
+        com_id TEXT NOT NULL,
+        semana TEXT NOT NULL,
+        hora INTEGER NOT NULL,
+        mensajes INTEGER NOT NULL,
+        PRIMARY KEY (com_id, semana, hora)
+    );
+    """,
 ]

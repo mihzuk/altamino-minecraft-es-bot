@@ -153,6 +153,7 @@ SECCIONES_AYUDA = {
 #solo para líderes y curadores
 SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}estado", "cómo estoy funcionando"),
+    (f"{P}estadisticas", "cómo va la comunidad esta semana"),
     (f"{P}borrados", "mensajes borrados del chat"),
     (f"{P}sorteo", "30m premio: abre un sorteo"),
     (f"{P}sortear", "termina el sorteo ya"),

@@ -41,6 +41,12 @@ def contar_mensaje(db, com_id, user_id: str, nickname: str | None) -> None:
         "nickname = COALESCE(excluded.nickname, actividad_semanal.nickname)",
         (str(com_id), user_id, semana(), nickname),
     )
+    #y a qué hora, para saber cuándo hay más gente (!estadisticas)
+    db.ejecutar(
+        "INSERT INTO actividad_horas (com_id, semana, hora, mensajes) VALUES (?, ?, ?, 1) "
+        "ON CONFLICT (com_id, semana, hora) DO UPDATE SET mensajes = mensajes + 1",
+        (str(com_id), semana(), tiempo.ahora().hour),
+    )
 
 
 @dataclass
