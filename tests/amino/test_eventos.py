@@ -19,6 +19,7 @@ from bot.funciones.comunidad import equipo, normas, ranking
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
 from main import crear_cliente, iniciar_sesion
+from tests.ayudantes import SubClientDeMentira
 
 UID_BOT = "uid-del-bot"
 
@@ -39,7 +40,7 @@ async def sin_fotos(enlaces):
 INFORME = textos.ESTADO.split("\n")[0]
 
 
-class SubClientFalso:
+class SubClientFalso(SubClientDeMentira):
     def __init__(self):
         self.enviados = []
         #roles que devuelve get_user_info, por si el mensaje no trae el rol
@@ -66,7 +67,7 @@ class SubClientFalso:
         #todas las peticiones directas: (método, ruta, datos)
         self.peticiones = []
 
-    async def make_async_request(self, metodo, ruta, datos_enviados=None):
+    async def make_async_request(self, metodo, ruta, datos_enviados=None, **opciones):
         self.peticiones.append((metodo, ruta, datos_enviados))
         if metodo == "POST" and ruta.endswith("/comment"):
             self.comentarios.append({"ruta": ruta, **datos_enviados})
@@ -408,7 +409,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.get_chat, sub.join_chat = get_chat, join_chat
         original = sub.make_async_request
 
-        async def peticion(metodo, ruta, datos=None):
+        async def peticion(metodo, ruta, datos=None, **opciones):
             if "type=joined-me" in ruta:
                 sub.peticiones.append((metodo, ruta, datos))
                 return RespuestaJson({"threadList": [{"threadId": c, "type": 2} for c in mis_chats]})
@@ -506,7 +507,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             client.online = mock.AsyncMock()
             original = sub.make_async_request
 
-            async def peticion(metodo, ruta, datos=None, headers=None):
+            async def peticion(metodo, ruta, datos=None, headers=None, **opciones):
                 if "/s/notice?" in ruta:
                     sub.peticiones.append((metodo, ruta, datos))
                     return RespuestaJson({"noticeList": [
@@ -666,7 +667,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             sub.recientes = [{"uid": "uid-a"}, {"uid": "uid-c"}]
             original = sub.make_async_request
 
-            async def peticion(metodo, ruta, datos=None):
+            async def peticion(metodo, ruta, datos=None, **opciones):
                 if ruta.endswith("/member"):
                     sub.peticiones.append((metodo, ruta, datos))
                     raise RuntimeError("Function does not exists. It will be implemented later.")

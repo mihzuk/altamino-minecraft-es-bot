@@ -6,6 +6,7 @@ import unittest
 from bot import comandos, textos
 from bot.funciones.comunidad import normas
 from tests.ayudantes import (
+    SubClientDeMentira,
     contexto,
     nueva_db,
     responder,
@@ -41,11 +42,8 @@ class TestNormasYStaff(unittest.TestCase):
                       responder("!reglas", db=self.db, ajustes=ajustes))
 
     def test_staff(self):
-        class Staff:
-            def __init__(self):
-                self.req = self
-
-            async def make_async_request(self, metodo, ruta, datos=None):
+        class Staff(SubClientDeMentira):
+            async def make_async_request(self, metodo, ruta, datos=None, **opciones):
                 lista = {"leaders": [{"nickname": "Mihzuk"}], "curators": [{"nickname": "Steve"}]}
                 tipo = ruta.split("type=")[1].split("&")[0]
 

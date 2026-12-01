@@ -7,6 +7,8 @@ import unittest
 from datetime import UTC
 from types import SimpleNamespace
 
+from altamino.clients._async.sub_client import SubClient
+
 from bot import comandos
 from bot.nucleo.db import BaseDeDatos
 
@@ -36,6 +38,20 @@ def responder(texto, **datos):
     return comandos.responder(texto, contexto(**datos))
 
 
+class SubClientDeMentira(SubClient):
+    """El SubClient de verdad de la librería, pero sin red: todas sus peticiones van a la
+    make_async_request de cada doble. Así las pruebas recorren también el código de la librería
+    (las funciones que usa bot/amino/api.py), no solo el de Bigotes."""
+
+    comId = 123
+    #la cuenta del bot (en la librería es una propiedad que se lee de la conexión)
+    userId = "uid-bot"
+
+    def __init__(self):
+        #sin llamar al de SubClient: aquí no hay cliente ni conexión
+        self.req = self
+
+
 class RespuestaFalsa:
     def __init__(self, datos):
         self._datos = datos
@@ -44,7 +60,7 @@ class RespuestaFalsa:
         return self._datos
 
 
-class SubClientRanking:
+class SubClientRanking(SubClientDeMentira):
     """Imita al servidor de AltAmino respondiendo al ranking y al historial de un chat."""
 
     def __init__(self, usuarios=None, falla=False):
@@ -54,7 +70,7 @@ class SubClientRanking:
         self._falla = falla
         self.historial = []
 
-    async def make_async_request(self, metodo, ruta, datos=None):
+    async def make_async_request(self, metodo, ruta, datos=None, **opciones):
         self.rutas.append(ruta)
         if self._falla:
             raise ConnectionError("502")
@@ -92,7 +108,7 @@ def miembro(uid, hace_horas=1.0, nick=None):
     return {"uid": uid, "nickname": nick or uid, "createdTime": momento.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
-class ClienteChatsFalso:
+class ClienteChatsFalso(SubClientDeMentira):
     """Lo mínimo de AltAmino para !unete y !salir: enlaces, chats y entrar o salir."""
 
     def __init__(self):
@@ -119,7 +135,7 @@ class ClienteChatsFalso:
     async def get_chat(self, chat_id):
         return self.chats[chat_id]
 
-    async def make_async_request(self, metodo, ruta, datos=None):
+    async def make_async_request(self, metodo, ruta, datos=None, **opciones):
         assert "type=joined-me" in ruta
         lista = [c if isinstance(c, dict) else {"threadId": c, "type": 2} for c in self.mis_chats]
 
@@ -139,7 +155,7 @@ class ClienteChatsFalso:
         self.enviados.append((chat_id, texto))
 
 
-class AltAminoMantenimientoFalso:
+class AltAminoMantenimientoFalso(SubClientDeMentira):
     """Lo mínimo para el mantenimiento: lista de chats, biografía y mensajes."""
 
     def __init__(self):
@@ -150,7 +166,7 @@ class AltAminoMantenimientoFalso:
         self.enviados = []
         self.userId = "uid-bot"
 
-    async def make_async_request(self, metodo, ruta, datos=None):
+    async def make_async_request(self, metodo, ruta, datos=None, **opciones):
         if "type=joined-me" in ruta:
             respuesta = {"threadList": [{"threadId": c, "type": t} for c, t in self.chats]}
         elif "/s/user-profile/" in ruta and metodo == "GET":
