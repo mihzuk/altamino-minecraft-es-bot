@@ -93,6 +93,10 @@ MARGEN_ARRANQUE = 30
 #los comandos que responden con una tarjeta firmada con la foto de Bigotes (y los !top-...)
 COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "mob", "jefe", "atacar", "adivina"}
 
+#los comandos que tardan (IA, servicios de fuera): mientras, se ve "Bigotes está escribiendo..."
+#(también con todos los que dibujan una tarjeta, si las tarjetas están activadas)
+COMANDOS_LENTOS = {"bigotes", "wiki", "server", "novedades"}
+
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
 
@@ -428,6 +432,14 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #sin bucle de asyncio en marcha (no pasa al arrancar el bot normalmente)
         log.warning("No pude empezar a vigilar los sorteos y recordatorios")
 
+    async def escribiendo(com_id, chat_id: str) -> None:
+        """Que en el chat se vea "Bigotes está escribiendo..." mientras prepara algo que tarda.
+        Es solo un detalle: si falla, no pasa nada."""
+        try:
+            await client.typing(chat_id, int(com_id))
+        except Exception as error:
+            log.debug("No pude ponerme a escribir en %s: %s", chat_id, error)
+
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
         if not ajustes.si("formato"):
@@ -702,6 +714,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                     return
                 pregunta = ia_mod.limpiar_pregunta(msg.content, "Bigotes")
                 if pregunta:
+                    await escribiendo(event.comId, msg.chatId)
                     texto = await comandos.utilidades.charlar(
                         db, ajustes, cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
                         pregunta)
@@ -760,7 +773,10 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             event.sub_client, chat_id, texto, mentionUserIds=menciones or None)
         ctx.respondido = respondido_de(msg)
         #para firmar las tarjetas con la foto de Bigotes (solo en los comandos que dibujan una)
-        if ajustes.si("tarjetas") and (separado[0] in COMANDOS_CON_TARJETA or separado[0].startswith("top")):
+        con_tarjeta = ajustes.si("tarjetas") and (separado[0] in COMANDOS_CON_TARJETA or separado[0].startswith("top"))
+        if con_tarjeta or separado[0] in COMANDOS_LENTOS:
+            await escribiendo(event.comId, msg.chatId)
+        if con_tarjeta:
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:

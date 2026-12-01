@@ -393,6 +393,15 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
 
+    async def test_escribiendo_en_lo_que_tarda(self):
+        client, sub = self.preparar(espera=0, tarjetas=True)
+        client.typing = mock.AsyncMock()
+        with mock.patch("bot.amino.fotos.descargar_varias", mock.AsyncMock(side_effect=lambda e: [None] * len(e))):
+            await client.call(evento("!dado"))
+            client.typing.assert_not_awaited()
+            await client.call(evento("!perfil"))
+        client.typing.assert_awaited_once_with("chat-1", 123)
+
     async def test_se_marca_en_linea(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
