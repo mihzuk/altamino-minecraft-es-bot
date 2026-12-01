@@ -5,8 +5,8 @@ import unittest
 from types import SimpleNamespace
 
 from bot import comandos, textos
+from bot.funciones.moderacion import moderacion as m
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import moderacion as m
 
 
 class TestAutomod(unittest.TestCase):

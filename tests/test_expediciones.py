@@ -4,9 +4,11 @@ import random
 import unittest
 
 from bot import comandos, textos
+from bot.funciones.coleccion import coleccion
+from bot.funciones.economia import reglas_economia
+from bot.funciones.expediciones import expediciones
+from bot.funciones.expediciones.expediciones import EnCurso, NoPuede
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import coleccion, expediciones, reglas_economia
-from bot.sistemas.expediciones import EnCurso, NoPuede
 
 
 class AzarFijo(random.Random):

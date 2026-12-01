@@ -7,8 +7,9 @@ from datetime import date, datetime
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.economia import reglas_economia
+from bot.funciones.eventos import curiosidades, retos
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import curiosidades, reglas_economia, retos
 
 #el lunes 30/11/2026 es la semana 2026-W49
 LUNES = datetime(2026, 11, 30, 11, 0)

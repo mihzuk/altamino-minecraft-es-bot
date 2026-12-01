@@ -6,9 +6,9 @@ from datetime import date
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.cuenta import checkin
 from bot.nucleo import tiempo
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import checkin
 
 
 class TestCheckIn(unittest.TestCase):

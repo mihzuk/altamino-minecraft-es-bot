@@ -4,9 +4,11 @@ import random
 import unittest
 
 from bot import comandos, textos
+from bot.funciones.comunidad import logros
+from bot.funciones.economia import reglas_economia
+from bot.funciones.granja import granja
+from bot.funciones.granja.granja import CULTIVOS
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import granja, logros, reglas_economia
-from bot.sistemas.granja import CULTIVOS
 
 
 class TestGranja(unittest.TestCase):

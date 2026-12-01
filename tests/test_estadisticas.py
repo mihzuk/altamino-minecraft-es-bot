@@ -6,9 +6,10 @@ from datetime import date, datetime
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.eventos import resumen
+from bot.funciones.staff import estadisticas
+from bot.funciones.staff.estadisticas import Estadisticas
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import estadisticas, resumen
-from bot.sistemas.estadisticas import Estadisticas
 
 
 @contextmanager

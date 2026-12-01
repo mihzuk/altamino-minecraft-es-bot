@@ -7,7 +7,7 @@ import time
 from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
-from bot.sistemas import moderacion as moderacion_mod
+from bot.funciones.moderacion import moderacion as moderacion_mod
 
 log = logging.getLogger("bot")
 

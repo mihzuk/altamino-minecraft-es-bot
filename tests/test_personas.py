@@ -4,8 +4,8 @@ import asyncio
 import unittest
 from types import SimpleNamespace
 
+from bot.funciones.comunidad import personas
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import personas
 
 
 class SubClientFalso:

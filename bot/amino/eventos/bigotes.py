@@ -16,21 +16,21 @@ from bot.amino.eventos.mensajes import Mensajes
 from bot.amino.eventos.miembros import Miembros
 from bot.amino.eventos.moderacion import Moderacion
 from bot.amino.eventos.vigilante import Vigilante
+from bot.funciones.eventos import encuestas as encuestas_mod
+from bot.funciones.jefes import jefes as jefes_mod
+from bot.funciones.juegos import trivia as trivia_mod
+from bot.funciones.mesa.partidas.adivina import GestorAdivina
+from bot.funciones.mesa.partidas.ahorcado import GestorAhorcado
+from bot.funciones.mesa.partidas.base import GestorPartidas
+from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
+from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
+from bot.funciones.moderacion import moderacion as moderacion_mod
+from bot.funciones.moderacion.borrados import RegistroBorrados
+from bot.funciones.roleplay.matrimonio import GestorPropuestas
+from bot.funciones.utilidades.ia import IA
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.antispam import Limitador
-from bot.sistemas import encuestas as encuestas_mod
-from bot.sistemas import jefes as jefes_mod
-from bot.sistemas import moderacion as moderacion_mod
-from bot.sistemas import trivia as trivia_mod
-from bot.sistemas.borrados import RegistroBorrados
-from bot.sistemas.ia import IA
-from bot.sistemas.juegos.adivina import GestorAdivina
-from bot.sistemas.juegos.ahorcado import GestorAhorcado
-from bot.sistemas.juegos.base import GestorPartidas
-from bot.sistemas.juegos.blackjack import GestorBlackjack
-from bot.sistemas.juegos.encadenada import GestorEncadenada
-from bot.sistemas.matrimonio import GestorPropuestas
 
 log = logging.getLogger("bot")
 

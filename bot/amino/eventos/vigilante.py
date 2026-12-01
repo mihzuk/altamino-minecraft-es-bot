@@ -6,19 +6,15 @@ import time
 
 from bot import comandos, textos
 from bot.amino.eventos import constantes as c
+from bot.funciones.clanes import clanes as clanes_mod
+from bot.funciones.comunidad import cumpleanos
+from bot.funciones.eventos import agenda, curiosidades, resumen
+from bot.funciones.eventos import retos as retos_mod
+from bot.funciones.eventos import sorteos as sorteos_mod
+from bot.funciones.jefes import jefes as jefes_mod
+from bot.funciones.juegos import externo
+from bot.funciones.temporada import temporada
 from bot.nucleo import copias, tiempo
-from bot.sistemas import (
-    agenda,
-    cumpleanos,
-    curiosidades,
-    externo,
-    resumen,
-    temporada,
-)
-from bot.sistemas import clanes as clanes_mod
-from bot.sistemas import jefes as jefes_mod
-from bot.sistemas import retos as retos_mod
-from bot.sistemas import sorteos as sorteos_mod
 
 log = logging.getLogger("bot")
 

@@ -17,16 +17,16 @@ from unittest import mock
 
 from bot import comandos, textos
 from bot.dibujo import estilo, tarjetas
+from bot.funciones.comunidad import normas, ranking
+from bot.funciones.eventos.encuestas import GestorEncuestas, elegir_opcion, separar_encuesta
+from bot.funciones.eventos.sorteos import leer_sorteo, resolver
+from bot.funciones.juegos.trivia import PREGUNTAS, GestorTrivia, interpretar
+from bot.funciones.moderacion.borrados import DURACION, MAX_LARGO, RegistroBorrados
 from bot.nucleo import tiempo
 from bot.nucleo.antispam import Limitador
 from bot.nucleo.config import cargar_env
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import escribir_duracion, leer_duracion
-from bot.sistemas import normas, ranking
-from bot.sistemas.borrados import DURACION, MAX_LARGO, RegistroBorrados
-from bot.sistemas.encuestas import GestorEncuestas, elegir_opcion, separar_encuesta
-from bot.sistemas.sorteos import leer_sorteo, resolver
-from bot.sistemas.trivia import PREGUNTAS, GestorTrivia, interpretar
 
 #todas las bases de datos que abren las pruebas, para cerrarlas al final
 _ABIERTAS = []
@@ -918,13 +918,13 @@ class TestBienvenidaMuro(unittest.TestCase):
     AHORA = 1_800_000_000
 
     def test_la_primera_vez_no_saluda_a_nadie(self):
-        from bot.sistemas.bienvenidas import a_quien_saludar
+        from bot.funciones.comunidad.bienvenidas import a_quien_saludar
         db = nueva_db()
         self.assertEqual(a_quien_saludar(db, "302", [miembro("a"), miembro("b")], "bot", self.AHORA), [])
         self.assertTrue(db.comunidad_vista("302"))
 
     def test_saluda_a_los_nuevos_en_orden_de_llegada(self):
-        from bot.sistemas.bienvenidas import a_quien_saludar
+        from bot.funciones.comunidad.bienvenidas import a_quien_saludar
         db = nueva_db()
         a_quien_saludar(db, "302", [miembro("viejo")], "bot", self.AHORA)
         #la lista viene del más nuevo al más antiguo
@@ -934,7 +934,7 @@ class TestBienvenidaMuro(unittest.TestCase):
         self.assertEqual(a_quien_saludar(db, "302", lista, "bot", self.AHORA), [])
 
     def test_no_saluda_a_antiguos_ni_al_bot(self):
-        from bot.sistemas.bienvenidas import a_quien_saludar
+        from bot.funciones.comunidad.bienvenidas import a_quien_saludar
         db = nueva_db()
         a_quien_saludar(db, "302", [], "bot", self.AHORA)
         db.marcar_miembros_vistos("302", ["alguien"])
@@ -942,7 +942,7 @@ class TestBienvenidaMuro(unittest.TestCase):
         self.assertEqual(a_quien_saludar(db, "302", lista, "bot", self.AHORA), [("nuevo", "nuevo")])
 
     def test_como_mucho_diez_por_vuelta(self):
-        from bot.sistemas.bienvenidas import MAX_POR_VUELTA, a_quien_saludar
+        from bot.funciones.comunidad.bienvenidas import MAX_POR_VUELTA, a_quien_saludar
         db = nueva_db()
         db.marcar_miembros_vistos("302", ["alguien"])
         lista = [miembro(f"m{i}", i * 0.01) for i in range(15)]
@@ -968,7 +968,7 @@ class TestRoleplay(unittest.TestCase):
         return asyncio.run(comandos.responder(texto, ctx))
 
     def test_no_pisa_otros_comandos(self):
-        from bot.comandos import roleplay
+        from bot.funciones.roleplay import comandos as roleplay
         nombres = roleplay.acciones()
         self.assertEqual(len(nombres), len(set(nombres)))
         for nombre in nombres:
@@ -991,7 +991,7 @@ class TestRoleplay(unittest.TestCase):
         self.assertEqual(self.rp("!abrazar"), textos.ROLEPLAY_FORMATO.format(comando="abrazar"))
         self.assertIn("Alex", self.rp("!bailar"))
         self.assertEqual(self.rp("!abrazar @Alex", ["uid-1"]), textos.ROLEPLAY_A_TI_MISMO)
-        from bot.comandos.roleplay import A_BIGOTES
+        from bot.funciones.roleplay.comandos import A_BIGOTES
         respuesta = self.rp("!acariciar @Bigotes", ["uid-bot"])
         self.assertTrue(any(f.format(de="Alex") in respuesta for f in A_BIGOTES))
 
@@ -1061,7 +1061,7 @@ class TestEconomia(unittest.TestCase):
         self.db = nueva_db()
         ranking.olvidar()
         #sin misiones del día, para que los premios no cambien las cuentas
-        sin_misiones = mock.patch("bot.sistemas.reglas_economia.misiones_del_dia", return_value=[])
+        sin_misiones = mock.patch("bot.funciones.economia.reglas_economia.misiones_del_dia", return_value=[])
         sin_misiones.start()
         self.addCleanup(sin_misiones.stop)
 
@@ -1073,7 +1073,7 @@ class TestEconomia(unittest.TestCase):
         return respuesta
 
     def test_diario_y_racha(self):
-        from bot.sistemas.reglas_economia import esmeraldas_diario
+        from bot.funciones.economia.reglas_economia import esmeraldas_diario
         self.assertIn("+50 esmeraldas", self.e("!diario"))
         self.assertEqual(self.e("!diario"), textos.DIARIO_YA)
         self.assertEqual(self.db.esmeraldas("123", "uid-1"), 50)
@@ -1103,7 +1103,7 @@ class TestEconomia(unittest.TestCase):
     def test_botin_valido(self):
         import random as azar_mod
 
-        from bot.sistemas.reglas_economia import ACCIONES, MATERIALES, botin
+        from bot.funciones.economia.reglas_economia import ACCIONES, MATERIALES, botin
         azar = azar_mod.Random(1)
         for accion in ACCIONES:
             for _ in range(50):
@@ -1112,7 +1112,7 @@ class TestEconomia(unittest.TestCase):
                     self.assertGreater(cantidad, 0)
 
     def test_leer_materiales(self):
-        from bot.sistemas.reglas_economia import leer_material
+        from bot.funciones.economia.reglas_economia import leer_material
         self.assertEqual(leer_material("Diamantes"), "diamante")
         self.assertEqual(leer_material("carbon"), "carbon")
         self.assertEqual(leer_material("CARBÓN"), "carbon")
@@ -1166,7 +1166,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
         self.db = nueva_db()
         for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve")):
             self.db.registrar_mensaje("123", uid, nick)
-        sin_misiones = mock.patch("bot.sistemas.reglas_economia.misiones_del_dia", return_value=[])
+        sin_misiones = mock.patch("bot.funciones.economia.reglas_economia.misiones_del_dia", return_value=[])
         sin_misiones.start()
         self.addCleanup(sin_misiones.stop)
 
@@ -1203,7 +1203,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
     def test_las_herramientas_mejoran_el_botin(self):
         import random as azar_mod
 
-        from bot.sistemas.reglas_economia import botin, mejor_herramienta
+        from bot.funciones.economia.reglas_economia import botin, mejor_herramienta
         self.assertEqual(mejor_herramienta("minar", {"pico_piedra", "pico_diamante", "cana"}), "pico_diamante")
         self.assertIsNone(mejor_herramienta("talar", {"pico_piedra"}))
 
@@ -1278,7 +1278,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
 
 class TestMisiones(unittest.TestCase):
     def test_siempre_las_mismas_el_mismo_dia(self):
-        from bot.sistemas.reglas_economia import MISIONES_AL_DIA, misiones_del_dia
+        from bot.funciones.economia.reglas_economia import MISIONES_AL_DIA, misiones_del_dia
         hoy = misiones_del_dia("uid-1", "2026-11-29")
         self.assertEqual(hoy, misiones_del_dia("uid-1", "2026-11-29"))
         self.assertEqual(len(hoy), MISIONES_AL_DIA)
@@ -1286,7 +1286,7 @@ class TestMisiones(unittest.TestCase):
     def test_completar_una_mision_da_el_premio(self):
         db = nueva_db()
         mision = [("minar", "Mina {meta} veces", 2, 40)]
-        with mock.patch("bot.sistemas.reglas_economia.misiones_del_dia", return_value=mision):
+        with mock.patch("bot.funciones.economia.reglas_economia.misiones_del_dia", return_value=mision):
             def minar():
                 db.poner_espera("123", "uid-1", "minar", 0)
                 return responder("!minar", db=db, autor_id="uid-1")
@@ -1301,7 +1301,7 @@ class TestMisiones(unittest.TestCase):
 
 class TestServicios(unittest.TestCase):
     def test_leer_direccion(self):
-        from bot.sistemas.externo import leer_direccion
+        from bot.funciones.juegos.externo import leer_direccion
         self.assertEqual(leer_direccion("MC.Ejemplo.com"), "mc.ejemplo.com")
         self.assertEqual(leer_direccion("https://mc.ejemplo.com/"), "mc.ejemplo.com")
         self.assertEqual(leer_direccion("mc.ejemplo.com:25566"), "mc.ejemplo.com:25566")
@@ -1311,7 +1311,7 @@ class TestServicios(unittest.TestCase):
             self.assertIsNone(leer_direccion(mala), mala)
 
     def test_leer_estado(self):
-        from bot.sistemas.externo import leer_estado
+        from bot.funciones.juegos.externo import leer_estado
         apagado = leer_estado("a.com", {"online": False})
         self.assertFalse(apagado.encendido)
         encendido = leer_estado("a.com", {"online": True, "players": {"online": 5, "max": 20},
@@ -1319,18 +1319,18 @@ class TestServicios(unittest.TestCase):
         self.assertEqual((encendido.jugadores, encendido.maximo, encendido.motd), (5, 20, "Hola mundo"))
 
     def server(self, texto, estado=None, falla=False):
-        from bot.sistemas.externo import EstadoServidor
+        from bot.funciones.juegos.externo import EstadoServidor
 
         async def falso(direccion):
             if falla:
                 raise TimeoutError
             return estado or EstadoServidor(direccion, True, 1234, 5000, "1.21", "Bienvenidos")
 
-        with mock.patch("bot.sistemas.externo.estado_servidor", falso):
+        with mock.patch("bot.funciones.juegos.externo.estado_servidor", falso):
             return asyncio.run(comandos.responder(texto, contexto()))
 
     def test_server(self):
-        from bot.sistemas.externo import EstadoServidor
+        from bot.funciones.juegos.externo import EstadoServidor
         self.assertEqual(self.server("!server"), textos.SERVER_FORMATO)
         self.assertEqual(self.server("!server nada"), textos.SERVER_FORMATO)
         texto = self.server("!server mc.ejemplo.com")
@@ -1342,7 +1342,7 @@ class TestServicios(unittest.TestCase):
         self.assertEqual(self.server("!server mc.ejemplo.com", falla=True), textos.SERVER_ERROR)
 
     def test_leer_articulo_wiki(self):
-        from bot.sistemas.externo import MAXIMO_RESUMEN, leer_articulo
+        from bot.funciones.juegos.externo import MAXIMO_RESUMEN, leer_articulo
         self.assertIsNone(leer_articulo({"batchcomplete": True}))
         articulo = leer_articulo({"query": {"pages": [{"title": "Portal del Nether", "extract": "Un  portal.\nSirve.",
                                                          "fullurl": "https://es.minecraft.wiki/w/Portal_del_Nether"}]}})
@@ -1359,11 +1359,11 @@ class TestServicios(unittest.TestCase):
                 raise TimeoutError
             return articulo
 
-        with mock.patch("bot.sistemas.externo.buscar_wiki", falso):
+        with mock.patch("bot.funciones.juegos.externo.buscar_wiki", falso):
             return asyncio.run(comandos.responder(texto, contexto()))
 
     def test_wiki(self):
-        from bot.sistemas.externo import ArticuloWiki
+        from bot.funciones.juegos.externo import ArticuloWiki
         self.assertEqual(self.wiki("!wiki"), textos.WIKI_FORMATO)
         self.assertEqual(self.wiki("!wiki zzz"), textos.WIKI_NADA.format(termino="zzz"))
         self.assertEqual(self.wiki("!wiki ajolote", falla=True), textos.WIKI_ERROR)
@@ -1374,7 +1374,7 @@ class TestServicios(unittest.TestCase):
         self.assertIn("CC BY-NC-SA", texto)
 
     def test_nether(self):
-        from bot.sistemas import coordenadas
+        from bot.funciones.juegos import coordenadas
         self.assertEqual(coordenadas.leer(["800,", "64,", "-240"]), (800.0, 64.0, -240.0))
         self.assertEqual(coordenadas.leer(["x:800", "z:-240"]), (800.0, None, -240.0))
         for malo in [[], ["hola"], ["1"], ["1", "2", "3", "4"], ["99999999", "0"]]:
@@ -1479,7 +1479,7 @@ class TestUneteYSalir(unittest.TestCase):
         self.assertEqual(self.u("!chats salir 40", staff=True), textos.CHATS_NO_HAY_NUMERO)
         self.falso.chats["grupo"] = SimpleNamespace(type=1, title=None)
         self.falso.chats["viejo"] = SimpleNamespace(type=2, title="Viejo")
-        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+        with mock.patch("bot.funciones.staff.comandos.PAUSA_AL_SALIR", 0):
             texto = self.u("!chats salir 4 6", staff=True)
         self.assertEqual(self.falso.salidas, ["viejo", "grupo"])
         #se despide antes de irse
@@ -1497,7 +1497,7 @@ class TestUneteYSalir(unittest.TestCase):
         partidas.jugando_por_privado.return_value = {"b"}
         ctx = contexto(self.db, args=[], autor_id="uid-1", autor_nick="Alex", chat_id="c", es_staff=True,
                        bot_id="uid-bot", sub_client=self.falso, enviar_a=self.falso.enviar_a, partidas=partidas)
-        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+        with mock.patch("bot.funciones.staff.comandos.PAUSA_AL_SALIR", 0):
             texto = asyncio.run(comandos.responder("!chats salir privados", ctx))
         self.assertEqual(self.falso.salidas, ["priv"])
         self.assertEqual(texto, textos.privados_dejados(1, 3))
@@ -1505,21 +1505,21 @@ class TestUneteYSalir(unittest.TestCase):
         self.assertEqual(self.falso.enviados, [])
         #sin partidas, de todos
         self.falso.salidas = []
-        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+        with mock.patch("bot.funciones.staff.comandos.PAUSA_AL_SALIR", 0):
             self.u("!chats salir privados", staff=True)
         self.assertEqual(self.falso.salidas, ["grupo", "priv", "priv-leo", "priv-fichas"])
 
     def test_limpiar(self):
         self.preparar_chats()
         #el chat donde se escribe y los que tienen algo con «aquí» no se tocan; tampoco los privados
-        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0),                 mock.patch("bot.sistemas.chats.protegidos", lambda db, actual: {actual, "datos"}):
+        with mock.patch("bot.funciones.staff.comandos.PAUSA_AL_SALIR", 0),                 mock.patch("bot.funciones.staff.chats.protegidos", lambda db, actual: {actual, "datos"}):
             texto = self.u("!chats limpiar 30", staff=True)
         self.assertEqual(self.falso.salidas, ["viejo"])
         self.assertIn("Viejo", texto)
         self.assertEqual(self.u("!chats limpiar x", staff=True), textos.CHATS_FORMATO)
         #con menos de 7 días, se usan 7
         self.falso.salidas = []
-        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+        with mock.patch("bot.funciones.staff.comandos.PAUSA_AL_SALIR", 0):
             self.u("!chats limpiar 1", staff=True)
         self.assertNotIn("vivo", self.falso.salidas)
 
@@ -1577,7 +1577,7 @@ class TestMantenimiento(unittest.TestCase):
         self.db = nueva_db()
         self.falso = AltAminoMantenimientoFalso()
         self.apagado = []
-        pausa = mock.patch("bot.sistemas.mantenimiento.PAUSA_ENTRE_AVISOS", 0)
+        pausa = mock.patch("bot.funciones.staff.mantenimiento.PAUSA_ENTRE_AVISOS", 0)
         pausa.start()
         self.addCleanup(pausa.stop)
 
@@ -1586,7 +1586,7 @@ class TestMantenimiento(unittest.TestCase):
             ctx = contexto(db=self.db, es_staff=staff, chat_id=chat, bot_id="uid-bot",
                            sub_client=self.falso, enviar_a=self.falso.enviar_a,
                            apagar=lambda: self.apagado.append(True))
-            with mock.patch("bot.sistemas.mantenimiento.ESPERA_APAGADO", 0):
+            with mock.patch("bot.funciones.staff.mantenimiento.ESPERA_APAGADO", 0):
                 respuesta = comandos.responder(texto, ctx)
                 if asyncio.iscoroutine(respuesta):
                     respuesta = await respuesta
@@ -1613,7 +1613,7 @@ class TestMantenimiento(unittest.TestCase):
                          textos.MANTENIMIENTO_OK.format(chats=2))
 
     def test_al_volver_deja_todo_como_estaba(self):
-        from bot.sistemas import mantenimiento
+        from bot.funciones.staff import mantenimiento
         self.irse("!mantenimiento")
         self.falso.enviados.clear()
         asyncio.run(mantenimiento.volver(self.falso, self.db))
@@ -1633,7 +1633,7 @@ class TestMantenimiento(unittest.TestCase):
 
 class TestMatrimonio(unittest.TestCase):
     def setUp(self):
-        from bot.sistemas.matrimonio import GestorPropuestas
+        from bot.funciones.roleplay.matrimonio import GestorPropuestas
         self.ahora = [1000.0]
         self.propuestas = GestorPropuestas(reloj=lambda: self.ahora[0])
         self.db = nueva_db()
@@ -1713,32 +1713,32 @@ class TestJuegosRapidos(unittest.TestCase):
         return respuesta
 
     def test_8ball(self):
-        from bot.sistemas.azar import RESPUESTAS_8BALL
+        from bot.funciones.juegos.azar import RESPUESTAS_8BALL
         self.assertEqual(self.j("!8ball"), textos.BOLA_FORMATO)
         texto = self.j("!8ball ¿lloverá?")
         self.assertIn("¿lloverá?", texto)
         self.assertTrue(any(r in texto for r in RESPUESTAS_8BALL))
 
     def test_ruleta(self):
-        from bot.sistemas.azar import PREMIOS_RULETA
+        from bot.funciones.juegos.azar import PREMIOS_RULETA
         texto = self.j("!ruleta")
         self.assertIn("Alex", texto)
         self.assertTrue(any(p in texto for p, _ in PREMIOS_RULETA))
 
     def test_la_compatibilidad_no_cambia(self):
-        from bot.sistemas.azar import compatibilidad
+        from bot.funciones.juegos.azar import compatibilidad
         valores = {compatibilidad("a", "b") for _ in range(5)} | {compatibilidad("b", "a")}
         self.assertEqual(len(valores), 1)
         for i in range(50):
             self.assertTrue(0 <= compatibilidad(f"u{i}", "x") <= 100)
 
     def test_nombre_de_pareja(self):
-        from bot.sistemas.azar import nombre_pareja
+        from bot.funciones.juegos.azar import nombre_pareja
         self.assertEqual(nombre_pareja("Alex", "Steve"), "Aleve")
         self.assertEqual(nombre_pareja("A", "B"), "AB")
 
     def test_ship_en_texto(self):
-        from bot.sistemas.azar import compatibilidad
+        from bot.funciones.juegos.azar import compatibilidad
         self.assertEqual(self.j("!ship"), textos.SHIP_FORMATO)
         self.assertEqual(self.j("!ship @a @a", ["uid-2", "uid-2"]), textos.SHIP_MISMO)
         texto = self.j("!ship @Steve", ["uid-2"])
@@ -1821,7 +1821,7 @@ class TestCumpleanos(unittest.TestCase):
         return responder(texto, autor_id=autor, autor_nick=nick, chat_id="c", db=self.db)
 
     def test_leer_fechas(self):
-        from bot.sistemas.cumpleanos import leer_fecha
+        from bot.funciones.comunidad.cumpleanos import leer_fecha
         self.assertEqual(leer_fecha("15/03"), (15, 3))
         self.assertEqual(leer_fecha("5-3"), (5, 3))
         self.assertEqual(leer_fecha("29/02"), (29, 2))
@@ -1832,7 +1832,7 @@ class TestCumpleanos(unittest.TestCase):
     def test_el_29_de_febrero(self):
         from datetime import date
 
-        from bot.sistemas.cumpleanos import es_hoy
+        from bot.funciones.comunidad.cumpleanos import es_hoy
         self.assertTrue(es_hoy(29, 2, date(2027, 2, 28)))
         self.assertFalse(es_hoy(29, 2, date(2028, 2, 28)))
         self.assertTrue(es_hoy(29, 2, date(2028, 2, 29)))
@@ -2000,7 +2000,7 @@ class TestAjustes(unittest.TestCase):
 
 class TestNormasYStaff(unittest.TestCase):
     def setUp(self):
-        from bot.sistemas import equipo
+        from bot.funciones.comunidad import equipo
         equipo.olvidar()
         self.db = nueva_db()
 
@@ -2068,8 +2068,8 @@ class TestAgenda(unittest.TestCase):
     def test_leer_cuando(self):
         from datetime import datetime
 
+        from bot.funciones.eventos import agenda
         from bot.nucleo.tiempo import _zona as zona
-        from bot.sistemas import agenda
         ahora = datetime(2026, 11, 29, 12, 0, tzinfo=zona)
         cuando = agenda.leer_cuando("5/12", "18:00", ahora)
         self.assertEqual((cuando.day, cuando.month, cuando.year, cuando.hour), (5, 12, 2026, 18))
@@ -2079,14 +2079,14 @@ class TestAgenda(unittest.TestCase):
             self.assertIsNone(agenda.leer_cuando(fecha, hora, ahora), (fecha, hora))
 
     def test_niveles_de_aviso(self):
-        from bot.sistemas import agenda
+        from bot.funciones.eventos import agenda
         self.assertEqual(agenda.nivel_de_aviso(100_000, 0), 0)
         self.assertEqual(agenda.nivel_de_aviso(86_400, 0), agenda.AVISO_DIA)
         self.assertEqual(agenda.nivel_de_aviso(3_000, 0), agenda.AVISO_HORA)
         self.assertEqual(agenda.nivel_de_aviso(0, 0), agenda.AVISO_EMPIEZA)
 
     def test_crear_apuntarse_y_avisos(self):
-        from bot.sistemas import agenda
+        from bot.funciones.eventos import agenda
         cuando = self.ahora[0] + 3 * 86400
         evento = agenda.crear(self.db, "123", "c", "Torneo", cuando, "uid-staff")
         self.assertTrue(self.e("!voy").startswith("¡Apuntado/a a Torneo!"))
@@ -2108,7 +2108,7 @@ class TestAgenda(unittest.TestCase):
         self.assertEqual([n for _, n in agenda.avisos_pendientes(self.db)], [agenda.AVISO_EMPIEZA])
 
     def test_un_evento_muy_cercano_no_avisa_de_lo_que_ya_paso(self):
-        from bot.sistemas import agenda
+        from bot.funciones.eventos import agenda
         agenda.crear(self.db, "123", "c", "Ya casi", self.ahora[0] + 1800, "uid-staff")
         self.assertEqual(agenda.avisos_pendientes(self.db), [])
 
@@ -2124,7 +2124,7 @@ class TestAgenda(unittest.TestCase):
         self.assertEqual(self.e("!voy 1"), textos.VOY_CUAL)
 
     def test_novoy(self):
-        from bot.sistemas import agenda
+        from bot.funciones.eventos import agenda
         agenda.crear(self.db, "123", "c", "Torneo", self.ahora[0] + 86400 * 2, "uid-staff")
         self.assertEqual(self.e("!novoy"), textos.NOVOY_NO.format(titulo="Torneo"))
         self.e("!voy")
@@ -2200,8 +2200,7 @@ class TestUtilidades(unittest.TestCase):
 
 class TestMuro(unittest.TestCase):
     def test_a_cuales_contestar(self):
-        from bot.sistemas import muro
-
+        from bot.funciones.cuenta import muro
         def c(cid, uid="uid-1"):
             return {"commentId": cid, "author": {"uid": uid, "nickname": "Alex"}}
 
@@ -2232,7 +2231,7 @@ class TestResumenSemanal(unittest.TestCase):
         return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
 
     def test_cuenta_por_semana_y_resume(self):
-        from bot.sistemas import resumen
+        from bot.funciones.eventos import resumen
         for _ in range(3):
             resumen.contar_mensaje(self.db, "123", "uid-1", "Alex")
         resumen.contar_mensaje(self.db, "123", "uid-2", "Steve")
@@ -2246,7 +2245,7 @@ class TestResumenSemanal(unittest.TestCase):
         self.assertIn("4 mensajes", texto)
 
     def test_vacio_y_solo_staff_elige_el_chat(self):
-        from bot.sistemas import resumen
+        from bot.funciones.eventos import resumen
         self.assertEqual(self.r("!resumen"), textos.RESUMEN_VACIO)
         self.assertEqual(self.r("!resumen aquí", chat_id="c"), textos.SOLO_STAFF)
         self.assertEqual(self.r("!resumen aquí", chat_id="c", es_staff=True), textos.RESUMEN_AQUI)
@@ -2257,7 +2256,7 @@ class TestResumenSemanal(unittest.TestCase):
     def test_se_publica_el_domingo_por_la_tarde_una_vez(self):
         from datetime import datetime
 
-        from bot.sistemas import resumen
+        from bot.funciones.eventos import resumen
         resumen.poner_chat(self.db, "123", "c")
         zona = tiempo.ahora().tzinfo
         sabado = datetime(2026, 12, 5, 21, 0, tzinfo=zona)
@@ -2271,14 +2270,14 @@ class TestResumenSemanal(unittest.TestCase):
     def test_semana(self):
         from datetime import date
 
-        from bot.sistemas import resumen
+        from bot.funciones.eventos import resumen
         self.assertEqual(resumen.semana(date(2026, 11, 30)), "2026-W49")
         self.assertEqual(resumen.semana(date(2026, 12, 6)), "2026-W49")
 
 
 class TestLogros(unittest.TestCase):
     def test_catalogo_bien_escrito(self):
-        from bot.sistemas import logros
+        from bot.funciones.comunidad import logros
         claves = [lg.clave for lg in logros.catalogo()]
         self.assertEqual(len(claves), len(set(claves)))
         for logro in logros.catalogo():
@@ -2286,7 +2285,7 @@ class TestLogros(unittest.TestCase):
             self.assertGreater(logro.meta, 0)
 
     def test_se_desbloquean_una_vez(self):
-        from bot.sistemas import logros
+        from bot.funciones.comunidad import logros
         db = nueva_db()
         for _ in range(99):
             db.registrar_mensaje("123", "uid-1", "Alex")
@@ -2303,11 +2302,11 @@ class TestLogros(unittest.TestCase):
 
 class TestJuegosDeMesa(unittest.TestCase):
     def jugadores(self):
-        from bot.sistemas.juegos import Jugador
+        from bot.funciones.mesa.partidas import Jugador
         return [Jugador("uid-1", "Alex"), Jugador("uid-2", "Steve")]
 
     def test_tres_en_raya(self):
-        from bot.sistemas.juegos import TresEnRaya
+        from bot.funciones.mesa.partidas import TresEnRaya
         p = TresEnRaya(self.jugadores())
         #no es su turno: se ignora
         self.assertIsNone(p.jugar("uid-2", "5"))
@@ -2321,7 +2320,7 @@ class TestJuegosDeMesa(unittest.TestCase):
         self.assertEqual(final.ganador.user_id, "uid-1")
 
     def test_tres_en_raya_empate(self):
-        from bot.sistemas.juegos import TresEnRaya
+        from bot.funciones.mesa.partidas import TresEnRaya
         p = TresEnRaya(self.jugadores())
         jugadas = ["1", "2", "3", "5", "4", "6", "8", "7", "9"]
         for i, casilla in enumerate(jugadas):
@@ -2330,7 +2329,7 @@ class TestJuegosDeMesa(unittest.TestCase):
         self.assertIsNone(resultado.ganador)
 
     def test_conecta4(self):
-        from bot.sistemas.juegos import Conecta4
+        from bot.funciones.mesa.partidas import Conecta4
         p = Conecta4(self.jugadores())
         #Alex en la columna 1, Steve en la 2: Alex hace 4 en vertical
         for _ in range(3):
@@ -2347,7 +2346,7 @@ class TestJuegosDeMesa(unittest.TestCase):
         self.assertEqual(final.ganador.user_id, "uid-1")
 
     def test_conecta4_columna_llena(self):
-        from bot.sistemas.juegos import Conecta4
+        from bot.funciones.mesa.partidas import Conecta4
         p = Conecta4(self.jugadores())
         for i in range(6):
             p.jugar("uid-1" if i % 2 == 0 else "uid-2", "1")
@@ -2355,7 +2354,7 @@ class TestJuegosDeMesa(unittest.TestCase):
         self.assertIn("1 2 3 4 5 6 7", p.tablero())
 
     def test_caducada(self):
-        from bot.sistemas.juegos import GestorPartidas, TresEnRaya
+        from bot.funciones.mesa.partidas import GestorPartidas, TresEnRaya
         ahora = [1000.0]
         gestor = GestorPartidas()
         partida = TresEnRaya(self.jugadores(), reloj=lambda: ahora[0])
@@ -2366,7 +2365,7 @@ class TestJuegosDeMesa(unittest.TestCase):
         self.assertIsNone(gestor.partida("c"))
 
     def test_jugando_por_privado(self):
-        from bot.sistemas.juegos import Domino, GestorPartidas, TresEnRaya
+        from bot.funciones.mesa.partidas import Domino, GestorPartidas, TresEnRaya
         gestor = GestorPartidas()
         gestor.empezar("c1", TresEnRaya(self.jugadores()))
         self.assertEqual(gestor.jugando_por_privado(), set())
@@ -2379,7 +2378,7 @@ class TestAjedrez(unittest.TestCase):
     def test_perft(self):
         #la prueba estándar de que las reglas están bien: cuántas partidas posibles hay a cierta
         #profundidad, comparado con números conocidos (posiciones de chessprogramming.org)
-        from bot.sistemas.juegos.ajedrez import Posicion, desde_fen, perft
+        from bot.funciones.mesa.partidas.ajedrez import Posicion, desde_fen, perft
         self.assertEqual([perft(Posicion(), d) for d in (1, 2, 3)], [20, 400, 8902])
         casos = [
             ("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 2, 2039),
@@ -2391,7 +2390,7 @@ class TestAjedrez(unittest.TestCase):
             self.assertEqual(perft(desde_fen(fen), profundidad), esperado, fen)
 
     def partida(self):
-        from bot.sistemas.juegos import Ajedrez, Jugador
+        from bot.funciones.mesa.partidas import Ajedrez, Jugador
         return Ajedrez([Jugador("uid-1", "Alex"), Jugador("uid-2", "Steve")])
 
     def jugar(self, partida, movimientos):
@@ -2423,7 +2422,7 @@ class TestAjedrez(unittest.TestCase):
         self.assertIn("estás en jaque", p.jugar("uid-2", "a7a6").error)
 
     def test_enroque_al_paso_y_coronacion(self):
-        from bot.sistemas.juegos.ajedrez import casilla, desde_fen
+        from bot.funciones.mesa.partidas.ajedrez import casilla, desde_fen
         p = self.partida()
         #enroque corto blanco
         p.posicion = desde_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
@@ -2445,7 +2444,7 @@ class TestAjedrez(unittest.TestCase):
         self.assertEqual(p.posicion.tablero[casilla("a8")], "N")
 
     def test_ahogado_es_tablas(self):
-        from bot.sistemas.juegos.ajedrez import desde_fen
+        from bot.funciones.mesa.partidas.ajedrez import desde_fen
         p = self.partida()
         p.posicion = desde_fen("7k/8/6Q1/8/8/8/8/K7 w - - 0 1")
         final = p.jugar("uid-1", "g6f7")
@@ -2460,13 +2459,13 @@ class TestAjedrez(unittest.TestCase):
 
 class TestDamasYDuelo(unittest.TestCase):
     def jugadores(self):
-        from bot.sistemas.juegos import Jugador
+        from bot.funciones.mesa.partidas import Jugador
         return [Jugador("uid-1", "Alex"), Jugador("uid-2", "Steve")]
 
     def damas(self, casillas):
         """Unas damas con las piezas que se digan: {"c3": "M", "d4": "m", ...}."""
-        from bot.sistemas.juegos import Damas
-        from bot.sistemas.juegos.damas import _indice
+        from bot.funciones.mesa.partidas import Damas
+        from bot.funciones.mesa.partidas.damas import _indice
         p = Damas(self.jugadores())
         p.casillas = ["."] * 64
         for nombre, pieza in casillas.items():
@@ -2474,7 +2473,7 @@ class TestDamasYDuelo(unittest.TestCase):
         return p
 
     def test_salida_y_movimientos_simples(self):
-        from bot.sistemas.juegos import Damas
+        from bot.funciones.mesa.partidas import Damas
         p = Damas(self.jugadores())
         #7 movimientos posibles al empezar
         self.assertEqual(len(p.legales()), 7)
@@ -2483,7 +2482,7 @@ class TestDamasYDuelo(unittest.TestCase):
         self.assertEqual(p.jugar("uid-2", "f6e7").error, "Ese movimiento no vale.")
 
     def test_capturar_es_obligatorio_y_en_cadena(self):
-        from bot.sistemas.juegos.damas import _indice
+        from bot.funciones.mesa.partidas.damas import _indice
         p = self.damas({"c3": "M", "d4": "m", "f6": "m", "a7": "m"})
         self.assertIn("tienes que hacerlo", p.jugar("uid-1", "c3b4").error)
         #si puede seguir capturando, tiene que seguir
@@ -2494,7 +2493,7 @@ class TestDamasYDuelo(unittest.TestCase):
         self.assertEqual(p.casillas[_indice("f6")], ".")
 
     def test_corona_y_la_dama_vuela(self):
-        from bot.sistemas.juegos.damas import _indice
+        from bot.funciones.mesa.partidas.damas import _indice
         p = self.damas({"b6": "M", "h8": "m", "a3": "m"})
         p.jugar("uid-1", "b6c7")
         p.jugar("uid-2", "h8g7")
@@ -2515,7 +2514,7 @@ class TestDamasYDuelo(unittest.TestCase):
     def test_duelo(self):
         import random as azar_mod
 
-        from bot.sistemas.juegos import Duelo
+        from bot.funciones.mesa.partidas import Duelo
         p = Duelo(self.jugadores(), azar=azar_mod.Random(3))
         self.assertIsNone(p.jugar("uid-1", "hola"))
         self.assertTrue(p.jugar("uid-1", "atacar").valida)
@@ -2536,7 +2535,7 @@ class TestDamasYDuelo(unittest.TestCase):
         self.assertIsNotNone(resultado.ganador)
 
     def test_duelo_con_herramientas(self):
-        from bot.sistemas.juegos import Duelo
+        from bot.funciones.mesa.partidas import Duelo
         db = nueva_db()
         db.craftear("123", "uid-1", {}, None, "pico_hierro")
         db.craftear("123", "uid-1", {}, None, "cana")
@@ -2547,7 +2546,7 @@ class TestDamasYDuelo(unittest.TestCase):
 
 class TestCasino(unittest.TestCase):
     def setUp(self):
-        from bot.sistemas.juegos.blackjack import GestorBlackjack
+        from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
         self.db = nueva_db()
         self.db.pagar_esmeraldas("123", "uid-1", "Alex", 100)
         self.blackjack = GestorBlackjack()
@@ -2557,13 +2556,13 @@ class TestCasino(unittest.TestCase):
                          blackjack=self.blackjack)
 
     def test_la_casa_gana_un_poco(self):
-        from bot.sistemas.juegos import casino
+        from bot.funciones.mesa.partidas import casino
         self.assertTrue(0.8 < casino.esperanza_tragaperras() < 1)
         self.assertTrue(0.5 < casino.esperanza_rasca() < 1)
 
     def test_tragaperras(self):
-        from bot.sistemas.juegos.casino import Tirada
-        with mock.patch("bot.sistemas.juegos.casino.tragaperras", return_value=Tirada(["Oro"] * 3, 120)):
+        from bot.funciones.mesa.partidas.casino import Tirada
+        with mock.patch("bot.funciones.mesa.partidas.casino.tragaperras", return_value=Tirada(["Oro"] * 3, 120)):
             texto = self.c("!tragaperras 10")
         self.assertIn("Ganas 120", texto)
         self.assertEqual(self.db.esmeraldas("123", "uid-1"), 210)
@@ -2576,19 +2575,19 @@ class TestCasino(unittest.TestCase):
         self.assertTrue(self.c("!rueda").startswith("Ya has girado la rueda hoy"))
 
     def test_rasca(self):
-        with mock.patch("bot.sistemas.juegos.casino.rasca", return_value=0):
+        with mock.patch("bot.funciones.mesa.partidas.casino.rasca", return_value=0):
             self.assertIn("vacío", self.c("!rasca"))
         self.assertEqual(self.db.esmeraldas("123", "uid-1"), 80)
 
     def test_valor_de_las_manos(self):
-        from bot.sistemas.juegos.blackjack import es_blackjack, valor
+        from bot.funciones.mesa.partidas.blackjack import es_blackjack, valor
         self.assertEqual(valor(["A♠", "K♥"]), 21)
         self.assertTrue(es_blackjack(["A♠", "K♥"]))
         self.assertEqual(valor(["A♠", "A♥", "9♦"]), 21)
         self.assertEqual(valor(["K♠", "Q♥", "5♦"]), 25)
 
     def test_blackjack(self):
-        from bot.comandos import casino as cmd_casino
+        from bot.funciones.casino import comandos as cmd_casino
         #un mazo preparado: el jugador recibe 10 y 6, la banca 10 y 7; al pedir sale un 5 (21)
         mazo = ["5♣", "7♦", "10♥", "6♠", "10♣"]
         with mock.patch.object(self.blackjack._azar, "shuffle", lambda m: m.__init__(mazo)):
@@ -2604,7 +2603,7 @@ class TestCasino(unittest.TestCase):
         self.assertIsNone(cmd_casino.jugar_blackjack(self.db, self.blackjack, "123", "c", "uid-1", "Alex", "pedir"))
 
     def test_blackjack_pasarse(self):
-        from bot.comandos import casino as cmd_casino
+        from bot.funciones.casino import comandos as cmd_casino
         mazo = ["K♣", "7♦", "10♥", "6♠", "10♣"]
         with mock.patch.object(self.blackjack._azar, "shuffle", lambda m: m.__init__(mazo)):
             self.c("!blackjack 50")
@@ -2615,7 +2614,7 @@ class TestCasino(unittest.TestCase):
 
 class TestJuegosDeChat(unittest.TestCase):
     def test_trivia_por_categorias(self):
-        from bot.sistemas.trivia import CATEGORIAS, PREGUNTAS
+        from bot.funciones.juegos.trivia import CATEGORIAS, PREGUNTAS
         self.assertGreaterEqual(len(PREGUNTAS), 100)
         for categoria in ("mobs", "bloques", "mundo", "redstone", "crafteo", "historia"):
             self.assertIn(categoria, CATEGORIAS)
@@ -2636,8 +2635,8 @@ class TestJuegosDeChat(unittest.TestCase):
         self.assertTrue(all(len(d) == 2 for d in datos.cargar("dilemas")["dilemas"]))
 
     def test_palabra_encadenada(self):
-        from bot.comandos import juegos as cmd_juegos
-        from bot.sistemas.juegos.encadenada import GestorEncadenada
+        from bot.funciones.juegos import comandos as cmd_juegos
+        from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
         gestor = GestorEncadenada()
         responder("!encadenada", encadenadas=gestor, chat_id="c")
         activa = gestor.activa("c")
@@ -2665,7 +2664,7 @@ class TestDomino(unittest.TestCase):
     def partida(self, manos=None, mesa=None, pozo=None):
         import random as azar_mod
 
-        from bot.sistemas.juegos import Domino, Jugador
+        from bot.funciones.mesa.partidas import Domino, Jugador
         p = Domino([Jugador("uid-1", "Alex"), Jugador("uid-2", "Steve")], azar=azar_mod.Random(1))
         if manos is not None:
             p.manos = manos
@@ -2725,7 +2724,7 @@ class TestOchoLoco(unittest.TestCase):
     def partida(self, manos, mesa, palo=None, mazo=None):
         import random as azar_mod
 
-        from bot.sistemas.juegos import Jugador, OchoLoco
+        from bot.funciones.mesa.partidas import Jugador, OchoLoco
         p = OchoLoco([Jugador("uid-1", "Alex"), Jugador("uid-2", "Steve")], azar=azar_mod.Random(2))
         p.manos, p.mesa, p.palo = manos, mesa, palo or mesa[1]
         if mazo is not None:
@@ -2733,7 +2732,7 @@ class TestOchoLoco(unittest.TestCase):
         return p
 
     def test_leer_cartas(self):
-        from bot.sistemas.juegos.ocholoco import leer_carta
+        from bot.funciones.mesa.partidas.ocholoco import leer_carta
         self.assertEqual(leer_carta("7c"), (("7", "c"), None))
         self.assertEqual(leer_carta("10 picas"), (("10", "p"), None))
         self.assertEqual(leer_carta("J♥"), (("J", "c"), None))
@@ -2744,7 +2743,7 @@ class TestOchoLoco(unittest.TestCase):
     def test_reparto_sin_ocho_en_la_mesa(self):
         import random as azar_mod
 
-        from bot.sistemas.juegos import Jugador, OchoLoco
+        from bot.funciones.mesa.partidas import Jugador, OchoLoco
         for semilla in range(30):
             p = OchoLoco([Jugador("a", "A"), Jugador("b", "B")], azar=azar_mod.Random(semilla))
             self.assertNotEqual(p.mesa[0], "8")
@@ -2776,8 +2775,8 @@ class TestOchoLoco(unittest.TestCase):
 
 class TestRetos(unittest.TestCase):
     def setUp(self):
-        from bot.sistemas.juegos import GestorPartidas
-        from bot.sistemas.juegos.ahorcado import GestorAhorcado
+        from bot.funciones.mesa.partidas import GestorPartidas
+        from bot.funciones.mesa.partidas.ahorcado import GestorAhorcado
         self.db = nueva_db()
         self.partidas = GestorPartidas()
         self.ahorcados = GestorAhorcado()
@@ -2792,7 +2791,7 @@ class TestRetos(unittest.TestCase):
         return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
 
     def mover(self, autor, texto):
-        from bot.comandos import mesa
+        from bot.funciones.mesa import comandos as mesa
         return mesa.jugar_mensaje(self.db, self.partidas, "123", "c", autor, texto)
 
     def test_reto_con_apuesta_y_victoria(self):
@@ -2830,7 +2829,7 @@ class TestRetos(unittest.TestCase):
         self.assertFalse(self.partidas.ocupado("c"))
 
     def test_ahorcado(self):
-        from bot.comandos import mesa
+        from bot.funciones.mesa import comandos as mesa
         self.m("!ahorcado")
         activa = self.ahorcados.activa("c")
         letra = next(c for c in activa.palabra if c.isalpha())

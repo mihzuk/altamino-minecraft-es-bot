@@ -6,18 +6,18 @@ from dataclasses import dataclass, field
 from bot import textos
 from bot.amino import fotos
 from bot.dibujo.tarjetas import FilaTop, tarjeta_top
+from bot.funciones.eventos.encuestas import GestorEncuestas
+from bot.funciones.juegos.trivia import GestorTrivia
+from bot.funciones.mesa.partidas.ahorcado import GestorAhorcado
+from bot.funciones.mesa.partidas.base import GestorPartidas
+from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
+from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
+from bot.funciones.moderacion.borrados import RegistroBorrados
+from bot.funciones.roleplay.matrimonio import GestorPropuestas
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import escribir_duracion
-from bot.sistemas.borrados import RegistroBorrados
-from bot.sistemas.encuestas import GestorEncuestas
-from bot.sistemas.juegos.ahorcado import GestorAhorcado
-from bot.sistemas.juegos.base import GestorPartidas
-from bot.sistemas.juegos.blackjack import GestorBlackjack
-from bot.sistemas.juegos.encadenada import GestorEncadenada
-from bot.sistemas.matrimonio import GestorPropuestas
-from bot.sistemas.trivia import GestorTrivia
 
 
 @dataclass

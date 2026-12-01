@@ -3,9 +3,9 @@
 import unittest
 
 from bot import comandos, textos
+from bot.funciones.utilidades import ia
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import ia
 
 
 class PeticionesFalsas:

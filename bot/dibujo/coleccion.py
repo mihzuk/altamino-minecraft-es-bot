@@ -30,7 +30,7 @@ from bot.dibujo.piezas import (
     texto_con_sombra,
 )
 
-#el color de cada rareza (las claves de bot/sistemas/coleccion.py)
+#el color de cada rareza (las claves de bot/funciones/coleccion/coleccion.py)
 COLOR_RAREZA = {
     "comun": (168, 168, 168),
     "poco_comun": (86, 196, 86),

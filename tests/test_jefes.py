@@ -7,9 +7,13 @@ from unittest import mock
 
 from bot import comandos, textos
 from bot.dibujo import escenas
+from bot.funciones.coleccion import coleccion
+from bot.funciones.comunidad import logros
+from bot.funciones.economia import reglas_economia
+from bot.funciones.jefes import jefes
+from bot.funciones.jefes.jefes import Aparicion, Cansado, Golpe, Huida, Resumen
+from bot.funciones.perfil import apariencia
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import apariencia, coleccion, jefes, logros, reglas_economia
-from bot.sistemas.jefes import Aparicion, Cansado, Golpe, Huida, Resumen
 
 CHAT = "chat-jefes"
 

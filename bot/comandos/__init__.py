@@ -1,40 +1,12 @@
-"""Los comandos de Bigotes, repartidos por áreas. Importar este paquete los registra todos.
+"""El registro de comandos de Bigotes. Importar este paquete los registra todos.
 
-Cada módulo registra sus comandos con @comando al importarse:
+Los comandos viven con su función, en bot/funciones/<área>/comandos.py, y se registran con
+@comando al importarse. Aquí solo quedan:
 - base: el registro, el contexto de cada mensaje y utilidades comunes
-- ayuda, comunidad, perfil (y cómo se ve), juegos, roleplay, actividades (encuestas, sorteos y
-  recordatorios), economia, coleccion (de mobs),
-  jefes, gatito (Bigotes como mascota), granja, expediciones,
-  temporada, clanes, staff y moderacion
+- este archivo, que importa cada área (así se registran) y deja a mano lo que usan los eventos
+  (comandos.mesa.jugar_mensaje, comandos.jefes.anuncio...)
 """
 
-from bot.comandos import (  # noqa: F401
-    actividades,
-    ayuda,
-    casino,
-    clanes,
-    coleccion,
-    comunidad,
-    economia,
-    expediciones,
-    gatito,
-    granja,
-    jefes,
-    juegos,
-    mesa,
-    moderacion,
-    perfil,
-    roleplay,
-    staff,
-    temporada,
-    utilidades,
-)
-from bot.comandos.actividades import (
-    aviso_evento,
-    aviso_recordatorio,
-    mensaje_resumen,
-    resultado_sorteo,
-)
 from bot.comandos.base import (
     COMANDOS,
     Comando,
@@ -45,11 +17,41 @@ from bot.comandos.base import (
     responder,
     separar,
 )
-from bot.comandos.comunidad import felicitacion
-from bot.comandos.perfil import fondo_de_perfil
-from bot.comandos.staff import CLAVE_NOVEDADES
+from bot.funciones.ayuda import comandos as ayuda
+from bot.funciones.casino import comandos as casino
+from bot.funciones.clanes import comandos as clanes
+from bot.funciones.coleccion import comandos as coleccion
+from bot.funciones.comunidad import comandos as comunidad
+from bot.funciones.comunidad.comandos import felicitacion
+from bot.funciones.economia import comandos as economia
+from bot.funciones.eventos import comandos as actividades
+from bot.funciones.eventos.comandos import (
+    aviso_evento,
+    aviso_recordatorio,
+    mensaje_resumen,
+    resultado_sorteo,
+)
+from bot.funciones.expediciones import comandos as expediciones
+from bot.funciones.gatito import comandos as gatito
+from bot.funciones.granja import comandos as granja
+from bot.funciones.jefes import comandos as jefes
+from bot.funciones.juegos import comandos as juegos
+from bot.funciones.mesa import comandos as mesa
+from bot.funciones.moderacion import comandos as moderacion
+from bot.funciones.perfil import comandos as perfil
+from bot.funciones.perfil.comandos import fondo_de_perfil
+from bot.funciones.roleplay import comandos as roleplay
+from bot.funciones.staff import comandos as staff
+from bot.funciones.staff.comandos import CLAVE_NOVEDADES
+from bot.funciones.temporada import comandos as temporada
+from bot.funciones.utilidades import comandos as utilidades
+
+#las áreas (su módulo de comandos)
+AREAS = [actividades, ayuda, casino, clanes, coleccion, comunidad, economia, expediciones, gatito, granja,
+         jefes, juegos, mesa, moderacion, perfil, roleplay, staff, temporada, utilidades]
 
 __all__ = [
-    "CLAVE_NOVEDADES", "COMANDOS", "aviso_evento", "mensaje_resumen", "Comando", "Contexto", "Respuesta", "aviso_recordatorio", "comando",
-    "felicitacion", "fondo_de_perfil", "objetivo_perfil", "resultado_sorteo", "responder", "separar",
+    "AREAS", "CLAVE_NOVEDADES", "COMANDOS", "Comando", "Contexto", "Respuesta", "aviso_evento", "aviso_recordatorio",
+    "comando", "felicitacion", "fondo_de_perfil", "mensaje_resumen", "objetivo_perfil", "resultado_sorteo",
+    "responder", "separar",
 ]

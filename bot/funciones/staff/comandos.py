@@ -1,0 +1,306 @@
+"""Herramientas del staff: estado, estadísticas, borrados, novedades, mantenimiento y salir de un
+chat."""
+
+import asyncio
+import time
+
+from bot import textos
+from bot.amino import api
+from bot.comandos.base import (
+    Contexto,
+    comando,
+    duracion,
+    miles,
+)
+from bot.funciones.comunidad import normas
+from bot.funciones.comunidad.comandos import MAX_CHATS
+from bot.funciones.cuenta import checkin
+from bot.funciones.moderacion.borrados import MENSAJES_HISTORIAL
+from bot.funciones.staff import chats as chats_mod
+from bot.funciones.staff import estadisticas, mantenimiento
+from bot.nucleo import tiempo
+from bot.nucleo.ajustes import AJUSTES, OCULTOS, grupo_de
+
+
+@comando("monedas", solo_staff=True)
+async def _monedas(ctx: Contexto) -> str:
+    """Las monedas de AltAmino de Bigotes y lo que le tocó hoy en la lotería del check-in."""
+    if ctx.sub_client is None:
+        return textos.MONEDAS_ERROR
+    try:
+        total = checkin.total_monedas(await api.monedero(ctx.sub_client))
+    except Exception:
+        return textos.MONEDAS_ERROR
+    if total is None:
+        return textos.MONEDAS_ERROR
+    return textos.monedas_bigotes(f"{total:g}", checkin.loteria_de_hoy(ctx.db, ctx.com_id))
+
+
+@comando("estadisticas", solo_staff=True)
+def _estadisticas(ctx: Contexto) -> str:
+    """Cómo va la comunidad esta semana, comparada con la anterior."""
+    e = estadisticas.calcular(ctx.db, ctx.com_id)
+    return textos.estadisticas(
+        miles(e.mensajes), e.cambio(e.mensajes, e.mensajes_antes), miles(e.personas),
+        e.cambio(e.personas, e.personas_antes), miles(e.nuevos), e.hora_punta,
+        [(textos.nombre(n), miles(m)) for n, m in e.activos], miles(e.esmeraldas), e.jefes_vencidos,
+        e.jefes_escapados, miles(e.mobs), e.clanes)
+
+
+@comando("estado", solo_staff=True)
+def _estado(ctx: Contexto) -> str:
+    return textos.ESTADO.format(
+        tiempo=duracion(time.time() - ctx.encendido_desde),
+        comandos=ctx.comandos_respondidos,
+        usuarios=ctx.db.contar_usuarios(ctx.com_id),
+    )
+
+
+@comando("borrados", solo_staff=True)
+async def _borrados(ctx: Contexto) -> str:
+    #!borrados 10 muestra 10; sin número, 5; como mucho 15
+    cantidad = 5
+    if ctx.args and ctx.args[0].isdigit():
+        cantidad = max(1, min(int(ctx.args[0]), 15))
+    if ctx.borrados is None:
+        return textos.BORRADOS_VACIO
+    #AltAmino no avisa de los borrados: miro el historial para encontrarlos
+    if ctx.sub_client is not None:
+        try:
+            mensajes = await api.historial(ctx.sub_client, ctx.com_id, ctx.chat_id, MENSAJES_HISTORIAL)
+            ctx.borrados.revisar_historial(ctx.chat_id, mensajes)
+        except Exception:
+            #si falla, enseño los que ya tuviera
+            pass
+    borrados = ctx.borrados.ultimos(ctx.chat_id, cantidad)
+    if not borrados:
+        return textos.BORRADOS_VACIO
+    filas = []
+    for b in borrados:
+        hora = tiempo.fecha(b.hora, "%H:%M")
+        marca = textos.MARCA_MODERACION if b.por_moderacion else ""
+        filas.append((f"{hora} {b.autor}{marca}", b.texto))
+    return textos.borrados(len(filas), filas)
+
+
+#pausa entre salir de un chat y el siguiente, para no saturar AltAmino
+PAUSA_AL_SALIR = 1.0
+
+
+@comando("chats", solo_staff=True)
+async def _chats(ctx: Contexto):
+    """!chats [página]: la lista numerada de chats de Bigotes. !chats salir 3 5: sale de esos.
+    !chats limpiar 30: sale de los públicos sin mensajes desde hace 30 días o más."""
+    if ctx.sub_client is None:
+        return textos.CHATS_ERROR
+    accion = ctx.args[0].lower() if ctx.args else ""
+    if accion == "salir":
+        return await _chats_salir(ctx)
+    try:
+        todos = await api.chats_del_bot(ctx.sub_client, ctx.com_id)
+    except Exception:
+        return textos.CHATS_ERROR
+    if accion == "limpiar":
+        return await _chats_limpiar(ctx, todos)
+    if accion and not accion.isdigit():
+        return textos.CHATS_FORMATO
+    lista = chats_mod.listado(todos, ctx.bot_id)
+    chats_mod.guardar_lista(ctx.db, ctx.com_id, lista)
+    paginas = max(1, -(-len(lista) // chats_mod.POR_PAGINA))
+    pagina = min(max(1, int(accion or 1)), paginas)
+    desde = (pagina - 1) * chats_mod.POR_PAGINA
+    ahora = time.time()
+    filas = [(desde + i + 1, chats_mod.nombre(c, ctx.bot_id), c.get("type") == api.CHAT_PUBLICO,
+              chats_mod.dias_parado(c, ahora), c["threadId"] == ctx.chat_id)
+             for i, c in enumerate(lista[desde:desde + chats_mod.POR_PAGINA])]
+    publicos = sum(1 for c in lista if c.get("type") == api.CHAT_PUBLICO)
+    de_dos = sum(1 for c in todos if c.get("type") == api.CHAT_PRIVADO)
+    return textos.lista_chats(publicos, MAX_CHATS, len(lista) - publicos, de_dos, filas, pagina, paginas)
+
+
+async def _chats_salir_privados(ctx: Contexto):
+    """Sale de todos los privados (de dos y de grupo), sin despedirse uno por uno, menos los de
+    quien está en una partida con fichas o cartas por privado."""
+    try:
+        todos = await api.chats_del_bot(ctx.sub_client, ctx.com_id)
+    except Exception:
+        return textos.CHATS_ERROR
+    jugando = ctx.partidas.jugando_por_privado() if ctx.partidas is not None else set()
+    salir = chats_mod.privados_para_salir(ctx.db, ctx.com_id, todos, ctx.chat_id, jugando)
+    hechos = 0
+    for i, chat in enumerate(salir):
+        if i:
+            await asyncio.sleep(PAUSA_AL_SALIR)
+        try:
+            await ctx.sub_client.leave_chat(chat["threadId"])
+            hechos += 1
+        except Exception:
+            continue
+    privados = [c for c in todos if c.get("type") in chats_mod.TIPOS_PRIVADOS]
+    return textos.privados_dejados(hechos, len(privados) - hechos)
+
+
+async def _chats_salir(ctx: Contexto):
+    if len(ctx.args) > 1 and ctx.args[1].lower() == "privados":
+        return await _chats_salir_privados(ctx)
+    numeros = [int(a) for a in ctx.args[1:] if a.isdigit()]
+    if not numeros:
+        return textos.CHATS_SALIR_FORMATO
+    ids = chats_mod.de_la_lista(ctx.db, ctx.com_id, numeros)
+    if ids is None:
+        return textos.CHATS_SIN_LISTA
+    if not ids:
+        return textos.CHATS_NO_HAY_NUMERO
+    hechos = []
+    for i, chat_id in enumerate(dict.fromkeys(ids)):
+        if i:
+            await asyncio.sleep(PAUSA_AL_SALIR)
+        try:
+            chat = await ctx.sub_client.get_chat(chat_id)
+            titulo = getattr(chat, "title", None) or "Sin nombre"
+        except Exception:
+            titulo = "Sin nombre"
+        if ctx.enviar_a is not None:
+            try:
+                await ctx.enviar_a(chat_id, textos.DESPEDIDA_SALIR)
+            except Exception:
+                pass
+        try:
+            await ctx.sub_client.leave_chat(chat_id)
+            hechos.append(titulo)
+        except Exception:
+            continue
+    if not hechos:
+        return textos.SALIR_ERROR
+    return textos.chats_dejados(hechos)
+
+
+async def _chats_limpiar(ctx: Contexto, todos: list[dict]):
+    dias = chats_mod.DIAS_POR_DEFECTO
+    if len(ctx.args) > 1:
+        if not ctx.args[1].isdigit():
+            return textos.CHATS_FORMATO
+        dias = max(chats_mod.DIAS_MINIMO, int(ctx.args[1]))
+    salir = chats_mod.para_limpiar(todos, time.time(), dias, chats_mod.protegidos(ctx.db, ctx.chat_id))
+    hechos = []
+    for i, chat in enumerate(salir):
+        if i:
+            await asyncio.sleep(PAUSA_AL_SALIR)
+        try:
+            await ctx.sub_client.leave_chat(chat["threadId"])
+            hechos.append(chats_mod.nombre(chat, ctx.bot_id))
+        except Exception:
+            continue
+    return textos.chats_limpiados(dias, hechos)
+
+
+@comando("salir", mira_staff=True)
+async def _salir(ctx: Contexto):
+    if ctx.sub_client is None:
+        return textos.UNETE_ERROR
+    #solo el staff o el anfitrión del chat
+    if not ctx.es_staff:
+        try:
+            chat = await ctx.sub_client.get_chat(ctx.chat_id)
+            anfitrion = getattr(getattr(chat, "author", None), "userId", None)
+        except Exception:
+            anfitrion = None
+        if anfitrion != ctx.autor_id:
+            return textos.SALIR_NO
+    if ctx.enviar_a is not None:
+        try:
+            await ctx.enviar_a(ctx.chat_id, textos.DESPEDIDA_SALIR)
+        except Exception:
+            pass
+    try:
+        await ctx.sub_client.leave_chat(ctx.chat_id)
+    except Exception:
+        return textos.SALIR_ERROR
+    return None
+
+
+#clave de ajustes donde se guarda el chat de avisos de cada comunidad
+CLAVE_NOVEDADES = "novedades_chat:"
+
+
+@comando("novedades", solo_staff=True)
+def _novedades(ctx: Contexto) -> str:
+    clave = CLAVE_NOVEDADES + str(ctx.com_id)
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("aqui", "aquí"):
+        ctx.db.guardar_ajuste(clave, ctx.chat_id)
+        return textos.NOVEDADES_OK
+    if opcion in ("no", "quitar"):
+        ctx.db.guardar_ajuste(clave, None)
+        return textos.NOVEDADES_QUITADAS
+    if ctx.db.ajuste(clave) == ctx.chat_id:
+        return textos.NOVEDADES_AQUI
+    return textos.NOVEDADES_FORMATO
+
+
+@comando("mantenimiento", solo_staff=True)
+async def _mantenimiento(ctx: Contexto):
+    if ctx.apagar is None or ctx.sub_client is None or ctx.enviar_a is None or not ctx.bot_id:
+        return textos.MANTENIMIENTO_ERROR
+    motivo = " ".join(ctx.args).strip()[:100] or textos.MOTIVO_POR_DEFECTO
+    try:
+        chats = await mantenimiento.irse(ctx.db, ctx.sub_client, ctx.com_id, ctx.bot_id, motivo,
+                                         ctx.enviar_a)
+    except Exception:
+        return textos.MANTENIMIENTO_ERROR
+    #se apaga un poco después, para que los avisos lleguen a salir
+    asyncio.get_running_loop().call_later(mantenimiento.ESPERA_APAGADO, ctx.apagar)
+    #si el comando se escribió en un chat donde no avisó (uno privado), se responde ahí
+    if ctx.chat_id not in chats:
+        return textos.MANTENIMIENTO_OK.format(chats=len(chats))
+    return None
+
+
+@comando("config", solo_staff=True)
+def _config(ctx: Contexto) -> str:
+    """!config: los ajustes. !config clave valor: cambiar uno. !config clave quitar: volver al de antes."""
+    if ctx.ajustes is None:
+        return textos.CONFIG_ERROR
+    if not ctx.args:
+        grupos: dict[str, list] = {}
+        for clave, ajuste in AJUSTES.items():
+            if clave not in OCULTOS:
+                grupos.setdefault(grupo_de(clave), []).append(
+                    (clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
+        return textos.config_lista(list(grupos.items()))
+    clave = ctx.args[0].lower()
+    if clave not in AJUSTES:
+        return textos.CONFIG_NO_EXISTE.format(clave=clave)
+    si_no = AJUSTES[clave].tipo == "si-no"
+    if len(ctx.args) == 1:
+        return textos.config_uno(clave, ctx.ajustes.valor(clave), AJUSTES[clave].descripcion, si_no)
+    if ctx.args[1].lower() == "quitar":
+        ctx.ajustes.quitar(clave)
+        nuevo = ctx.ajustes.valor(clave)
+    else:
+        nuevo = ctx.ajustes.poner(clave, " ".join(ctx.args[1:]))
+        if nuevo is None:
+            return textos.CONFIG_VALOR_MALO.format(clave=clave, tipo=textos.CONFIG_TIPOS[AJUSTES[clave].tipo])
+    #la zona horaria se aplica en el momento
+    if clave == "zona-horaria":
+        tiempo.usar_zona(ctx.ajustes.valor(clave))
+    return textos.config_ok(clave, nuevo, si_no)
+
+
+@comando("regla", solo_staff=True)
+def _regla(ctx: Contexto) -> str:
+    """!regla añadir texto, !regla quitar 2 o !regla restaurar."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("añadir", "anadir", "poner", "nueva"):
+        if not normas.anadir(ctx.db, " ".join(ctx.args[1:])):
+            return textos.REGLA_NO_ANADIDA
+        return textos.REGLA_ANADIDA.format(total=len(normas.lista(ctx.db)))
+    if opcion in ("quitar", "borrar"):
+        if len(ctx.args) < 2 or not ctx.args[1].isdigit():
+            return textos.REGLA_FORMATO
+        quitada = normas.quitar(ctx.db, int(ctx.args[1]))
+        return textos.REGLA_QUITADA.format(texto=quitada) if quitada else textos.REGLA_NO_EXISTE
+    if opcion == "restaurar":
+        normas.restaurar(ctx.db)
+        return textos.REGLAS_RESTAURADAS
+    return textos.REGLA_FORMATO

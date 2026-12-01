@@ -15,9 +15,9 @@ from altamino.utils import exceptions
 
 from bot import textos
 from bot.dibujo.estilo import vestir as v
+from bot.funciones.comunidad import equipo, normas, ranking
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import equipo, normas, ranking
 from main import crear_cliente, iniciar_sesion
 
 UID_BOT = "uid-del-bot"
@@ -174,7 +174,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             recibidas.append(cuerpo)
             return 200, {"choices": [{"message": {"content": "Miau, hola."}}]}
 
-        with mock.patch("bot.sistemas.ia._pedir_http", falso):
+        with mock.patch("bot.funciones.utilidades.ia._pedir_http", falso):
             client, sub = self.preparar()
         #apagada: no contesta a la mención
         await client.call(evento("‎‏@Bigotes ‌‬‭ hola", menciones=[UID_BOT]))
@@ -183,7 +183,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("‎‏@Bigotes ‌‬‭ hola", menciones=[UID_BOT]))
         #sin clave avisa de que falta
         self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.IA_SIN_CLAVE))
-        with mock.patch("bot.sistemas.ia._pedir_http", falso):
+        with mock.patch("bot.funciones.utilidades.ia._pedir_http", falso):
             client, sub = self.preparar(ia_clave="clave")
         self.db.guardar_ajuste("config:ia", "si")
         await client.call(evento("‎‏@Bigotes ‌‬‭ qué tal", menciones=[UID_BOT]))
@@ -304,10 +304,10 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Alex — algo feo", sub.enviados[-1]["mensaje"])
 
     async def test_trivia_gana_el_primero_que_acierta(self):
-        from bot.sistemas.trivia import PREGUNTAS
+        from bot.funciones.juegos.trivia import PREGUNTAS
         #sin barajar, la respuesta correcta queda en la a
-        with mock.patch("bot.sistemas.trivia.random.Random.choice", lambda self, s: PREGUNTAS[0]), \
-             mock.patch("bot.sistemas.trivia.random.Random.shuffle", lambda self, s: None):
+        with mock.patch("bot.funciones.juegos.trivia.random.Random.choice", lambda self, s: PREGUNTAS[0]), \
+             mock.patch("bot.funciones.juegos.trivia.random.Random.shuffle", lambda self, s: None):
             client, sub = self.preparar()
             await client.call(evento("!trivia"))
         self.assertIn(PREGUNTAS[0][0], sub.enviados[0]["mensaje"])
@@ -377,9 +377,9 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sum("@Alex" in e["mensaje"] for e in sub.enviados), 1)
 
     async def test_el_jefe_aparece_solo_y_cuenta_los_golpes(self):
-        from bot.sistemas import jefes
+        from bot.funciones.jefes import jefes
         #con el chat animado, que aparezca en la primera revisión
-        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.sistemas.jefes.ESPERA_MEDIA", 0.0001):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.funciones.jefes.jefes.ESPERA_MEDIA", 0.0001):
             client, sub = self.preparar(espera=0)
             jefes.poner_chat(self.db, "123", "chat-1")
             await client.call(evento("hola", autor="uid-alex", nick="Alex"))
@@ -788,7 +788,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
 
         with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01), \
              mock.patch("bot.amino.eventos.constantes.INTERVALO_VERSIONES", 0), \
-             mock.patch("bot.sistemas.externo.ultimas_versiones", falso):
+             mock.patch("bot.funciones.juegos.externo.ultimas_versiones", falso):
             client, sub = self.preparar()
             self.db.guardar_ajuste("novedades_chat:123", "chat-avisos")
             #la primera vuelta solo apunta las versiones que ya hay
@@ -823,7 +823,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
 
     async def test_un_tag_responde_como_un_comando(self):
         client, sub = self.preparar(espera=0)
-        from bot.sistemas import tags
+        from bot.funciones.utilidades import tags
         tags.crear(self.db, "123", "ip-server", "mc.ejemplo.com", "uid-lider")
         await client.call(evento("!ip-server"))
         self.assertEqual(sub.enviados[-1]["mensaje"], "[C]mc.ejemplo.com")

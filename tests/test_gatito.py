@@ -3,9 +3,10 @@
 import unittest
 
 from bot import comandos, textos
+from bot.funciones.comunidad import logros
+from bot.funciones.gatito import gatito
+from bot.funciones.gatito.gatito import Espera, Estado
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import gatito, logros
-from bot.sistemas.gatito import Espera, Estado
 
 
 class Base(unittest.TestCase):

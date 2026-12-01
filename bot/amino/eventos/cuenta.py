@@ -7,14 +7,9 @@ import time
 from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
-from bot.sistemas import (
-    ascensos,
-    checkin,
-    equipo,
-    muro,
-    titulos_amino,
-)
-from bot.sistemas import seguir as seguir_mod
+from bot.funciones.comunidad import equipo
+from bot.funciones.cuenta import ascensos, checkin, muro, titulos_amino
+from bot.funciones.cuenta import seguir as seguir_mod
 
 log = logging.getLogger("bot")
 

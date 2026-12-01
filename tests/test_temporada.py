@@ -6,8 +6,13 @@ from datetime import date
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.coleccion import coleccion
+from bot.funciones.comunidad import logros
+from bot.funciones.gatito import gatito
+from bot.funciones.granja import granja
+from bot.funciones.perfil import apariencia
+from bot.funciones.temporada import temporada
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import apariencia, coleccion, gatito, granja, logros, temporada
 
 
 def en(dia: date):

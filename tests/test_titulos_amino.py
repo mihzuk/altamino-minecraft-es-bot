@@ -6,8 +6,10 @@ from datetime import date
 from types import SimpleNamespace
 from unittest import mock
 
+from bot.funciones.coleccion import coleccion
+from bot.funciones.cuenta import titulos_amino
+from bot.funciones.temporada import temporada
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import coleccion, temporada, titulos_amino
 
 
 class SubClientFalso:

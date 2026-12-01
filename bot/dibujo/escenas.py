@@ -313,7 +313,7 @@ ESCENAS: dict[str, Escena] = {
          _particulas(50, ((255, 150, 40), (255, 90, 20)), 4, 0.2, 1.0)),
         oscura=True,
     ),
-    #exclusivo: se gana en la temporada (bot/sistemas/temporada.py)
+    #exclusivo: se gana en la temporada (bot/funciones/temporada/temporada.py)
     "aurora": Escena(
         "Aurora boreal", ((8, 14, 34), (24, 40, 70)),
         (Bloque(_TIERRA, _NIEVE, 3), Bloque(_TIERRA), Bloque(_PIEDRA)),

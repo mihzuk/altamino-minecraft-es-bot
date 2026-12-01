@@ -12,9 +12,11 @@ from PIL import Image
 
 from bot import comandos, textos
 from bot.dibujo import escenas
+from bot.funciones.coleccion import coleccion
+from bot.funciones.coleccion.coleccion import RAREZAS, Espera, Fallo, Hallazgo
+from bot.funciones.comunidad import logros
+from bot.funciones.perfil import apariencia
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import apariencia, coleccion, logros
-from bot.sistemas.coleccion import RAREZAS, Espera, Fallo, Hallazgo
 
 DIA = "2026-11-30"
 
@@ -154,7 +156,7 @@ class TestExplorar(Base):
 
 class TestComandos(Base):
     def test_explorar_texto_y_espera(self):
-        with mock.patch("bot.sistemas.coleccion.tirar", lambda azar=None: (self.mobs["creeper"], False)):
+        with mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None: (self.mobs["creeper"], False)):
             texto = self.c("!explorar")
         self.assertIn("[CB]Creeper", texto)
         self.assertIn(textos.MOB_NUEVO, texto)
@@ -163,7 +165,7 @@ class TestComandos(Base):
         self.assertEqual(self.c("!explorar pagar"), textos.EXPLORAR_POBRE.format(precio=60, tienes="0"))
 
     def test_explorar_con_tarjeta(self):
-        with mock.patch("bot.sistemas.coleccion.tirar", lambda azar=None: (self.mobs["warden"], True)):
+        with mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None: (self.mobs["warden"], True)):
             respuesta = self.c("!explorar", tarjetas=True)
         self.assertIsInstance(respuesta, comandos.Respuesta)
         self.assertEqual(abrir(respuesta.imagen).format, "JPEG")
@@ -283,7 +285,7 @@ class TestIntercambios(Base):
 
     def test_la_boda_va_antes(self):
         """Con una boda y un intercambio pendientes, !aceptar contesta primero a la boda."""
-        from bot.sistemas.matrimonio import GestorPropuestas
+        from bot.funciones.roleplay.matrimonio import GestorPropuestas
         propuestas = GestorPropuestas()
         propuestas.proponer("123", "uid-steve", "Steve", "uid-alex", "Alex")
         self.proponer()

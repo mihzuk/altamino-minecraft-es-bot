@@ -6,8 +6,9 @@ from datetime import date
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.clanes import clanes
+from bot.funciones.temporada import temporada
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import clanes, temporada
 
 
 class Base(unittest.TestCase):

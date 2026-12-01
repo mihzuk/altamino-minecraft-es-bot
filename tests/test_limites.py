@@ -5,8 +5,8 @@ import unittest
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.economia import reglas_economia
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import reglas_economia
 
 
 class TestLimites(unittest.TestCase):
@@ -30,7 +30,7 @@ class TestLimites(unittest.TestCase):
         self.assertIsInstance(self.c("!dar @Alex 100", menciones=["uid-alex"]), comandos.Respuesta)
         self.assertEqual(self.db.esmeraldas("123", "uid-alex"), maximo)
         #al día siguiente se puede otra vez
-        with mock.patch("bot.comandos.economia._hoy", lambda: "2099-01-01"):
+        with mock.patch("bot.funciones.economia.comandos._hoy", lambda: "2099-01-01"):
             self.assertIsInstance(self.c("!dar @Alex 100", menciones=["uid-alex"]), comandos.Respuesta)
 
     def test_los_materiales_cuentan_por_lo_que_valen(self):

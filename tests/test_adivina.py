@@ -5,10 +5,11 @@ import unittest
 from unittest import mock
 
 from bot import comandos, textos
+from bot.funciones.coleccion import coleccion
+from bot.funciones.mesa.partidas import adivina
+from bot.funciones.mesa.partidas.adivina import GestorAdivina
+from bot.funciones.temporada import temporada
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import coleccion, temporada
-from bot.sistemas.juegos import adivina
-from bot.sistemas.juegos.adivina import GestorAdivina
 
 
 async def sin_fotos(enlaces):
@@ -27,7 +28,7 @@ class TestAdivina(unittest.TestCase):
         ctx = comandos.Contexto(args=[], autor_id="uid-steve", autor_nick="Steve", com_id="123", db=self.db,
                                 chat_id="chat-1", adivinanzas=self.gestor, **datos)
         with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos), \
-                mock.patch("bot.sistemas.coleccion.tirar", lambda azar=None: (self.mobs["golem_hierro"], False)):
+                mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None: (self.mobs["golem_hierro"], False)):
             return asyncio.run(comandos.responder(texto, ctx))
 
     def test_cara_a_medias(self):

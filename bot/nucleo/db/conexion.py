@@ -34,7 +34,7 @@ class Conexion:
         self._con.close()
 
     #consultas genéricas, para que cada función nueva lleve sus consultas en su propio módulo
-    #(como bot/sistemas/agenda.py) en vez de hacer crecer este archivo
+    #(como bot/funciones/eventos/agenda.py) en vez de hacer crecer este archivo
 
     def ahora(self) -> int:
         return int(self._reloj())

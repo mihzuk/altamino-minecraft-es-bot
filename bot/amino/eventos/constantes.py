@@ -5,9 +5,9 @@ import logging
 
 from altamino.objects.args import wsEvent
 
+from bot.funciones.eventos import encuestas as encuestas_mod
+from bot.funciones.juegos import trivia as trivia_mod
 from bot.nucleo.config import Config
-from bot.sistemas import encuestas as encuestas_mod
-from bot.sistemas import trivia as trivia_mod
 
 log = logging.getLogger("bot")
 

@@ -2,8 +2,8 @@
 
 import unittest
 
+from bot.funciones.cuenta import seguir
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import seguir
 
 
 class TestSeguir(unittest.TestCase):

@@ -2,7 +2,7 @@
 
 import unittest
 
-from bot.sistemas import ascensos
+from bot.funciones.cuenta import ascensos
 
 
 class TestAscensos(unittest.TestCase):

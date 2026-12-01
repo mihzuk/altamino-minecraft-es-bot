@@ -45,13 +45,23 @@ bot/
 │   ├── eventos/     Qué hace el bot con cada evento de AltAmino: la clase Bigotes (bigotes.py)
 │   │                repartida en envio, mensajes, miembros, moderacion, cuenta y vigilante
 │   └── fotos.py     Descarga de las fotos de perfil para las tarjetas
-├── sistemas/        La lógica de cada función, sin chat: economía, eventos (agenda), trivia,
-│                    encuestas, sorteos, cumpleaños, matrimonio, normas, staff (equipo),
-│                    bienvenidas, borrados, rankings, mantenimiento, servicios externos...
-├── comandos/        Los comandos, un módulo por área (base, ayuda, comunidad, juegos,
-│                    roleplay, actividades, economia, staff)
-├── textos/          Lo que dice el bot, un módulo por área (los mismos que comandos/)
-├── dibujo/          Estilo de los mensajes ([C], [B], marcos) y tarjetas como imagen (Pillow)
+├── funciones/       Una carpeta por área, con todo lo suyo dentro:
+│   │                comandos.py (los !comandos), textos.py (lo que dice el bot) y su lógica
+│   ├── comunidad/   reglas, staff, gracias, cumpleaños, rankings, logros, bienvenidas
+│   ├── perfil/      la tarjeta de perfil y cómo se personaliza
+│   ├── economia/    esmeraldas, tienda y mercado (granja/ y expediciones/ aparte)
+│   ├── juegos/      trivia, juegos rápidos, !server, !wiki y !nether
+│   ├── mesa/        juegos para dos; partidas/ es el motor (ajedrez, dominó...)
+│   ├── casino/  coleccion/  jefes/  clanes/  temporada/  gatito/  roleplay/
+│   ├── eventos/     encuestas, sorteos, recordatorios, eventos, reto semanal y resumen
+│   ├── utilidades/  IA, afk, citas, tags y sugerencias
+│   ├── moderacion/  automod, anti-raid y borrados
+│   ├── staff/       !config, !chats, estadísticas y mantenimiento
+│   ├── cuenta/      lo que hace Bigotes con su cuenta: check-in, seguir, ascensos, muro
+│   └── ayuda/       !ayuda y los primeros pasos
+├── comandos/        El registro: base.py (el contexto, @comando) y el que importa cada área
+├── textos/          base.py (lo común) y el que junta los textos de todas las áreas
+├── dibujo/          Estilo de los mensajes (estilo.py: vestir, partir...) y tarjetas (Pillow)
 │   └── recursos/    Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
 └── datos/           Trivia, consejos, frases y normas en JSON: se amplían sin tocar código
 datos/               La base de datos y sus copias (no se sube)
@@ -60,9 +70,10 @@ docs/img/            Imágenes del README
 .github/             Pruebas automáticas y plantillas
 ```
 
-Una función nueva suele tocar cuatro sitios: su lógica en `sistemas/` (con sus propias
-consultas a la base de datos mediante `db.fila`, `db.filas` y `db.ejecutar`), sus comandos en
-`comandos/`, sus textos en `textos/` y, si necesita tablas nuevas, una migración al final de
+Una función nueva va en su carpeta de `funciones/`: la lógica (con sus propias consultas a la
+base de datos mediante `db.fila`, `db.filas` y `db.ejecutar`), sus comandos en `comandos.py` y
+sus textos en `textos.py`. Si es un área nueva, se añade su import en `bot/comandos/__init__.py`
+y en `bot/textos/__init__.py`. Si necesita tablas nuevas, una migración al final de
 `nucleo/db/migraciones.py`.
 
 ## Estilo

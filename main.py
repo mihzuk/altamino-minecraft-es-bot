@@ -7,10 +7,10 @@ import altamino
 from altamino.utils import exceptions
 
 from bot.amino import eventos
+from bot.funciones.staff import mantenimiento
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import mantenimiento
 
 #errores de inicio de sesión con un mensaje claro en vez del error largo en inglés
 ERRORES_LOGIN = {

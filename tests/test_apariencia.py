@@ -13,10 +13,12 @@ from PIL import Image
 
 from bot import comandos, textos
 from bot.dibujo import escenas, iconos, marcos, tarjetas
+from bot.funciones.comunidad import logros
+from bot.funciones.economia import reglas_economia
+from bot.funciones.economia.reglas_economia import TIENDA
+from bot.funciones.perfil import apariencia
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.db.migraciones import MIGRACIONES
-from bot.sistemas import apariencia, logros, reglas_economia
-from bot.sistemas.reglas_economia import TIENDA
 
 
 async def sin_fotos(enlaces):

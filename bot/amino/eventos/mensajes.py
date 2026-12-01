@@ -8,16 +8,12 @@ import time
 from bot import comandos, textos
 from bot.amino import fotos
 from bot.amino.eventos import constantes as c
+from bot.funciones.comunidad import logros, personas
+from bot.funciones.eventos import resumen
+from bot.funciones.temporada import temporada
+from bot.funciones.utilidades import afk, tags
+from bot.funciones.utilidades import ia as ia_mod
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
-from bot.sistemas import (
-    afk,
-    logros,
-    personas,
-    resumen,
-    tags,
-    temporada,
-)
-from bot.sistemas import ia as ia_mod
 
 log = logging.getLogger("bot")
 

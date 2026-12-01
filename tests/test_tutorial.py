@@ -3,8 +3,11 @@
 import unittest
 
 from bot import comandos, textos
+from bot.funciones.ayuda import tutorial
+from bot.funciones.coleccion import coleccion
+from bot.funciones.gatito import gatito
+from bot.funciones.perfil import apariencia
 from bot.nucleo.db import BaseDeDatos
-from bot.sistemas import apariencia, coleccion, gatito, tutorial
 
 
 class TestTutorial(unittest.TestCase):

@@ -6,10 +6,8 @@ import time
 from bot import comandos, textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
-from bot.sistemas import bienvenidas as bienvenidas_mod
-from bot.sistemas import (
-    equipo,
-)
+from bot.funciones.comunidad import bienvenidas as bienvenidas_mod
+from bot.funciones.comunidad import equipo
 
 log = logging.getLogger("bot")
 
