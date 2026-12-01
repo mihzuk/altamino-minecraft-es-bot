@@ -20,6 +20,7 @@ from bot.funciones.staff import chats as chats_mod
 from bot.funciones.staff import estadisticas, mantenimiento
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES, OCULTOS, grupo_de
+from bot.version import VERSION
 
 
 @comando("monedas", solo_staff=True)
@@ -50,6 +51,7 @@ def _estadisticas(ctx: Contexto) -> str:
 @comando("estado", solo_staff=True)
 def _estado(ctx: Contexto) -> str:
     return textos.ESTADO.format(
+        version=VERSION,
         tiempo=duracion(time.time() - ctx.encendido_desde),
         comandos=ctx.comandos_respondidos,
         usuarios=ctx.db.contar_usuarios(ctx.com_id),

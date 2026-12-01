@@ -15,6 +15,7 @@ ESTADO = bloque(
     encabezado("Informe del gato guardián"),
     "",
     lista([
+        ("Versión", "{version}"),
         ("Despierto desde hace", "{tiempo}"),
         ("Comandos respondidos", "{comandos}"),
         ("Miembros que conozco", "{usuarios}"),

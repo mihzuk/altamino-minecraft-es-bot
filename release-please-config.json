@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-v-in-tag": true,
+  "packages": {
+    ".": {
+      "release-type": "python",
+      "package-name": "altamino-minecraft-es-bot",
+      "changelog-path": "CHANGELOG.md",
+      "pull-request-title-pattern": "chore: versión ${version}",
+      "changelog-sections": [
+        {"type": "feat", "section": "Novedades"},
+        {"type": "fix", "section": "Arreglos"},
+        {"type": "perf", "section": "Más rápido"},
+        {"type": "revert", "section": "Deshecho"},
+        {"type": "docs", "section": "Documentación", "hidden": true},
+        {"type": "refactor", "section": "Por dentro", "hidden": true},
+        {"type": "test", "section": "Pruebas", "hidden": true},
+        {"type": "ci", "section": "Automatización", "hidden": true},
+        {"type": "chore", "section": "Mantenimiento", "hidden": true}
+      ]
+    }
+  }
+}
