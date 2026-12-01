@@ -1,9 +1,11 @@
 """Pruebas del check-in diario de Bigotes."""
 
+import asyncio
 import unittest
 from datetime import date
 from unittest import mock
 
+from bot import comandos, textos
 from bot.nucleo import tiempo
 from bot.nucleo.db import BaseDeDatos
 from bot.sistemas import checkin
@@ -33,6 +35,50 @@ class TestCheckIn(unittest.TestCase):
         self.assertEqual(checkin.resultado({"api:statuscode": 0, "consecutiveCheckInDays": 4}), (True, 4))
         self.assertEqual(checkin.resultado({"api:statuscode": 0}), (True, None))
         self.assertEqual(checkin.resultado({"api:statuscode": 3102, "api:message": "ya"}), (False, None))
+
+    def test_premio_de_la_loteria(self):
+        self.assertEqual(checkin.premio_loteria({"api:statuscode": 0, "lotteryLog": {"awardValue": 5}}), (True, 5.0))
+        self.assertEqual(checkin.premio_loteria({"api:statuscode": 0, "lotteryLog": {"awardValue": 0}}), (True, 0.0))
+        self.assertEqual(checkin.premio_loteria({"api:statuscode": 0}), (True, None))
+        self.assertEqual(checkin.premio_loteria({"api:statuscode": 3102}), (False, None))
+
+    def test_loteria_de_hoy(self):
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
+            self.assertIsNone(checkin.loteria_de_hoy(self.db, "123"))
+            checkin.apuntar_loteria(self.db, "123", 5.0)
+            self.assertEqual(checkin.loteria_de_hoy(self.db, "123"), 5.0)
+        #al día siguiente ya no es la de hoy
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 2)):
+            self.assertIsNone(checkin.loteria_de_hoy(self.db, "123"))
+
+    def test_total_monedas(self):
+        self.assertEqual(checkin.total_monedas({"totalCoins": 12, "totalCoinsFloat": 12.5}), 12.5)
+        self.assertEqual(checkin.total_monedas({"totalCoins": 3}), 3.0)
+        self.assertIsNone(checkin.total_monedas({}))
+
+    def test_comando_monedas(self):
+        class Monedero:
+            async def make_async_request(self, metodo, ruta, datos=None):
+                class Respuesta:
+                    async def json(self):
+                        return {"wallet": {"totalCoins": 42}}
+                return Respuesta()
+
+        sub = Monedero()
+        sub.req = sub
+
+        def pedir(staff):
+            ctx = comandos.Contexto(args=[], autor_id="uid-1", autor_nick="A", com_id="123", db=self.db,
+                                    es_staff=staff, sub_client=sub)
+            respuesta = comandos.responder("!monedas", ctx)
+            return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
+
+        self.assertEqual(pedir(False), textos.SOLO_STAFF)
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
+            checkin.apuntar_loteria(self.db, "123", 2.0)
+            texto = pedir(True)
+        self.assertIn("Monedas: 42", texto)
+        self.assertIn("me dio 2 monedas", texto)
 
 
 if __name__ == "__main__":

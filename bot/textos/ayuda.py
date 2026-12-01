@@ -155,6 +155,7 @@ SECCIONES_AYUDA = {
 SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}estado", "cómo estoy funcionando"),
     (f"{P}estadisticas", "cómo va la comunidad esta semana"),
+    (f"{P}monedas", "mis monedas de AltAmino"),
     (f"{P}borrados", "mensajes borrados del chat"),
     (f"{P}sorteo", "30m premio: abre un sorteo"),
     (f"{P}sortear", "termina el sorteo ya"),

@@ -369,6 +369,22 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             else:
                 log.warning("AltAmino no aceptó el check-in en %s: %s", com_id,
                             respuesta.get("api:message") or respuesta.get("api:statuscode"))
+                continue
+            #después, las tarjetas de la lotería del check-in
+            try:
+                respuesta = await api.loteria(client.get_community_client(int(com_id)), com_id,
+                                              checkin.minutos_zona())
+            except Exception as error:
+                log.warning("No pude jugar la lotería del check-in en %s: %s", com_id, error)
+                continue
+            bien, monedas = checkin.premio_loteria(respuesta)
+            if bien:
+                checkin.apuntar_loteria(db, com_id, monedas)
+                log.info("Lotería del check-in en %s: %s", com_id,
+                         f"+{monedas:g} monedas" if monedas else "sin premio esta vez")
+            else:
+                log.warning("AltAmino no aceptó la lotería del check-in en %s: %s", com_id,
+                            respuesta.get("api:message") or respuesta.get("api:statuscode"))
 
     async def poner_titulos() -> None:
         """Los títulos de AltAmino ganados (si Bigotes es staff y el ajuste está encendido)."""

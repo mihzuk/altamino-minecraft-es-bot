@@ -428,6 +428,9 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(check_ins), 1)
         self.assertEqual(check_ins[0][0], "POST")
         self.assertIn("timezone", check_ins[0][2])
+        #y después, una vez, la lotería del check-in
+        loterias = [p for p in sub.peticiones if p[1] == "/x123/s/check-in/lottery"]
+        self.assertEqual(len(loterias), 1)
 
     async def test_se_marca_en_linea(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):

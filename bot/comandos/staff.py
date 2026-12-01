@@ -14,8 +14,22 @@ from bot.comandos.base import (
 )
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES
-from bot.sistemas import estadisticas, mantenimiento, normas
+from bot.sistemas import checkin, estadisticas, mantenimiento, normas
 from bot.sistemas.borrados import MENSAJES_HISTORIAL
+
+
+@comando("monedas", solo_staff=True)
+async def _monedas(ctx: Contexto) -> str:
+    """Las monedas de AltAmino de Bigotes y lo que le tocó hoy en la lotería del check-in."""
+    if ctx.sub_client is None:
+        return textos.MONEDAS_ERROR
+    try:
+        total = checkin.total_monedas(await api.monedero(ctx.sub_client))
+    except Exception:
+        return textos.MONEDAS_ERROR
+    if total is None:
+        return textos.MONEDAS_ERROR
+    return textos.monedas_bigotes(f"{total:g}", checkin.loteria_de_hoy(ctx.db, ctx.com_id))
 
 
 @comando("estadisticas", solo_staff=True)

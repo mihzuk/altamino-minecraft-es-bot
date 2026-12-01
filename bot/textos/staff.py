@@ -126,3 +126,22 @@ def estadisticas(mensajes: str, cambio_mensajes: int | None, personas: str, camb
         f"{VIÑETA} Mobs en las colecciones: {mobs}",
         f"{VIÑETA} Clanes: {clanes}",
     )
+
+
+MONEDAS_ERROR = "Ahora mismo no puedo mirar mi monedero. Prueba en un rato."
+
+
+def monedas_bigotes(total: str, loteria: float | None) -> str:
+    """!monedas: el saldo de Bigotes y lo que le tocó hoy en la lotería del check-in."""
+    if loteria is None:
+        hoy = "Hoy aún no he jugado la lotería del check-in (o no me dijeron el premio)."
+    elif loteria:
+        hoy = f"Hoy la lotería del check-in me dio {loteria:g} monedas."
+    else:
+        hoy = "Hoy la lotería del check-in no me dio nada. ¡Mañana más!"
+    return bloque(
+        seccion("Monedero de Bigotes"),
+        f"{VIÑETA} Monedas: {total}",
+        f"{VIÑETA} {hoy}",
+        "[I]Juego la lotería una vez al día, después del check-in, como cualquier miembro.",
+    )

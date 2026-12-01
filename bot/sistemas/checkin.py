@@ -1,5 +1,6 @@
 """El check-in diario de Bigotes en sus comunidades, como cualquier miembro: así suma días
-seguidos y sube de nivel en AltAmino.
+seguidos y sube de nivel en AltAmino. Después juega la lotería del check-in (las tarjetas de
+monedas), también una vez al día, como haría una persona al tocarla en la app.
 
 Se intenta una vez al día por comunidad (lo hace el vigilante). Vaya bien o mal, el día queda
 apuntado: si AltAmino no lo acepta, no se insiste hasta el día siguiente.
@@ -8,6 +9,8 @@ apuntado: si AltAmino no lo acepta, no se insiste hasta el día siguiente.
 from bot.nucleo import tiempo
 
 CLAVE = "checkin_hecho:"
+#lo que salió en la lotería de hoy en cada comunidad ("2026-12-01:5"), para !monedas
+CLAVE_LOTERIA = "loteria:"
 
 
 def toca(db, com_id) -> bool:
@@ -39,3 +42,33 @@ def resultado(respuesta: dict) -> tuple[bool, int | None]:
         elif isinstance(valor, dict) and isinstance(valor.get("consecutiveCheckInDays"), int):
             dias = valor["consecutiveCheckInDays"]
     return bien, dias
+
+
+def premio_loteria(respuesta: dict) -> tuple[bool, float | None]:
+    """(si fue bien, monedas ganadas si AltAmino las dice) a partir de la respuesta."""
+    respuesta = respuesta or {}
+    if respuesta.get("api:statuscode", 0) != 0:
+        return False, None
+    valor = (respuesta.get("lotteryLog") or {}).get("awardValue")
+    return True, float(valor) if isinstance(valor, (int, float)) else None
+
+
+def apuntar_loteria(db, com_id, monedas: float | None) -> None:
+    db.guardar_ajuste(CLAVE_LOTERIA + str(com_id), f"{tiempo.hoy().isoformat()}:{monedas if monedas is not None else ''}")
+
+
+def loteria_de_hoy(db, com_id) -> float | None:
+    """Lo que ganó hoy en la lotería de esa comunidad (None si aún no la jugó o no se sabe)."""
+    guardado = db.ajuste(CLAVE_LOTERIA + str(com_id)) or ""
+    dia, _, valor = guardado.partition(":")
+    if dia != tiempo.hoy().isoformat() or not valor:
+        return None
+    return float(valor)
+
+
+def total_monedas(monedero: dict) -> float | None:
+    """Las monedas del monedero (con decimales si AltAmino los da)."""
+    for clave in ("totalCoinsFloat", "totalCoins"):
+        if isinstance(monedero.get(clave), (int, float)):
+            return float(monedero[clave])
+    return None

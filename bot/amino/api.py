@@ -82,6 +82,21 @@ async def check_in(sub_client, com_id, minutos_zona: int) -> dict:
                         {"timezone": minutos_zona, "timestamp": int(time.time() * 1000)})
 
 
+async def loteria(sub_client, com_id, minutos_zona: int) -> dict:
+    """La lotería del check-in (las tarjetas que salen al hacerlo), como al tocarla en la app.
+    Se juega una vez al día. Devuelve la respuesta tal cual (lotteryLog.awardValue: lo ganado)."""
+    return await _pedir(sub_client, "POST", f"/x{com_id}/s/check-in/lottery",
+                        {"timezone": minutos_zona, "timestamp": int(time.time() * 1000)})
+
+
+#monedas
+
+async def monedero(sub_client) -> dict:
+    """El monedero de la cuenta de Bigotes (es global, no de una comunidad)."""
+    datos = await _pedir(sub_client, "GET", "/g/s/wallet")
+    return datos.get("wallet") or {}
+
+
 #chats
 
 async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None) -> list[dict]:
