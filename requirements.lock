@@ -1,0 +1,35 @@
+# Versiones exactas de todo lo que instala el bot, también lo que traen sus dependencias
+# (aiohttp, httpx...). requirements.txt lo aplica solo (con -c), así que basta con
+# pip install -r requirements.txt
+# Así el servidor instala exactamente lo mismo que se probó en GitHub Actions.
+#
+# Para actualizarlas: en un entorno limpio, quita un momento la línea "-c requirements.lock" de
+# requirements.txt, pip install -U -r requirements.txt, pip freeze y copia aquí las versiones
+# (sin altamino, que ya va fijado, ni herramientas como ruff). Vuelve a poner la línea y deja
+# que las pruebas lo comprueben antes de que llegue a production.
+aiofiles==25.1.0
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiohttp_socks==0.12.0
+aiosignal==1.4.0
+anyio==4.16.0
+attrs==26.1.0
+certifi==2026.11.20
+colorama==0.4.6
+frozenlist==1.8.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.29.0
+idna==3.20
+multidict==7.2.1
+orjson==3.13.0
+packaging==26.4
+pillow==13.0.0
+propcache==0.5.4
+PyJWT==2.15.1
+python-socks==3.2.2
+socksio==1.0.0
+typing_extensions==4.16.0
+tzdata==2026.6
+websocket-client==1.9.2
+yarl==1.25.1

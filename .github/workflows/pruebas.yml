@@ -47,7 +47,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: requirements*.txt
+          cache-dependency-path: |
+            requirements*.txt
+            requirements.lock
+      #requirements.txt ya aplica requirements.lock: las mismas versiones que el servidor
       - run: pip install -r requirements.txt
       - run: python -m unittest -v
 
