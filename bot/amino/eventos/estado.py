@@ -85,6 +85,7 @@ class Estado:
     en_linea_desde: dict[str, float]
     ultima_tanda_seguir: dict[str, float]
     ultima_revision_ascensos: dict[str, float]
+    ultima_revision_likes: dict[str, float]
     ultima_revision_muro: dict[str, float]
 
     #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)

@@ -562,4 +562,13 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, dominio)
     );
     """,
+    #34: los blogs de la comunidad que Bigotes ya ha visto (para dar like solo a los nuevos)
+    """
+    CREATE TABLE blogs_vistos (
+        com_id TEXT NOT NULL,
+        blog_id TEXT NOT NULL,
+        visto INTEGER NOT NULL,
+        PRIMARY KEY (com_id, blog_id)
+    );
+    """,
 ]

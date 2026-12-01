@@ -4,7 +4,7 @@
 
 # altamino.py no está publicado en PyPI. Se usa el fork de mihzuk (con arreglos y funciones nuevas,
 # propuestos también al original), fijado a un commit probado.
-altamino @ git+https://github.com/mihzuk/altamino.py@1811312417c3d22e9f75367a40d5ff9c7a4a1311
+altamino @ git+https://github.com/mihzuk/altamino.py@3b7286491a3e7ccef78a648ebe339fb9eb60e938
 #para dibujar las tarjetas de !perfil y !top
 Pillow==13.0.0
 #zonas horarias (BOT_ZONA_HORARIA): Windows y algunos servidores no las traen

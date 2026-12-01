@@ -62,6 +62,19 @@ async def poner_en_linea(sub_client, com_id, user_id: str, en_linea: bool = True
     await sub_client.set_online_status(en_linea, 86400)
 
 
+#blogs
+
+async def blogs_recientes(sub_client, com_id, cantidad: int = 25) -> list[dict]:
+    """Las últimas publicaciones de la comunidad (blogs y publicaciones rápidas), de la más nueva
+    a la más antigua."""
+    return [blog.data for blog in await sub_client.get_recent_blogs(cantidad)]
+
+
+async def dar_like(sub_client, com_id, blog_id: str) -> dict:
+    """Un "me gusta" a una publicación, como el corazón de la app."""
+    return await sub_client.like_blog(blog_id)
+
+
 #avisos del staff (invitaciones a curador o líder)
 
 async def avisos_pendientes(sub_client, com_id) -> list[dict]:

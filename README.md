@@ -198,7 +198,7 @@ El **automod** se enciende con `!config automod si` y cada filtro va por separad
 
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 
-Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
+Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config likes-blogs si`, además da «me gusta» a los blogs nuevos de la comunidad (como mucho 5 cada pocos minutos, y nunca a lo que ya había al encenderlo). Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
 
 Para `!server`, `!wiki` y los avisos de versiones, Bigotes pregunta a tres servicios públicos: [mcsrvstat.us](https://mcsrvstat.us) (solo se le manda la dirección del servidor), la [Minecraft Wiki en español](https://es.minecraft.wiki) (solo lo que se busca) y la lista oficial de versiones de Minecraft. No se les manda nada de la comunidad ni de quien escribe.
 

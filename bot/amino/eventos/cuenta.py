@@ -1,4 +1,4 @@
-"""Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, ascensos, títulos y su muro."""
+"""Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, likes, ascensos, títulos y su muro."""
 
 import asyncio
 import logging
@@ -9,7 +9,7 @@ from bot.amino import api
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
-from bot.funciones.cuenta import ascensos, checkin, muro, titulos_amino
+from bot.funciones.cuenta import ascensos, checkin, likes, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
 
 log = logging.getLogger("bot")
@@ -91,6 +91,26 @@ class Cuenta(Envio):
         seguir_mod.apuntar(self.db, com_id, [uid for uid, ok in resultados.items() if not ok], bien=False)
         log.info("Ahora sigo a %s de %s miembros más en %s", len(bien), len(ids), com_id)
         return True
+
+    async def dar_likes(self) -> None:
+        """Un "me gusta" a los blogs nuevos de cada comunidad (si está encendido)."""
+        if not self.ajustes.si("likes-blogs"):
+            return
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if ahora - self.ultima_revision_likes.get(com_id, 0) < c.INTERVALO_LIKES:
+                continue
+            self.ultima_revision_likes[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            blogs = await api.blogs_recientes(sub_client, com_id, likes.CANTIDAD)
+            for i, blog_id in enumerate(likes.a_cuales_dar_like(self.db, com_id, blogs, self.client.userId)):
+                if i:
+                    await asyncio.sleep(c.PAUSA_LIKES)
+                try:
+                    if likes.fue_bien(await api.dar_like(sub_client, com_id, blog_id)):
+                        log.info("Like a un blog nuevo en %s", com_id)
+                except Exception as error:
+                    log.warning("No pude dar like al blog %s: %s", blog_id, error)
 
     async def aceptar_ascensos(self) -> None:
         """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""

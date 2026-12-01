@@ -33,6 +33,10 @@ INTERVALO_MIEMBROS = 300
 INTERVALO_SEGUIR = 180
 #cada cuántos segundos se mira si el staff ha invitado a Bigotes a ser curador o líder
 INTERVALO_ASCENSOS = 300
+#cada cuántos segundos se mira si hay blogs nuevos a los que dar like
+INTERVALO_LIKES = 300
+#pausa entre un like y el siguiente
+PAUSA_LIKES = 2.0
 #anti-raid: pausa entre cerrar un chat y el siguiente
 PAUSA_SILENCIO = 0.5
 #pausa entre los trozos de un mensaje largo

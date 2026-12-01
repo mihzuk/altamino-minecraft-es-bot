@@ -501,6 +501,36 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!perfil"))
         client.typing.assert_awaited_once_with("chat-1", 123)
 
+    async def test_da_like_a_los_blogs_nuevos_si_esta_encendido(self):
+        blogs = [[{"blogId": "viejo", "author": {"uid": "uid-alex"}, "votedValue": 0}]]
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01), \
+                mock.patch("bot.amino.eventos.constantes.INTERVALO_LIKES", 0), \
+                mock.patch("bot.amino.eventos.constantes.PAUSA_LIKES", 0):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            original = sub.make_async_request
+
+            async def peticion(metodo, ruta, datos=None, **opciones):
+                if "/feed/blog-all" in ruta:
+                    return RespuestaJson({"blogList": blogs[0]})
+                if ruta.endswith("/vote?cv=1.2"):
+                    sub.peticiones.append((metodo, ruta, datos))
+                    return RespuestaJson({"api:statuscode": 0})
+                return await original(metodo, ruta, datos)
+
+            sub.make_async_request = peticion
+            #apagado: nada
+            await asyncio.sleep(0.03)
+            self.assertFalse([p for p in sub.peticiones if "/vote" in p[1]])
+            #encendido: la primera vuelta solo apunta lo que hay; luego, like al nuevo
+            self.db.guardar_ajuste("config:likes-blogs", "si")
+            await asyncio.sleep(0.03)
+            blogs[0] = [{"blogId": "nuevo", "author": {"uid": "uid-alex"}, "votedValue": 0}, *blogs[0]]
+            await asyncio.sleep(0.05)
+        votos = [p for p in sub.peticiones if "/vote" in p[1]]
+        self.assertEqual([p[1] for p in votos], ["/x123/s/blog/nuevo/vote?cv=1.2"])
+        self.assertEqual(votos[0][2]["value"], 4)
+
     async def test_acepta_ascenso_a_curador_pero_no_a_agente(self):
         with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
