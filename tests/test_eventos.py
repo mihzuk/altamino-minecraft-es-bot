@@ -14,6 +14,7 @@ from unittest import mock
 from altamino.utils import exceptions
 
 from bot import textos
+from bot.dibujo.estilo import vestir as v
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
 from bot.sistemas import equipo, normas, ranking
@@ -181,12 +182,12 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.db.guardar_ajuste("config:ia", "si")
         await client.call(evento("‎‏@Bigotes ‌‬‭ hola", menciones=[UID_BOT]))
         #sin clave avisa de que falta
-        self.assertEqual(sub.enviados[-1]["mensaje"], textos.IA_SIN_CLAVE)
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.IA_SIN_CLAVE))
         with mock.patch("bot.sistemas.ia._pedir_http", falso):
             client, sub = self.preparar(ia_clave="clave")
         self.db.guardar_ajuste("config:ia", "si")
         await client.call(evento("‎‏@Bigotes ‌‬‭ qué tal", menciones=[UID_BOT]))
-        self.assertEqual(sub.enviados[-1]["mensaje"], "Miau, hola.")
+        self.assertEqual(sub.enviados[-1]["mensaje"], "[C]Miau, hola.")
         self.assertEqual(recibidas[-1]["messages"][-1]["content"], "Steve: qué tal")
         #si mencionan a otra persona, nada
         antes = len(sub.enviados)
@@ -197,7 +198,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         await client.call(evento(tipo=101, nick="Alex"))
         self.assertEqual(sub.enviados[0]["mensaje"],
-                         textos.bienvenida("Alex", normas.lista(self.db), "", [], []))
+                         v(textos.bienvenida("Alex", normas.lista(self.db), "", [], [])))
 
     async def test_filtra_por_comunidad(self):
         client, sub = self.preparar(comunidad_id="999")
@@ -253,7 +254,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_perfil_del_propio_bot(self):
         client, sub = self.preparar()
         await client.call(evento("!perfil @Bigotes", menciones=[UID_BOT]))
-        self.assertEqual(sub.enviados[0]["mensaje"], textos.PERFIL_YO)
+        self.assertEqual(sub.enviados[0]["mensaje"], v(textos.PERFIL_YO))
 
     async def test_anuncia_cuando_sube_de_nivel(self):
         client, sub = self.preparar()
@@ -312,7 +313,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn(PREGUNTAS[0][0], sub.enviados[0]["mensaje"])
         await client.call(evento("c", autor="uid-1", nick="Steve"))
         #el fallo se avisa
-        self.assertEqual(sub.enviados[-1]["mensaje"], textos.TRIVIA_FALLO.format(nombre="Steve"))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.TRIVIA_FALLO.format(nombre="Steve")))
         #y su segundo intento ya no cuenta, aunque sea el bueno
         enviados_antes = len(sub.enviados)
         await client.call(evento("a", autor="uid-1", nick="Steve"))
@@ -342,7 +343,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!votar 2", autor="uid-2", message_id="m-2"))
             await asyncio.sleep(0.05)
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
-        self.assertIn("[B]▰▰▰▰▰▰▰▰ Desierto · 1 (100 %)", sub.enviados[-1]["mensaje"])
+        self.assertIn("[CB]▰▰▰▰▰▰▰▰ Desierto · 1 (100 %)", sub.enviados[-1]["mensaje"])
 
     async def test_cerrar_a_mano_cancela_el_cierre_automatico(self):
         with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.02):
@@ -392,7 +393,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!atacar", autor="uid-alex", nick="Alex"))
             self.assertEqual(len(sub.enviados), antes)
             await asyncio.sleep(0.05)
-        self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
+        self.assertTrue(any(e["mensaje"].startswith("[C]⚔ Alex") for e in sub.enviados[antes:]))
 
     def preparar_chats(self, sub, tipo=2, mis_chats=()):
         """El chat al que invitan a Bigotes ("chat-nuevo") y los chats donde ya está."""
@@ -777,7 +778,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
         #responder a un mensaje de Bigotes no cuenta: pide que menciones a alguien
         await client.call(respondiendo("!bola", UID_BOT))
-        self.assertEqual(sub.enviados[-1]["mensaje"], textos.ROLEPLAY_FORMATO.format(comando="bola"))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.ROLEPLAY_FORMATO.format(comando="bola")))
 
     async def test_aviso_de_version_nueva(self):
         versiones = [("26.3", "26.4-pre-2")]
@@ -805,7 +806,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados, [])
         client, sub = self.preparar(despedida=True)
         await client.call(evento(tipo=102, autor="uid-alex", nick="Alex"))
-        self.assertEqual(sub.enviados[-1]["mensaje"], textos.DESPEDIDA.format(nombre="Alex"))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.DESPEDIDA.format(nombre="Alex")))
 
     async def test_afk(self):
         client, sub = self.preparar(espera=0)
@@ -825,7 +826,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         from bot.sistemas import tags
         tags.crear(self.db, "123", "ip-server", "mc.ejemplo.com", "uid-lider")
         await client.call(evento("!ip-server"))
-        self.assertEqual(sub.enviados[-1]["mensaje"], "mc.ejemplo.com")
+        self.assertEqual(sub.enviados[-1]["mensaje"], "[C]mc.ejemplo.com")
         #algo que no es comando ni tag no responde
         enviados = len(sub.enviados)
         await client.call(evento("!nada-de-nada"))
@@ -888,7 +889,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!acepto", autor="uid-alex", nick="Alex"))
         #cada uno recibe sus fichas en un chat privado nuevo
         self.assertEqual(sorted(p["para"] for p in sub.privados), ["uid-alex", "uid-usuario"])
-        self.assertTrue(all(p["mensaje"].startswith("Tus fichas de dominó") for p in sub.privados))
+        self.assertTrue(all(p["mensaje"].startswith("[C]Tus fichas de dominó") for p in sub.privados))
         #y las fichas no salen en el chat
         self.assertNotIn("Tus fichas de dominó", sub.enviados[-1]["mensaje"])
         #la siguiente vez se usa el mismo chat privado, sin abrir otro
@@ -960,7 +961,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         await client.call(evento("!estado", rol=0))
         await client.call(evento("!estado", autor="uid-lider", rol=100))
-        self.assertEqual(sub.enviados[0]["mensaje"], textos.SOLO_STAFF)
+        self.assertEqual(sub.enviados[0]["mensaje"], v(textos.SOLO_STAFF))
         self.assertIn(INFORME, sub.enviados[1]["mensaje"])
 
     async def test_staff_sin_rol_en_el_mensaje_lo_consulta(self):
@@ -969,7 +970,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!estado", autor="uid-curador"))
         await client.call(evento("!estado", autor="uid-miembro"))
         self.assertIn(INFORME, sub.enviados[0]["mensaje"])
-        self.assertEqual(sub.enviados[1]["mensaje"], textos.SOLO_STAFF)
+        self.assertEqual(sub.enviados[1]["mensaje"], v(textos.SOLO_STAFF))
 
     async def test_staff_por_lista(self):
         client, sub = self.preparar(staff_ids=frozenset({"uid-amigo"}))

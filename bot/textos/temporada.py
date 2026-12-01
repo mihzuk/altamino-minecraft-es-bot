@@ -20,7 +20,7 @@ PREMIO_ESMERALDAS = "{esmeraldas} esmeraldas"
 PREMIO_ARTICULO = "el fondo exclusivo «{nombre}»"
 PASE_SIGUIENTE = "Te faltan {faltan} puntos para {premio}"
 PASE_COMPLETO = "¡Has completado el pase de esta temporada!"
-PASE_COBRADO = "[CB]✦ ¡Pase de temporada! ✦\n[C]{nombre} llega a {puntos} puntos y se lleva {premio}."
+PASE_COBRADO = "[CB]⛏ ¡Pase de temporada! ⛏\n[C]{nombre} llega a {puntos} puntos y se lleva {premio}."
 
 
 def ficha_temporada(nombre: str, dias: int, puntos: str, meta: str, pase: list[tuple[str, str, bool]],
@@ -31,7 +31,7 @@ def ficha_temporada(nombre: str, dias: int, puntos: str, meta: str, pase: list[t
         centrado(f"Tienes {puntos} puntos. {meta}"),
         "",
         "[B]Pase",
-        *(f"{'✓' if hecho else '◦'} {p} puntos: {premio}" for p, premio, hecho in pase),
+        *(f"{'✓' if hecho else '◆'} {p} puntos: {premio}" for p, premio, hecho in pase),
         "",
         "[B]Clasificación",
         *(f"{MEDALLAS[i] if i < 3 else VIÑETA} {n} — {p}" for i, (n, p) in enumerate(tabla)),
@@ -47,7 +47,7 @@ def ficha_temporada(nombre: str, dias: int, puntos: str, meta: str, pase: list[t
 def cierre_temporada(nombre: str, podio: list[tuple[str, str, str]]) -> str:
     """podio: (nombre, puntos, esmeraldas)."""
     return bloque(
-        f"[CB]✦ ¡Fin de la temporada de {nombre}! ✦",
+        f"[CB]⛏ ¡Fin de la temporada de {nombre}! ⛏",
         *(f"[C]{MEDALLAS[i]} {n} — {p} puntos · +{e} esmeraldas" for i, (n, p, e) in enumerate(podio)),
         centrado(f"Empieza una temporada nueva: todos a cero. Mira cómo va con {P}temporada"),
     )

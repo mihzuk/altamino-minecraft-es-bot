@@ -59,7 +59,7 @@ def victoria_jefe(jefe: str, frase: str, filas: list[tuple[str, str, str]], golp
                   extra_final: int, extra_mejor: int) -> str:
     """filas: (nombre, daño, esmeraldas), de más a menos daño."""
     return bloque(
-        f"[CB]✦ ¡{jefe} vencido! ✦",
+        f"[CB]⛏ ¡{jefe} vencido! ⛏",
         centrado(frase),
         "",
         "[B]Premios",
@@ -69,7 +69,7 @@ def victoria_jefe(jefe: str, frase: str, filas: list[tuple[str, str, str]], golp
     )
 
 
-PIE_VICTORIA = "[CB]✦ ¡{jefe} vencido! ✦\n[C]{personas} valientes se reparten el botín."
+PIE_VICTORIA = "[CB]⛏ ¡{jefe} vencido! ⛏\n[C]{personas} valientes se reparten el botín."
 JEFE_MOB = "\n¡Y {nombre} se encuentra un {mob} ({rareza}) entre los restos! Ya está en su colección."
 #lo que se gana al vencer a cada jefe, además de las esmeraldas
 JEFE_EXCLUSIVOS = {

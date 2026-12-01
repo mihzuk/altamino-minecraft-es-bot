@@ -42,7 +42,7 @@ def trivia_pregunta(pregunta: str, opciones: list[tuple[str, str]], segundos: in
 
 #{nombre}, {letra}, {respuesta} y {total} se rellenan al acertar
 TRIVIA_ACIERTO = bloque(
-    "[CB]✦ ¡{nombre} ha acertado! ✦",
+    "[CB]⛏ ¡{nombre} ha acertado! ⛏",
     centrado("Era la {letra}) {respuesta}"),
     centrado("Lleva {total} aciertos en la trivia"),
     cierre(),
@@ -52,7 +52,7 @@ TRIVIA_ACIERTO = bloque(
 TRIVIA_FALLO = "Esa no es, {nombre}. Solo valía tu primer intento, ¡suerte en la próxima!"
 
 TRIVIA_TIEMPO = bloque(
-    "[CB]✦ ¡Se acabó el tiempo! ✦",
+    "[CB]⛏ ¡Se acabó el tiempo! ⛏",
     centrado("La respuesta era la {letra}) {respuesta}"),
     cierre("a la próxima será"),
 )
@@ -64,7 +64,7 @@ BOLA_FORMATO = f"Hazme una pregunta: {P}8ball ¿Encontraré diamantes hoy?"
 
 def bola_magica(pregunta: str, respuesta: str) -> str:
     return bloque(
-        "[CB]✦ ʟᴀ ʙᴏʟᴀ ᴍᴀɢɪᴄᴀ ✦",
+        "[CB]⛏ ʟᴀ ʙᴏʟᴀ ᴍᴀɢɪᴄᴀ ⛏",
         "[CI]" + pregunta,
         "",
         centrado(respuesta),
@@ -73,7 +73,7 @@ def bola_magica(pregunta: str, respuesta: str) -> str:
 
 def ruleta(nombre: str, premio: str) -> str:
     return bloque(
-        "[CB]✦ ʀᴜʟᴇᴛᴀ ᴅᴇ ʙɪɢᴏᴛᴇꜱ ✦",
+        "[CB]⛏ ʀᴜʟᴇᴛᴀ ᴅᴇ ʙɪɢᴏᴛᴇꜱ ⛏",
         centrado(f"{nombre} gira la ruleta y le toca..."),
         "[CB]" + premio,
     )
@@ -82,7 +82,7 @@ def ruleta(nombre: str, premio: str) -> str:
 SHIP_FORMATO = f"Menciona a dos personas ({P}ship @a @b) o a una para mirarla contigo."
 SHIP_MISMO = "Quererse a uno mismo está muy bien, pero para el ship hacen falta dos."
 SHIP_BIGOTES = "Con Bigotes cualquiera hace buena pareja. Es un hecho científico"
-PIE_SHIP = "[C]✦ {a} + {b}: {porcentaje}% ✦"
+PIE_SHIP = "[C]⛏ {a} + {b}: {porcentaje}% ⛏"
 
 
 def ship(a: str, b: str, porcentaje: int, barra: str, pareja: str, frase: str) -> str:
@@ -153,7 +153,7 @@ ENCADENADA_MISMO = "No vale jugar dos veces seguidas. Deja que conteste otra per
 
 def encadenada_inicio(palabra: str, letra: str) -> str:
     return bloque(
-        "[CB]✦ ᴘᴀʟᴀʙʀᴀ ᴇɴᴄᴀᴅᴇɴᴀᴅᴀ ✦",
+        "[CB]⛏ ᴘᴀʟᴀʙʀᴀ ᴇɴᴄᴀᴅᴇɴᴀᴅᴀ ⛏",
         centrado(f"Empiezo yo: {palabra.upper()}"),
         centrado(f"La siguiente empieza por «{letra.upper()}». Sin repetir y sin jugar dos veces seguidas."),
         "[CI]Si pasa un minuto sin palabra, gana el último que acertó",
@@ -169,6 +169,6 @@ def encadenada_final(ganador: str | None, palabras: int) -> str:
     if not ganador:
         return centrado("Nadie siguió la cadena... ¡otra vez será!")
     return bloque(
-        "[CB]✦ ᴘᴀʟᴀʙʀᴀ ᴇɴᴄᴀᴅᴇɴᴀᴅᴀ ✦",
+        "[CB]⛏ ᴘᴀʟᴀʙʀᴀ ᴇɴᴄᴀᴅᴇɴᴀᴅᴀ ⛏",
         centrado(f"Se acabó el tiempo: ¡gana {ganador}! Cadena de {palabras} palabras."),
     )

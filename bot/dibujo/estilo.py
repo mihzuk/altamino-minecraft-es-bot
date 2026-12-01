@@ -12,19 +12,27 @@ Cómo funciona el formato de Amino (y de AltAmino):
   la biografía del perfil, y también blogs y wikis.
 - Las menciones necesitan marcas invisibles alrededor del nombre (ver mencion()).
 
-Estilo de Bigotes: títulos dentro del marco ╭─ ✦ ─╮ en [CB] y versalitas, secciones con ✦,
-viñetas ◦, separadores ┈ ⋆ ┈ y el gatito ᓚᘏᗢ al cerrar. Nada de flechas ni píxeles. Los
-comandos se escriben siempre en letra normal, para que se puedan copiar.
+Estilo de Bigotes (Minecraft, elegido por el dueño el 2026-12-01), TODO CENTRADO:
+- Títulos en [CB] y versalitas entre picos: [CB]⛏ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ⛏
+- Barras de bloques como separador: ▰▰▰▰▰▰▰▰▰▰▰▰ (y barras de progreso ▰▰▰▱▱ con barra()).
+- Secciones subrayadas en [CU], viñetas ◆ y el cierre en cursiva con el gatito ᓚᘏᗢ.
+- vestir() centra cualquier mensaje justo antes de enviarlo: las líneas sin código pasan a [C]
+  y a los códigos sin C se les añade. Así hasta las respuestas de una línea salen centradas.
+Nada de flechas ni píxeles. Los comandos se escriben siempre en letra normal, para que se
+puedan copiar.
 """
 
 import re
 import unicodedata
 
-#marco redondeado para los títulos, como en los blogs de Amino
-MARCO_ARRIBA = "[C]╭─────── ✦ ───────╮"
-MARCO_ABAJO = "[C]╰─────── ✦ ───────╯"
-SEPARADOR = "[C]┈┈┈┈┈┈ ⋆ ┈┈┈┈┈┈"
-VIÑETA = "◦"
+#barra de bloques, el separador de todo
+BARRA = "▰▰▰▰▰▰▰▰▰▰▰▰"
+MARCO_ARRIBA = f"[C]{BARRA}"
+MARCO_ABAJO = f"[C]{BARRA}"
+SEPARADOR = f"[C]{BARRA}"
+VIÑETA = "◆"
+#el pico que rodea los títulos
+PICO = "⛏"
 #el gatito de Bigotes
 GATO = "ᓚᘏᗢ"
 
@@ -54,16 +62,17 @@ def versalitas(texto: str) -> str:
 
 
 def encabezado(titulo: str, subtitulo: str | None = None) -> str:
-    """Título dentro del marco, con un subtítulo opcional en cursiva."""
-    lineas = [MARCO_ARRIBA, f"[CB]{versalitas(titulo)}"]
+    """El título entre picos, con un subtítulo opcional en cursiva y la barra de bloques debajo."""
+    lineas = [f"[CB]{PICO} {versalitas(titulo)} {PICO}"]
     if subtitulo:
         lineas.append(f"[CI]{subtitulo}")
-    lineas.append(MARCO_ABAJO)
+    lineas.append(SEPARADOR)
     return "\n".join(lineas)
 
 
 def seccion(texto: str) -> str:
-    return f"[B]✦ {versalitas(texto)}"
+    """El nombre de una parte del mensaje, centrado y subrayado."""
+    return f"[CU]{texto}"
 
 
 def centrado(texto: str) -> str:
@@ -71,31 +80,35 @@ def centrado(texto: str) -> str:
 
 
 def cierre(texto: str = "¡miau!") -> str:
-    return f"[C]{GATO} {texto}"
+    return f"[CI]{GATO} {texto}"
+
+
+def barra(valor: float, maximo: float, largo: int = 7) -> str:
+    """Una barra de progreso de bloques: barra(5, 7) -> "▰▰▰▰▰▱▱"."""
+    llenos = 0 if maximo <= 0 else round(max(0.0, min(1.0, valor / maximo)) * largo)
+    return "▰" * llenos + "▱" * (largo - llenos)
 
 
 def lista(filas: list[tuple[str, str]], etiquetas_versalitas: bool = False) -> str:
-    """Una fila por elemento: ◦ nombre — descripción."""
+    """Una fila por elemento: ◆ nombre — descripción."""
     lineas = []
     for nombre, descripcion in filas:
         if etiquetas_versalitas:
             nombre = versalitas(nombre)
-        lineas.append(f"{VIÑETA} {nombre} — {descripcion}")
+        lineas.append(f"[C]{VIÑETA} {nombre} — {descripcion}")
     return "\n".join(lineas)
 
 
-#piezas del menú de ayuda, al estilo de los menús de bots de Amino
-PUNTOS = "[C]. . . . . . . . . . . . . . . . ."
-VIÑETA_MENU = "𓏲"
-CIERRE_MENU = f"[C]✧ ─────── {GATO} ─────── ✧"
+#piezas del menú de ayuda
+PUNTOS = SEPARADOR
+VIÑETA_MENU = VIÑETA
+CIERRE_MENU = f"[C]▰▰▰▰ {GATO} ▰▰▰▰"
 LINEA_VACIA = "[C]"
 
 
 def titulo_seccion(texto: str) -> str:
-    """"Juegos" -> "[C]୨ ᴊ ᴜ ᴇ ɢ ᴏ ꜱ ୧": versalitas con las letras separadas."""
-    palabras = versalitas(texto).split()
-    separadas = "   ".join(" ".join(palabra) for palabra in palabras)
-    return f"[C]୨ {separadas} ୧"
+    """"Juegos" -> "[CB]⛏ ᴊᴜᴇɢᴏꜱ ⛏"."""
+    return f"[CB]{PICO} {versalitas(texto)} {PICO}"
 
 
 def fila_menu(comando: str, descripcion: str) -> str:
@@ -132,6 +145,24 @@ def limpiar_nick(nick: str | None, largo: int = 30) -> str:
 def bloque(*partes: str) -> str:
     """Une las partes de un mensaje, una debajo de otra."""
     return "\n".join(partes)
+
+
+_CODIGO_LINEA = re.compile(r"^\[([CBIUS]+)\]")
+
+
+def vestir(texto: str) -> str:
+    """Centra todo el mensaje: cada línea sin código pasa a [C] y a los códigos sin C se les
+    añade ([B] -> [CB]). Se aplica justo antes de enviar cualquier cosa."""
+    lineas = []
+    for linea in texto.split("\n"):
+        codigo = _CODIGO_LINEA.match(linea)
+        if codigo is None:
+            lineas.append(f"[C]{linea}")
+        elif "C" not in codigo.group(1):
+            lineas.append(f"[C{codigo.group(1)}]{linea[codigo.end():]}")
+        else:
+            lineas.append(linea)
+    return "\n".join(lineas)
 
 
 def quitar_formato(texto: str) -> str:

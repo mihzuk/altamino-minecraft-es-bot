@@ -29,7 +29,7 @@ def paso_expedicion(lineas: list[str]) -> str:
 
 
 EXPEDICION_FORMATO = f"¿A dónde? {P}expedicion mina, {P}expedicion nether o {P}expedicion end."
-EXPEDICION_SALE = "[CB]✦ {nombre} parte hacia {zona} ✦"
+EXPEDICION_SALE = "[CB]⛏ {nombre} parte hacia {zona} ⛏"
 EXPEDICION_EN_CURSO = f"Ya estás de expedición. Sigue con {P}elegir a o {P}elegir b (o mira dónde vas con {P}expedicion)."
 EXPEDICION_REQUISITO = f"Para entrar en {{zona}} hace falta {{herramienta}}. Mira las {P}recetas."
 EXPEDICION_ESPERA = "Aún estás recuperándote de tu viaje por {zona}. Podrás volver en {cuando}."

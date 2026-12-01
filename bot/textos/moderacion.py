@@ -41,7 +41,7 @@ def aviso_automod(nombre: str, chat: str, faltas: list[tuple[str, str]], texto: 
                   acciones: list[str] | None = None) -> str:
     """faltas: (filtro, detalle). acciones: lo que ha hecho Bigotes (borrar, sacar del chat)."""
     return bloque(
-        "[B]✦ ᴀᴜᴛᴏᴍᴏᴅ",
+        "[B]◆ ᴀᴜᴛᴏᴍᴏᴅ",
         f"{VIÑETA} Quién: {nombre}",
         f"{VIÑETA} En: {chat}",
         *[f"{VIÑETA} {NOMBRES_FILTRO.get(f, f).capitalize()}{f': {d}' if d else ''}" for f, d in faltas],
@@ -52,7 +52,7 @@ def aviso_automod(nombre: str, chat: str, faltas: list[tuple[str, str]], texto: 
 
 def aviso_raid(cuantos: int, minutos: int, silenciados: int = 0, minutos_silencio: int = 0) -> str:
     return bloque(
-        "[B]✦ ᴀɴᴛɪ-ʀᴀɪᴅ",
+        "[B]◆ ᴀɴᴛɪ-ʀᴀɪᴅ",
         f"{VIÑETA} Han entrado {cuantos} personas nuevas en {minutos} minutos.",
         *([f"{VIÑETA} He puesto {silenciados} chats públicos en solo lectura {minutos_silencio} minutos."]
           if silenciados else []),
@@ -62,11 +62,11 @@ def aviso_raid(cuantos: int, minutos: int, silenciados: int = 0, minutos_silenci
 
 #en el chat que se pone en solo lectura por un raid, y al abrirlo otra vez
 SILENCIO_RAID = bloque(
-    "[CB]✦ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ✦",
+    "[CB]⛏ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ⛏",
     "[C]Está entrando mucha gente nueva de golpe: cierro el chat",
     "[C]unos minutos por seguridad. ¡Ahora vuelvo! ᓚᘏᗢ",
 )
-FIN_SILENCIO = "[C]✦ ¡Chat abierto otra vez! Gracias por la paciencia. ᓚᘏᗢ"
+FIN_SILENCIO = "[C]◆ ¡Chat abierto otra vez! Gracias por la paciencia. ᓚᘏᗢ"
 
 
 #historial

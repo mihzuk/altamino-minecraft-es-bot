@@ -92,12 +92,12 @@ class TestComandos(unittest.TestCase):
 
     def test_ayuda_de_un_comando(self):
         respuesta = responder("!ayuda trivia")
-        self.assertIn("𓏲 !trivia ── una pregunta de Minecraft", respuesta)
+        self.assertIn("◆ !trivia ── una pregunta de Minecraft", respuesta)
         self.assertIn("primer intento", respuesta)
         #con el ! delante y en mayúsculas también
         self.assertEqual(responder("!ayuda !TRIVIA"), respuesta)
         #un comando sin detalles enseña solo su línea
-        self.assertEqual(responder("!ayuda dado"), "[C]𓏲 !dado ── tiro un dado con la patita")
+        self.assertEqual(responder("!ayuda dado"), "[C]◆ !dado ── tiro un dado con la patita")
 
     def test_la_ayuda_del_staff_solo_para_el_staff(self):
         self.assertEqual(responder("!ayuda sortear"), textos.AYUDA)
@@ -113,8 +113,8 @@ class TestComandos(unittest.TestCase):
 
     def test_cada_seccion_con_su_comando(self):
         juegos = responder("!ayuda-juegos")
-        self.assertIn("[C]୨ ᴊ ᴜ ᴇ ɢ ᴏ ꜱ ୧", juegos)
-        self.assertIn("[C]𓏲 !trivia ── una pregunta de Minecraft", juegos)
+        self.assertIn("[CB]⛏ ᴊᴜᴇɢᴏꜱ ⛏", juegos)
+        self.assertIn("[C]◆ !trivia ── una pregunta de Minecraft", juegos)
         self.assertNotIn("!reglas", juegos)
         #también con espacio
         self.assertEqual(responder("!ayuda juegos"), juegos)
@@ -131,7 +131,7 @@ class TestComandos(unittest.TestCase):
         self.assertIn("Bigotes delante", responder("!ayuda top-mensajes"))
 
     def test_titulo_de_seccion_con_varias_palabras(self):
-        self.assertEqual(estilo.titulo_seccion("Para todos"), "[C]୨ ᴘ ᴀ ʀ ᴀ   ᴛ ᴏ ᴅ ᴏ ꜱ ୧")
+        self.assertEqual(estilo.titulo_seccion("Para todos"), "[CB]⛏ ᴘᴀʀᴀ ᴛᴏᴅᴏꜱ ⛏")
 
 
 class TestEstilo(unittest.TestCase):
@@ -149,7 +149,24 @@ class TestEstilo(unittest.TestCase):
 
     def test_los_mensajes_largos_usan_formato(self):
         for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex", ["Respeta"], "", [], [])):
-            self.assertTrue(texto.startswith(estilo.MARCO_ARRIBA))
+            #empiezan con el título entre picos y llevan la barra de bloques
+            self.assertTrue(texto.startswith(f"[CB]{estilo.PICO} "))
+            self.assertIn(estilo.SEPARADOR, texto)
+
+
+class TestEstiloMinecraft(unittest.TestCase):
+    def test_vestir_lo_centra_todo(self):
+        self.assertEqual(estilo.vestir("hola"), "[C]hola")
+        self.assertEqual(estilo.vestir("[B]negrita\n[CI]ya centrada\n\nlibre"),
+                         "[CB]negrita\n[CI]ya centrada\n[C]\n[C]libre")
+        #los corchetes que no son códigos se quedan como texto
+        self.assertEqual(estilo.vestir("[Perfil|enlace]"), "[C][Perfil|enlace]")
+
+    def test_barra_de_progreso(self):
+        self.assertEqual(estilo.barra(5, 7), "▰▰▰▰▰▱▱")
+        self.assertEqual(estilo.barra(0, 7), "▱▱▱▱▱▱▱")
+        self.assertEqual(estilo.barra(99, 7), "▰▰▰▰▰▰▰")
+        self.assertEqual(estilo.barra(1, 0), "▱▱▱▱▱▱▱")
 
 
 class TestStaff(unittest.TestCase):
@@ -446,7 +463,7 @@ class TestTop(unittest.TestCase):
         ])
         respuesta = top("!top", sub_client=sub)
         self.assertIn("rankingType=3", sub.rutas[0])
-        self.assertIn("[B]◦ 1. Annn — 12 de reputación · nivel 3", respuesta)
+        self.assertIn("[B]◆ 1. Annn — 12 de reputación · nivel 3", respuesta)
         #sin nick sale el nombre por defecto
         self.assertIn("2. " + textos.NOMBRE_POR_DEFECTO + " — 6 de reputación", respuesta)
 
@@ -473,7 +490,7 @@ class TestTop(unittest.TestCase):
             {"nickname": "x" * 80, "reputation": 1, "level": 1},
         ])
         respuesta = top("!top", sub_client=sub)
-        self.assertIn("[B]◦ 1. ᰨ 🖤 Chubi — 6 de reputación", respuesta)
+        self.assertIn("[B]◆ 1. ᰨ 🖤 Chubi — 6 de reputación", respuesta)
         self.assertIn("x" * 30 + "…", respuesta)
         self.assertNotIn("x" * 31, respuesta)
 
@@ -519,8 +536,8 @@ class TestTop(unittest.TestCase):
             for _ in range(5 - i):
                 db.registrar_mensaje("123", f"uid-{i}", f"Jugador{i}")
         respuesta = top("!top mensajes", db=db)
-        self.assertIn("[B]◦ 3. Jugador2", respuesta)
-        self.assertIn("\n◦ 4. Jugador3", respuesta)
+        self.assertIn("[B]◆ 3. Jugador2", respuesta)
+        self.assertIn("\n◆ 4. Jugador3", respuesta)
 
     def test_la_columna_de_la_base_de_datos_no_viene_de_fuera(self):
         with self.assertRaises(ValueError):
@@ -1584,7 +1601,7 @@ class TestMantenimiento(unittest.TestCase):
         avisados = [chat for chat, _ in self.falso.enviados]
         self.assertEqual(avisados, ["chat-general", "chat-grupo"])
         self.assertIn("nuevas funciones", self.falso.enviados[0][1])
-        self.assertTrue(self.falso.biografia.startswith("[CB]✦ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦\n[CI]nuevas funciones"))
+        self.assertTrue(self.falso.biografia.startswith("[CB]⛏ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ⛏\n[CI]nuevas funciones"))
         self.assertTrue(self.falso.biografia.endswith("¡Miau! Soy Bigotes"))
         self.assertEqual(self.apagado, [True])
 
@@ -2267,7 +2284,7 @@ class TestLogros(unittest.TestCase):
         self.assertEqual([lg.clave for lg in logros.revisar(db, "123", "uid-1")], ["enamorado"])
         texto = asyncio.run(comandos.responder("!logros", contexto(db=db, autor_id="uid-1", autor_nick="Alex")))
         self.assertIn("2 de", texto)
-        self.assertIn("✦ Charlatán", texto)
+        self.assertIn("◆ Charlatán", texto)
 
 
 class TestJuegosDeMesa(unittest.TestCase):

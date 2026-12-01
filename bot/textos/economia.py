@@ -1,8 +1,12 @@
 """Economía: diario, minar, inventario, vender, craftear, dar, tienda, mercado y misiones."""
 
 from bot.dibujo.estilo import (
+    SEPARADOR,
+    VIÑETA,
+    barra,
     bloque,
     centrado,
+    cierre,
     lista,
     seccion,
 )
@@ -13,12 +17,19 @@ DIARIO_YA = "Ya has cobrado hoy. Vuelve mañana, que los aldeanos no regalan esm
 
 
 def diario(esmeraldas: int, racha: int, total: int) -> str:
-    racha_texto = f"Racha de {racha} días seguidos" if racha > 1 else "Vuelve mañana para empezar una racha"
+    if racha > 1:
+        #la barra se llena con una semana de racha
+        racha_texto = f"Racha: {racha} días {barra(min(racha, 7), 7)}"
+    else:
+        racha_texto = "Vuelve mañana para empezar una racha"
     return bloque(
-        "[CB]✦ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ✦",
-        centrado(f"+{esmeraldas} esmeraldas"),
-        centrado(racha_texto),
+        "[CB]⛏ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ⛏",
+        SEPARADOR,
+        f"[CB]{VIÑETA} +{esmeraldas} esmeraldas",
+        f"[C]{VIÑETA} {racha_texto}",
         centrado(f"Ahora tienes {total}"),
+        SEPARADOR,
+        cierre("Vuelve mañana, aventurero"),
     )
 
 
@@ -28,7 +39,7 @@ ESPERA_ACCION = f"Aún estás descansando. Podrás {P}{{accion}} otra vez en {{c
 def accion_economia(frase: str, espera: str, herramienta: str | None = None) -> str:
     con = f" · con {herramienta}" if herramienta else ""
     return bloque(
-        centrado(f"✦ {frase} ✦"),
+        centrado(f"⛏ {frase} ⛏"),
         f"[CI]Véndelo con {P}vender · otra vez en {espera}{con}",
     )
 
@@ -52,7 +63,7 @@ VENDER_OK = "Vendido: {cosas}. Ganas {ganado} esmeraldas y ahora tienes {total}.
 
 
 VENDER_SIN_PRECIO = "{material} no se puede vender: sirve para craftear."
-MISION_COMPLETA = "[CB]✦ ¡Misión cumplida! {mision}: +{premio} esmeraldas ✦"
+MISION_COMPLETA = "[CB]⛏ ¡Misión cumplida! {mision}: +{premio} esmeraldas ⛏"
 
 
 def recetas(filas: list[tuple[str, str]]) -> str:

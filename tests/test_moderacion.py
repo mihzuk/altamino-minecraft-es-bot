@@ -141,7 +141,7 @@ class TestComandos(unittest.TestCase):
         m.apuntar(self.db, "123", "uid-steve", "Steve", m.AUTOMOD, "flood: 6 mensajes en 10 s")
         m.apuntar(self.db, "123", "uid-steve", "Steve", m.AUTOMOD, "palabra prohibida: tonto")
         historial = self.c("!historial @Steve", staff=True, menciones=["uid-steve"])
-        self.assertIn("ʜɪꜱᴛᴏʀɪᴀʟ ᴅᴇ Steve", historial)
+        self.assertIn("[CU]Historial de Steve", historial)
         self.assertIn("Avisos del automod: 2", historial)
         self.assertLess(historial.index("palabra prohibida"), historial.index("flood"))
 

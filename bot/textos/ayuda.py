@@ -3,6 +3,7 @@
 from bot.dibujo.estilo import (
     CIERRE_MENU,
     LINEA_VACIA,
+    VIÑETA,
     bloque,
     centrado,
     encabezado,
@@ -379,14 +380,14 @@ def tutorial(nombre: str, pasos: list[tuple[str, str, bool]], premio: str) -> st
     hechos = sum(1 for _, _, hecho in pasos if hecho)
     return bloque(
         encabezado("Primeros pasos", f"{nombre}: {hechos} de {len(pasos)}"),
-        *(f"{'✓' if hecho else '◦'} {texto}: {P}{comando}" for texto, comando, hecho in pasos),
+        *(f"{'✓' if hecho else '◆'} {texto}: {P}{comando}" for texto, comando, hecho in pasos),
         "",
         centrado(f"Se marcan solos al hacerlos. Al acabar: {premio} esmeraldas y un título"),
         centrado(f"Mira tu avance con {P}empezar"),
     )
 
 
-TUTORIAL_PREMIO = ("[CB]✦ ¡Primeros pasos completados! ✦\n"
+TUTORIAL_PREMIO = ("[CB]⛏ ¡Primeros pasos completados! ⛏\n"
                    f"[C]Te llevas {{premio}} esmeraldas y el título «Aventurero de Bigotes» ({P}titulo). "
                    f"Ahora ya puedes con todo: mira el {P}ayuda.")
 TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por la colección de mobs ({P}explorar) y los {P}logros!"
@@ -423,6 +424,6 @@ AYUDA_STAFF = ayuda_seccion(SECCION_STAFF[0], SECCION_STAFF[2])
 def ayuda_comando(fila: tuple[str, str], detalle: str | None) -> str:
     """La ayuda de un solo comando: !ayuda trivia."""
     return bloque(
-        fila_menu(*fila) if fila[1] else centrado("𓏲 " + fila[0]),
+        fila_menu(*fila) if fila[1] else centrado(f"{VIÑETA} {fila[0]}"),
         *([LINEA_VACIA, centrado(detalle)] if detalle else []),
     )

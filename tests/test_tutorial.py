@@ -32,7 +32,7 @@ class TestTutorial(unittest.TestCase):
         texto = self.c("!empezar")
         self.assertIn("2 de 7", texto)
         self.assertIn("✓ Cobra tu recompensa diaria", texto)
-        self.assertIn("◦ Encuentra tu primer mob", texto)
+        self.assertIn("◆ Encuentra tu primer mob", texto)
 
     def test_premio_al_acabar_una_vez(self):
         self.c("!diario")

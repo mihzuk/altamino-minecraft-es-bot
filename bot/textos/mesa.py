@@ -24,7 +24,7 @@ NO_JUEGAS = "No estás jugando en esta partida."
 def reto(retador: str, retado: str, juego: str, apuesta: int) -> str:
     con_apuesta = f" apostando {apuesta} esmeraldas" if apuesta else ""
     return bloque(
-        f"[CB]✦ ¡Reto de {juego}! ✦",
+        f"[CB]⛏ ¡Reto de {juego}! ⛏",
         centrado(f"{mencion(retado)}, {retador} te reta{con_apuesta}"),
         centrado(f"Escribe {P}acepto o {P}rechazo (tienes 2 minutos)"),
     )
@@ -32,7 +32,7 @@ def reto(retador: str, retado: str, juego: str, apuesta: int) -> str:
 
 def turno(juego: str, tablero: str, jugador: str, como_mover: str, apuesta: int, aviso: str = "") -> str:
     return bloque(
-        f"[CB]✦ {juego} ✦" + (f" · bote: {apuesta * 2} esmeraldas" if apuesta else ""),
+        f"[CB]⛏ {juego} ⛏" + (f" · bote: {apuesta * 2} esmeraldas" if apuesta else ""),
         *([tablero] if tablero else []),
         *([f"[CB]{aviso}"] if aviso else []),
         centrado(f"Te toca, {mencion(jugador)}: {como_mover}"),
@@ -45,7 +45,7 @@ def final(juego: str, tablero: str, ganador: str | None, premio: int, motivo: st
     else:
         resultado = f"¡Gana {ganador}!" + (f" Se lleva {premio} esmeraldas." if premio else "")
     return bloque(
-        f"[CB]✦ {juego}: fin de la partida ✦",
+        f"[CB]⛏ {juego}: fin de la partida ⛏",
         *([tablero] if tablero else []),
         *([centrado(motivo)] if motivo else []),
         centrado(resultado),
@@ -76,7 +76,7 @@ RESOLVER_FORMATO = f"Escribe la palabra: {P}resolver creeper"
 
 def ahorcado(oculta: str, vidas: int, fallos: list[str], aviso: str = "") -> str:
     return bloque(
-        "[CB]✦ ᴀʜᴏʀᴄᴀᴅᴏ ✦",
+        "[CB]⛏ ᴀʜᴏʀᴄᴀᴅᴏ ⛏",
         *([centrado(aviso)] if aviso else []),
         f"[CB]{oculta}",
         centrado(f"Vidas: {'♥' * vidas}{'♡' * (6 - vidas)}" + (f" · fallos: {' '.join(fallos)}" if fallos else "")),
@@ -90,7 +90,7 @@ def ahorcado_final(palabra: str, ganado: bool, nombre: str | None) -> str:
     else:
         texto = "¡Sin vidas! Un creeper se ha llevado al pobre aldeano."
     return bloque(
-        "[CB]✦ ᴀʜᴏʀᴄᴀᴅᴏ ✦",
+        "[CB]⛏ ᴀʜᴏʀᴄᴀᴅᴏ ⛏",
         f"[CB]{palabra.upper()}",
         centrado(texto),
     )

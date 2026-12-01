@@ -17,7 +17,7 @@ COLECCION_COMPLETA = ("\n[CB]¡Colección completa! Te llevas el título «Colec
 def hallazgo(nombre: str, lugar: str, mob: str, rareza: str, estado: str, dato: str, progreso: str,
              brillante: bool) -> str:
     return bloque(
-        "[CB]✦ ᴇxᴘʟᴏʀᴀᴄɪᴏ́ɴ ✦",
+        "[CB]⛏ ᴇxᴘʟᴏʀᴀᴄɪᴏ́ɴ ⛏",
         centrado(f"{nombre} explora {lugar} y se encuentra con..."),
         f"[CB]{mob}" + (" ✨" if brillante else ""),
         centrado(f"{rareza}{' · brillante' if brillante else ''} · {estado}"),
@@ -37,7 +37,7 @@ EXPLORAR_POBRE = "Explorar sin esperar cuesta {precio} esmeraldas y tienes {tien
 
 COLECCION_VACIA = f"Aún no tienes ningún mob. ¡Sal a buscarlos con {P}explorar!"
 COLECCION_VACIA_OTRO = "{nombre} aún no tiene ningún mob."
-PIE_COLECCION = "[C]✦ ᴄᴏʟᴇᴄᴄɪᴏ́ɴ ✦\n[CI]{nombre}: {tiene} de {total} mobs"
+PIE_COLECCION = "[C]⛏ ᴄᴏʟᴇᴄᴄɪᴏ́ɴ ⛏\n[CI]{nombre}: {tiene} de {total} mobs"
 
 
 def album(nombre: str, tiene: int, total: int, rarezas: list[tuple[str, list[tuple[str, int, bool]], int]]) -> str:
@@ -54,7 +54,7 @@ MOB_FORMATO = f"¿Qué mob? Por ejemplo {P}mob creeper. Mira los tuyos con {P}co
 MOB_TIENES = "Tienes {copias}"
 MOB_NO_TIENES = "Aún no lo has encontrado"
 MOB_VALOR = "Liberarlo da {valor} esmeraldas"
-PIE_MOB = "[C]✦ {mob} ✦"
+PIE_MOB = "[C]⛏ {mob} ⛏"
 
 
 def ficha_mob(mob: str, rareza: str, lugar: str, dato: str, estado: str, valor: str) -> str:
@@ -92,7 +92,7 @@ ADIVINA_NOMBRE = "¿Quién es?"
 ADIVINA_ETIQUETA = "Adivina el mob"
 ADIVINA_DATO = "Vive en {lugar}. ¡Escribe su nombre en el chat!"
 ADIVINA_ESTADO = "Escribe su nombre en el chat"
-ADIVINA_INICIO = ("[CB]✦ ¿Qué mob es? ✦\n[C]Vive en {lugar}. El primero que escriba su nombre gana. "
+ADIVINA_INICIO = ("[CB]⛏ ¿Qué mob es? ⛏\n[C]Vive en {lugar}. El primero que escriba su nombre gana. "
                   "Tenéis {segundos} segundos y habrá pistas.")
 ADIVINA_PISTA = "[C]Pista: {pista}"
 ADIVINA_LETRAS = "es {rareza}, empieza por «{letra}» y tiene {letras} letras"

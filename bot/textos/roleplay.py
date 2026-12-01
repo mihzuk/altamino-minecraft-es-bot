@@ -22,7 +22,7 @@ DESBLOQUEAR_NO = "No tenías bloqueado a {nombre}."
 
 
 def roleplay(frase: str) -> str:
-    return centrado(f"✦ {frase} ✦")
+    return centrado(f"⛏ {frase} ⛏")
 
 
 #matrimonio
@@ -41,7 +41,7 @@ DIVORCIO_OK = "Hecho. Ya no estás casado/a con {pareja}. Bigotes se queda con e
 
 def propuesta(de: str, para: str) -> str:
     return bloque(
-        "[CB]✦ ᴘʀᴏᴘᴜᴇꜱᴛᴀ ᴅᴇ ᴍᴀᴛʀɪᴍᴏɴɪᴏ ✦",
+        "[CB]⛏ ᴘʀᴏᴘᴜᴇꜱᴛᴀ ᴅᴇ ᴍᴀᴛʀɪᴍᴏɴɪᴏ ⛏",
         centrado(f"{mencion(para)}, {de} se arrodilla con un anillo de diamante"),
         centrado(f"Tienes 5 minutos para escribir {P}aceptar o {P}rechazar"),
     )

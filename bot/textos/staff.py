@@ -62,21 +62,21 @@ MANTENIMIENTO_ERROR = "No he podido prepararlo todo para el mantenimiento. Sigo 
 MANTENIMIENTO_OK = "Avisado en {chats} chats. Me apago en unos segundos."
 #va delante de la biografía mientras dura
 BIOGRAFIA_MANTENIMIENTO = bloque(
-    "[CB]✦ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦",
+    "[CB]⛏ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ⛏",
     "[CI]{motivo}. Vuelvo pronto ᓚᘏᗢ",
-    "[C]┈┈┈┈┈┈ ⋆ ┈┈┈┈┈┈",
+    "[C]▰▰▰▰▰▰▰▰▰▰▰▰",
     "",
     "",
 )
 VUELTA_MANTENIMIENTO = bloque(
-    "[CB]✦ ¡He vuelto! ✦",
+    "[CB]⛏ ¡He vuelto! ⛏",
     centrado("Ya terminó el mantenimiento. Escribe " + P + "ayuda para ver lo que sé hacer"),
 )
 
 
 def mantenimiento(motivo: str) -> str:
     return bloque(
-        "[CB]✦ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ✦",
+        "[CB]⛏ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ⛏",
         centrado(f"Me voy a echar una siesta de mantenimiento: {motivo}"),
         centrado("Volveré pronto. Mientras tanto, no respondo a los comandos"),
     )

@@ -70,9 +70,8 @@ async def volver(client, db, formato: bool = True) -> None:
             await api.poner_biografia(sub_client, com_id, client.userId, guardado.get("biografia") or "")
         except Exception as error:
             log.warning("No pude dejar la biografía como estaba: %s", error)
-        texto = textos.VUELTA_MANTENIMIENTO
-        if not formato:
-            texto = estilo.quitar_formato(texto)
+        texto = estilo.vestir(textos.VUELTA_MANTENIMIENTO) if formato else estilo.quitar_formato(
+            textos.VUELTA_MANTENIMIENTO)
 
         async def enviar(chat_id, mensaje, sub_client=sub_client):
             await sub_client.send_message(chat_id, mensaje)

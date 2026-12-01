@@ -149,6 +149,11 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     #todas las fechas y horas, con la de la comunidad
     tiempo.usar_zona(ajustes.valor("zona-horaria"))
     limite_comandos = Limitador(ajustes.numero("espera"))
+
+    def dar_formato(texto: str) -> str:
+        """Todo lo que escribe Bigotes pasa por aquí: centrado con el estilo de Minecraft, o sin
+        códigos si el formato está apagado con !config formato no."""
+        return estilo.vestir(texto) if ajustes.si("formato") else estilo.quitar_formato(texto)
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
     limite_despedidas = Limitador(ESPERA_BIENVENIDA)
     limite_afk = Limitador(60)
@@ -300,8 +305,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for user_id, nick in saludar:
                 try:
                     texto = await bienvenidas_mod.mensaje(db, ajustes, sub_client, com_id, nick, en_muro=True)
-                    if not ajustes.si("formato"):
-                        texto = estilo.quitar_formato(texto)
+                    texto = dar_formato(texto)
                     await api.comentar_en_muro(sub_client, com_id, user_id, texto)
                     log.info("Bienvenida en el muro de %s", textos.nombre(nick))
                 except Exception as error:
@@ -601,8 +605,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for comentario in muro.a_cuales_contestar(db, com_id, comentarios, client.userId):
                 nick = (comentario.get("author") or {}).get("nickname")
                 texto = muro.respuesta(textos.nombre(nick))
-                if not ajustes.si("formato"):
-                    texto = estilo.quitar_formato(texto)
+                texto = dar_formato(texto)
                 try:
                     await api.comentar_en_muro(sub_client, com_id, client.userId, texto, comentario["commentId"])
                     log.info("Contesté en mi muro a %s", textos.nombre(nick))
@@ -710,8 +713,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
         #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
-        if not ajustes.si("formato"):
-            texto = estilo.quitar_formato(texto)
+        texto = dar_formato(texto)
         try:
             await sub_client.send_message(chat_id, texto, **opciones)
         finally:
@@ -720,8 +722,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     async def enviar_imagen(sub_client, chat_id: str, texto: str, imagen: bytes,
                             reply_id: str | None = None, menciones: list[str] | None = None) -> None:
         """Imagen y texto en un mismo mensaje."""
-        if not ajustes.si("formato"):
-            texto = estilo.quitar_formato(texto)
+        texto = dar_formato(texto)
         try:
             await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id, menciones)
         finally:
@@ -757,8 +758,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         no sirve (porque esa persona lo dejó), se abre otro."""
         com_id = str(sub_client.comId)
         clave = f"privado:{com_id}:{user_id}"
-        if not ajustes.si("formato"):
-            texto = estilo.quitar_formato(texto)
+        texto = dar_formato(texto)
         chat_privado = db.ajuste(clave)
         if chat_privado:
             try:
