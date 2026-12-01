@@ -76,6 +76,8 @@ DAR_A_TI_MISMO = "Darte cosas a ti mismo no cambia nada. Bigotes lo ha comprobad
 DAR_A_BIGOTES = "Gracias, pero los gatos no usan esmeraldas. Con un pescado me apaño."
 DAR_NO_TIENES = "No tienes tantas: {cosa}."
 DAR_OK = "{de} le da {cosa} a {para}. ¡Qué generosidad!"
+DAR_LIMITE = ("Cada día se puede regalar como mucho el valor de {maximo} esmeraldas (los materiales "
+              "cuentan por lo que valen). Hoy aún puedes dar {queda}.")
 
 
 def tienda(titulos, mascotas, tienes: str) -> str:
@@ -139,7 +141,8 @@ MERCADO_NO_EXISTE = f"Esa oferta ya no está. Mira las que hay con {P}mercado"
 MERCADO_NO_ES_TUYA = "Esa oferta no es tuya."
 MERCADO_QUITADA = "Oferta retirada. Recuperas {cosa}."
 MERCADO_PROPIA = "No puedes comprar tu propia oferta. Para retirarla: !mercado quitar y su número."
-MERCADO_VENDIDA = "{comprador} compra {cosa} a {vendedor} por {precio} esmeraldas. ¡Trato hecho!"
+MERCADO_VENDIDA = ("{comprador} compra {cosa} a {vendedor} por {precio} esmeraldas. ¡Trato hecho! "
+                   "{vendedor} recibe {recibe} (Bigotes se queda {comision} de comisión).")
 
 
 def mercado(filas: list[tuple[str, str]]) -> str:

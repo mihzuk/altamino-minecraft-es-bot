@@ -1243,7 +1243,7 @@ class TestEconomiaAvanzada(unittest.TestCase):
         vendida = self.e("!mercado comprar 1", autor="uid-2", nick="Steve")
         self.assertEqual(vendida.menciones, ["uid-1"])
         self.assertEqual(self.db.inventario("123", "uid-2"), {"diamante": 3})
-        self.assertEqual((self.db.esmeraldas("123", "uid-1"), self.db.esmeraldas("123", "uid-2")), (100, 50))
+        self.assertEqual((self.db.esmeraldas("123", "uid-1"), self.db.esmeraldas("123", "uid-2")), (95, 50))  #el vendedor cobra menos la comisión del 5 %
         self.assertEqual(self.e("!mercado comprar 1", autor="uid-2", nick="Steve"), textos.MERCADO_NO_EXISTE)
 
     def test_mercado_quitar_y_limite(self):

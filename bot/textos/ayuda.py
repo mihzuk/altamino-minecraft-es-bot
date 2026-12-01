@@ -297,10 +297,12 @@ DETALLES_AYUDA = {
     "vistazo": f"{P}vistazo fondo nether o {P}vistazo marco oro: te enseño tu tarjeta con eso "
                "puesto, para que lo veas antes de comprarlo.",
     "mascota": f"{P}mascota hace que tu mascota haga algo. {P}mascota lobo cambia a otra de las tuyas.",
-    "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. {P}dar @alguien 3 diamante le da materiales.",
+    "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. {P}dar @alguien 3 diamante le da materiales. "
+           "Cada día se puede regalar como mucho el valor de 1.000 esmeraldas.",
     "mercado": f"{P}mercado enseña las ofertas. {P}mercado vender diamante 3 100 pone 3 diamantes "
                f"a la venta por 100 esmeraldas. {P}mercado comprar 2 compra la oferta #2 y "
-               f"{P}mercado quitar 2 retira la tuya. Hasta 3 ofertas por persona.",
+               f"{P}mercado quitar 2 retira la tuya. Hasta 3 ofertas por persona. Bigotes se queda un 5 % de "
+               "cada venta.",
     "vender": f"{P}vender diamante 2, {P}vender carbón (todo el carbón) o {P}vender todo. "
               f"Mira lo que vale cada cosa en {P}inventario.",
     "server": f"{P}server mc.ejemplo.com dice si un servidor de Minecraft Java está encendido, "

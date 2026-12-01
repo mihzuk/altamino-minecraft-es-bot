@@ -307,6 +307,22 @@ def misiones_del_dia(user_id: str, dia: str) -> list[tuple[str, str, int, int]]:
 #el mercado entre miembros
 MAX_OFERTAS = 3
 MAX_PRECIO = 100_000
+#lo que se queda Bigotes de cada venta del mercado (en %): esas esmeraldas salen de la economía
+COMISION_MERCADO = 5
+
+#lo que cada uno puede regalar al día con !dar (en esmeraldas; los materiales cuentan por lo que
+#valen al venderlos), para que no se pasen las esmeraldas de cuentas secundarias a la principal
+MAX_REGALO_AL_DIA = 1000
+
+
+def comision(precio: int) -> int:
+    """Lo que se queda Bigotes de una venta del mercado (al menos 1 si se cobra algo)."""
+    return max(1, round(precio * COMISION_MERCADO / 100)) if precio > 0 else 0
+
+
+def valor(material: str, cantidad: int) -> int:
+    """Lo que valen esos materiales al venderlos."""
+    return MATERIALES[material].precio * cantidad
 
 
 def _normalizar(texto: str) -> str:

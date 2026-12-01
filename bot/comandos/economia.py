@@ -12,7 +12,7 @@ from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, miles, nic
 from bot.comandos.perfil import cambiar_puesto
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion
-from bot.sistemas import apariencia, gatito, reglas_economia
+from bot.sistemas import apariencia, gatito, regalos, reglas_economia
 from bot.sistemas.reglas_economia import TIENDA
 
 
@@ -221,6 +221,15 @@ async def _dar(ctx: Contexto) -> str:
         return textos.DAR_FORMATO
     cantidad = numeros[-1]
     material = _material_al_final([p for p in palabras if not p.startswith("@")])
+    #primero, si lo tiene; luego, el límite diario (los materiales cuentan por lo que valen)
+    if material is None and ctx.db.esmeraldas(ctx.com_id, ctx.autor_id) < cantidad:
+        return textos.DAR_NO_TIENES.format(cosa="esmeraldas")
+    if material is not None and ctx.db.inventario(ctx.com_id, ctx.autor_id).get(material, 0) < cantidad:
+        return textos.DAR_NO_TIENES.format(cosa=reglas_economia.MATERIALES[material].nombre)
+    valor = cantidad if material is None else reglas_economia.valor(material, cantidad)
+    queda = regalos.queda(ctx.db, ctx.com_id, ctx.autor_id, _hoy())
+    if valor > queda:
+        return textos.DAR_LIMITE.format(maximo=miles(reglas_economia.MAX_REGALO_AL_DIA), queda=miles(queda))
     nick = await nick_de(ctx, para)
     nombre = textos.nombre(nick)
     if material is None:
@@ -231,6 +240,7 @@ async def _dar(ctx: Contexto) -> str:
         if not ctx.db.dar_material(ctx.com_id, ctx.autor_id, para, material, cantidad):
             return textos.DAR_NO_TIENES.format(cosa=reglas_economia.MATERIALES[material].nombre)
         cosa = reglas_economia.describir({material: cantidad})
+    regalos.apuntar(ctx.db, ctx.com_id, ctx.autor_id, _hoy(), valor)
     return Respuesta(textos.DAR_OK.format(de=textos.nombre(ctx.autor_nick), para=textos.mencion(nombre),
                                           cosa=cosa),
                      menciones=[para])
@@ -323,13 +333,15 @@ def _mercado(ctx: Contexto):
             return textos.MERCADO_QUITADA.format(cosa=cosa)
         if oferta.vendedor_id == ctx.autor_id:
             return textos.MERCADO_PROPIA
-        if not ctx.db.comprar_oferta(ctx.com_id, numero, ctx.autor_id):
+        comision = reglas_economia.comision(oferta.precio)
+        if not ctx.db.comprar_oferta(ctx.com_id, numero, ctx.autor_id, comision):
             return textos.COMPRAR_POBRE.format(nombre=cosa, precio=miles(oferta.precio),
                                                tienes=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
         return Respuesta(textos.MERCADO_VENDIDA.format(
             comprador=textos.nombre(ctx.autor_nick),
             vendedor=textos.mencion(textos.nombre(oferta.vendedor_nick)),
-            cosa=cosa, precio=miles(oferta.precio)), menciones=[oferta.vendedor_id])
+            cosa=cosa, precio=miles(oferta.precio), recibe=miles(oferta.precio - comision),
+            comision=miles(comision)), menciones=[oferta.vendedor_id])
     filas = [(f"#{o.id}", f"{reglas_economia.describir({o.material: o.cantidad})} por {miles(o.precio)} "
                           f"esmeraldas ({textos.nombre(o.vendedor_nick)})")
              for o in ctx.db.ofertas(ctx.com_id)[:15]]

@@ -419,4 +419,15 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id)
     );
     """,
+    #26: lo que ha regalado cada uno cada día con !dar (en esmeraldas; los materiales cuentan
+    #por lo que valen), para el límite diario
+    """
+    CREATE TABLE regalado (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        valor INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, dia)
+    );
+    """,
 ]

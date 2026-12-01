@@ -207,8 +207,9 @@ class ConsultasEconomia:
         ).fetchall()
         return [Oferta(**dict(f)) for f in filas]
 
-    def comprar_oferta(self, com_id, oferta_id: int, comprador_id: str) -> bool:
-        """Paga al vendedor y da los materiales al comprador. False si no le llega o ya no está."""
+    def comprar_oferta(self, com_id, oferta_id: int, comprador_id: str, comision: int = 0) -> bool:
+        """Paga al vendedor (menos la comisión) y da los materiales al comprador. False si no le
+        llega o ya no está."""
         oferta = self.oferta(com_id, oferta_id)
         if oferta is None:
             return False
@@ -218,7 +219,7 @@ class ConsultasEconomia:
             if cursor.rowcount != 1:
                 raise _VentaImposible
             self._quitar_esmeraldas(com_id, comprador_id, oferta.precio)
-            self._sumar_esmeraldas(com_id, oferta.vendedor_id, oferta.vendedor_nick, oferta.precio)
+            self._sumar_esmeraldas(com_id, oferta.vendedor_id, oferta.vendedor_nick, oferta.precio - comision)
             self._poner_materiales(com_id, comprador_id, {oferta.material: oferta.cantidad})
 
         return self._todo_o_nada(operacion)
