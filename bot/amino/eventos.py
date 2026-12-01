@@ -365,7 +365,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 continue
             bien, dias = checkin.resultado(respuesta)
             if bien:
-                log.info("Check-in hecho en la comunidad %s%s", com_id, f" ({dias} días seguidos)" if dias else "")
+                log.info("Check-in hecho en la comunidad %s%s", com_id, f" ({dias} {'día seguido' if dias == 1 else 'días seguidos'})" if dias else "")
             else:
                 log.warning("AltAmino no aceptó el check-in en %s: %s", com_id,
                             respuesta.get("api:message") or respuesta.get("api:statuscode"))
