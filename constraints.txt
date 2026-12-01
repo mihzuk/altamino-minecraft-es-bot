@@ -3,7 +3,7 @@
 # pip install -r requirements.txt
 # Así el servidor instala exactamente lo mismo que se probó en GitHub Actions.
 #
-# Para actualizarlas: en un entorno limpio, quita un momento la línea "-c requirements.lock" de
+# Para actualizarlas: en un entorno limpio, quita un momento la línea "-c constraints.txt" de
 # requirements.txt, pip install -U -r requirements.txt, pip freeze y copia aquí las versiones
 # (sin altamino, que ya va fijado, ni herramientas como ruff). Vuelve a poner la línea y deja
 # que las pruebas lo comprueben antes de que llegue a production.

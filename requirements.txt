@@ -1,6 +1,6 @@
-# Las versiones exactas de todo (también lo que traen las dependencias) están en requirements.lock:
+# Las versiones exactas de todo (también lo que traen las dependencias) están en constraints.txt:
 # así el servidor instala lo mismo que se probó en GitHub Actions.
--c requirements.lock
+-c constraints.txt
 
 # altamino.py no está publicado en PyPI; se instala desde GitHub fijado a un commit probado.
 altamino @ git+https://github.com/altamino/altamino.py@a35f507c8ba6b4406ddd6a2262ac77ebad494c44
