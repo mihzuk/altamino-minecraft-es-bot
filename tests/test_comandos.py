@@ -1383,9 +1383,10 @@ class TestServicios(unittest.TestCase):
 class TestUneteYSalir(unittest.TestCase):
     def setUp(self):
         self.falso = ClienteChatsFalso()
+        self.db = nueva_db()
 
     def u(self, texto, autor="uid-1", staff=False):
-        ctx = contexto(autor_id=autor, autor_nick="Alex", chat_id="c", es_staff=staff,
+        ctx = contexto(self.db, autor_id=autor, autor_nick="Alex", chat_id="c", es_staff=staff, bot_id="uid-bot",
                        cliente=self.falso, sub_client=self.falso, enviar_a=self.falso.enviar_a)
         respuesta = comandos.responder(texto, ctx)
         return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
@@ -1420,7 +1421,7 @@ class TestUneteYSalir(unittest.TestCase):
                          textos.UNETE_LLENO.format(maximo=100))
         self.assertEqual(self.falso.entradas, [])
 
-    def test_chats_y_limpiar(self):
+    def preparar_chats(self):
         ahora = time.time()
 
         def hace(dias):
@@ -1429,24 +1430,50 @@ class TestUneteYSalir(unittest.TestCase):
         self.falso.mis_chats = [
             {"threadId": "c", "type": 2, "title": "General", "latestActivityTime": hace(90)},
             {"threadId": "viejo", "type": 2, "title": "Viejo", "latestActivityTime": hace(60)},
-            {"threadId": "grupo", "type": 1, "title": "Grupo", "latestActivityTime": hace(40)},
+            {"threadId": "grupo", "type": 1, "title": None, "latestActivityTime": hace(40),
+             "membersSummary": [{"uid": "uid-bot", "nickname": "Bigotes"}, {"uid": "a", "nickname": "Ana"},
+                                {"uid": "b", "nickname": "Leo"}]},
             {"threadId": "vivo", "type": 2, "title": "Vivo", "latestActivityTime": hace(2)},
             {"threadId": "datos", "type": 2, "title": "Datos", "latestActivityTime": hace(80)},
             {"threadId": "priv", "type": 0, "title": None, "latestActivityTime": hace(100)},
             {"threadId": "sin-fecha", "type": 2, "title": "Raro"},
         ]
+
+    def test_lista_de_chats(self):
+        self.preparar_chats()
         self.assertEqual(self.u("!chats"), textos.SOLO_STAFF)
-        resumen = self.u("!chats", staff=True)
-        self.assertIn("6 de 100", resumen)
-        self.assertIn("Privados: 1", resumen)
-        self.assertLess(resumen.index("General"), resumen.index("Viejo"))
-        self.assertEqual(self.u("!chats limpiar x", staff=True), textos.CHATS_FORMATO)
-        #el chat donde se escribe y los que tienen algo con «aquí» no se tocan; tampoco los privados
-        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0), \
-                mock.patch("bot.sistemas.chats.protegidos", lambda db, actual: {actual, "datos"}):
-            texto = self.u("!chats limpiar 30", staff=True)
+        lista = self.u("!chats", staff=True)
+        self.assertIn("Públicos: 5 de 100", lista)
+        self.assertIn("Grupos privados: 1 · privados de dos: 1", lista)
+        #públicos por nombre, luego los grupos (sin título: con quién está)
+        for numero, nombre in enumerate(["Datos", "General", "Raro", "Viejo", "Vivo", "Con Ana y Leo"], 1):
+            self.assertIn(f"{numero}. {nombre}", lista)
+        self.assertIn("General · 90 días parado (este)", lista)
+        self.assertEqual(self.u("!chats hola", staff=True), textos.CHATS_FORMATO)
+
+    def test_salir_por_numero(self):
+        self.preparar_chats()
+        self.assertEqual(self.u("!chats salir 2", staff=True), textos.CHATS_SIN_LISTA)
+        self.u("!chats", staff=True)
+        self.assertEqual(self.u("!chats salir", staff=True), textos.CHATS_SALIR_FORMATO)
+        self.assertEqual(self.u("!chats salir 40", staff=True), textos.CHATS_NO_HAY_NUMERO)
+        self.falso.chats["grupo"] = SimpleNamespace(type=1, title=None)
+        self.falso.chats["viejo"] = SimpleNamespace(type=2, title="Viejo")
+        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+            texto = self.u("!chats salir 4 6", staff=True)
         self.assertEqual(self.falso.salidas, ["viejo", "grupo"])
+        #se despide antes de irse
+        self.assertEqual([c for c, _ in self.falso.enviados], ["viejo", "grupo"])
         self.assertIn("Viejo", texto)
+
+    def test_limpiar(self):
+        self.preparar_chats()
+        #el chat donde se escribe y los que tienen algo con «aquí» no se tocan; tampoco los privados
+        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0),                 mock.patch("bot.sistemas.chats.protegidos", lambda db, actual: {actual, "datos"}):
+            texto = self.u("!chats limpiar 30", staff=True)
+        self.assertEqual(self.falso.salidas, ["viejo"])
+        self.assertIn("Viejo", texto)
+        self.assertEqual(self.u("!chats limpiar x", staff=True), textos.CHATS_FORMATO)
         #con menos de 7 días, se usan 7
         self.falso.salidas = []
         with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):

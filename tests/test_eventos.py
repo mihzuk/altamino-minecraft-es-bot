@@ -448,6 +448,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(self.invitacion(nick=None))
         self.assertEqual(sub.unidos, ["chat-nuevo"])
         self.assertNotIn("invitarme", sub.enviados[-1]["mensaje"])
+        #un grupo privado lleva su propio saludo
+        self.assertIn("pandilla", sub.enviados[-1]["mensaje"])
 
     async def test_acepta_privados_aunque_este_lleno(self):
         client, sub = self.preparar()

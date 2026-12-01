@@ -293,6 +293,13 @@ SALUDO_INVITADO_SIN_NOMBRE = bloque(
     centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
     centrado(f"Escribe {P}ayuda para conocerme"),
 )
+#cuando le invitan a un grupo privado
+SALUDO_GRUPO = bloque(
+    "[CB]✦ ¡Hola, pandilla! ✦",
+    centrado("{gracias}Soy " + NOMBRE_BOT + ", el gato de la comunidad"),
+    centrado(f"Escribid {P}ayuda para ver lo que sé hacer. ᓚᘏᗢ"),
+)
+GRACIAS_GRUPO = "Gracias por invitarme, {nombre}. "
 #cuando alguien abre un chat privado con Bigotes
 SALUDO_PRIVADO = bloque(
     "[CB]✦ ¡Hola{nombre}! ✦",

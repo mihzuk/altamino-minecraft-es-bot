@@ -14,7 +14,7 @@ from bot.comandos.base import (
     tarjeta_ranking,
 )
 from bot.nucleo import tiempo
-from bot.sistemas import coleccion, cumpleanos, equipo, jefes, logros, normas, ranking
+from bot.sistemas import chats, coleccion, cumpleanos, equipo, jefes, logros, normas, ranking
 
 
 @comando("reglas")
@@ -175,13 +175,14 @@ def felicitacion(cumple) -> Respuesta:
     return Respuesta(textos.felicitacion(textos.nombre(cumple.nickname)), menciones=[cumple.user_id])
 
 
-#llevar a Bigotes a otros chats: como mucho en tantos públicos y de grupo (los privados no cuentan;
+#llevar a Bigotes a otros chats: como mucho en tantos públicos (los privados no cuentan;
 #si se llena, el staff le saca de los más parados con !chats limpiar)
 MAX_CHATS = 100
 #tipos de chat de AltAmino: 0 privado, 1 de grupo, 2 público
 CHAT_PRIVADO, CHAT_GRUPO, CHAT_PUBLICO = api.CHAT_PRIVADO, api.CHAT_GRUPO, api.CHAT_PUBLICO
-#los que cuentan para el máximo
-TIPOS_CON_LIMITE = (CHAT_GRUPO, CHAT_PUBLICO)
+#los que cuentan para el máximo: solo los públicos (los de grupo también son privados: solo se
+#entra por invitación)
+TIPOS_CON_LIMITE = (CHAT_PUBLICO,)
 #tipo de objeto de AltAmino que es un chat, en los enlaces
 OBJETO_CHAT = 12
 #membershipStatus de AltAmino en un chat: 1 si Bigotes ya es miembro
@@ -197,7 +198,8 @@ async def entrar_en_chat(sub_client, com_id, chat_id: str,
     chat, su tipo). Lo usan !unete y las invitaciones de la app."""
     try:
         chat = await sub_client.get_chat(chat_id)
-        titulo = getattr(chat, "title", None) or "ese chat"
+        datos = getattr(chat, "data", None)
+        titulo = getattr(chat, "title", None) or (chats.nombre(datos) if isinstance(datos, dict) else "ese chat")
         tipo = getattr(chat, "type", None)
         if tipo not in tipos:
             return textos.UNETE_NO_PUBLICO, titulo, tipo

@@ -147,33 +147,53 @@ def monedas_bigotes(total: str, loteria: float | None) -> str:
     )
 
 
-#!chats: dónde está Bigotes y salir de los chats parados
+#!chats: dónde está Bigotes, sacarle de un chat y de los parados
 CHATS_ERROR = "Ahora mismo no puedo mirar mis chats. Prueba en un rato."
-CHATS_FORMATO = f"Así: {P}chats limpiar 30 (los días sin mensajes; como mínimo 7)."
+CHATS_FORMATO = (f"Así: {P}chats (la lista; {P}chats 2 es la página 2), {P}chats salir 3 o "
+                 f"{P}chats limpiar 30 (los días sin mensajes; como mínimo 7).")
+CHATS_SALIR_FORMATO = f"Dime el número de la lista de {P}chats: {P}chats salir 3 (o varios: {P}chats salir 3 5)."
+CHATS_SIN_LISTA = f"Primero mira la lista con {P}chats, y luego {P}chats salir y el número."
+CHATS_NO_HAY_NUMERO = f"Ese número no está en la lista. Mírala otra vez con {P}chats."
 
 
-def _dias(d: float) -> str:
+def _dias(d: float | None) -> str:
+    if d is None:
+        return ""
     n = int(d)
-    return "hoy" if n == 0 else f"{n} día" if n == 1 else f"{n} días"
+    return " · hoy" if n == 0 else " · 1 día parado" if n == 1 else f" · {n} días parado"
 
 
-def lista_chats(con_limite: int, maximo: int, privados: int, parados: list[tuple[str, float]]) -> str:
-    """!chats: cuántos chats tiene Bigotes y los más parados (título, días sin mensajes)."""
+def lista_chats(publicos: int, maximo: int, grupos: int, de_dos: int,
+                filas: list[tuple[int, str, bool, float | None, bool]], pagina: int, paginas: int) -> str:
+    """!chats: la lista numerada. filas: (número, nombre, si es público, días parado, si es este chat)."""
+    lineas = []
+    seccion_actual = None
+    for numero, titulo, publico, dias, este in filas:
+        if publico != seccion_actual:
+            seccion_actual = publico
+            lineas += ["", seccion("Públicos" if publico else "Grupos privados")]
+        lineas.append(f"{numero}. {titulo}{_dias(dias)}{' (este)' if este else ''}")
     return bloque(
         seccion("Mis chats"),
-        f"{VIÑETA} Públicos y de grupo: {con_limite} de {maximo}",
-        f"{VIÑETA} Privados: {privados} (no cuentan)",
-        *([""] + [seccion("Los más parados")] + [f"{VIÑETA} {t} · {_dias(d)}" for t, d in parados]
-          if parados else []),
+        f"{VIÑETA} Públicos: {publicos} de {maximo}",
+        f"{VIÑETA} Grupos privados: {grupos} · privados de dos: {de_dos} (no tienen límite)",
+        *lineas,
+        *([f"[I]Página {pagina} de {paginas}: {P}chats {pagina + 1} para ver más."] if pagina < paginas else []),
         "",
-        f"[I]{P}chats limpiar 30 me saca de los que lleven 30 días sin mensajes (nunca de este "
-        "ni de los que tienen algo puesto con «aquí»).",
+        f"[I]{P}chats salir 3 me saca de ese chat (me despido antes). {P}chats limpiar 30 me saca de los "
+        "públicos sin mensajes desde hace 30 días.",
     )
+
+
+def chats_dejados(titulos: list[str]) -> str:
+    if len(titulos) == 1:
+        return f"Hecho: ya no estoy en «{titulos[0]}». ᓚᘏᗢ"
+    return bloque(f"[B]Me he ido de {len(titulos)} chats:", *[f"{VIÑETA} {t}" for t in titulos])
 
 
 def chats_limpiados(dias: int, titulos: list[str]) -> str:
     if not titulos:
-        return f"No hay chats sin mensajes desde hace {dias} días o más. ¡Todos tienen vida!"
+        return f"No hay chats públicos sin mensajes desde hace {dias} días o más. ¡Todos tienen vida!"
     return bloque(
         f"[B]Me he ido de {len(titulos)} {'chat' if len(titulos) == 1 else 'chats'} sin mensajes desde hace "
         f"{dias} días o más:",

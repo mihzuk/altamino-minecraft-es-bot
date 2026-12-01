@@ -87,32 +87,82 @@ PAUSA_AL_SALIR = 1.0
 
 @comando("chats", solo_staff=True)
 async def _chats(ctx: Contexto):
-    """!chats: dónde está Bigotes y los chats más parados. !chats limpiar 30: sale de los
-    públicos y de grupo sin mensajes desde hace 30 días o más."""
+    """!chats [página]: la lista numerada de chats de Bigotes. !chats salir 3 5: sale de esos.
+    !chats limpiar 30: sale de los públicos sin mensajes desde hace 30 días o más."""
     if ctx.sub_client is None:
         return textos.CHATS_ERROR
+    accion = ctx.args[0].lower() if ctx.args else ""
+    if accion == "salir":
+        return await _chats_salir(ctx)
     try:
         todos = await api.chats_del_bot(ctx.sub_client, ctx.com_id)
     except Exception:
         return textos.CHATS_ERROR
+    if accion == "limpiar":
+        return await _chats_limpiar(ctx, todos)
+    if accion and not accion.isdigit():
+        return textos.CHATS_FORMATO
+    lista = chats_mod.listado(todos, ctx.bot_id)
+    chats_mod.guardar_lista(ctx.db, ctx.com_id, lista)
+    paginas = max(1, -(-len(lista) // chats_mod.POR_PAGINA))
+    pagina = min(max(1, int(accion or 1)), paginas)
+    desde = (pagina - 1) * chats_mod.POR_PAGINA
     ahora = time.time()
-    if not ctx.args or ctx.args[0].lower() != "limpiar":
-        con_limite = sum(1 for c in todos if c.get("type") in chats_mod.TIPOS)
-        lista = [(c.get("title") or "Sin título", d) for c, d in chats_mod.parados(todos, ahora)[:10]]
-        return textos.lista_chats(con_limite, MAX_CHATS, len(todos) - con_limite, lista)
+    filas = [(desde + i + 1, chats_mod.nombre(c, ctx.bot_id), c.get("type") == api.CHAT_PUBLICO,
+              chats_mod.dias_parado(c, ahora), c["threadId"] == ctx.chat_id)
+             for i, c in enumerate(lista[desde:desde + chats_mod.POR_PAGINA])]
+    publicos = sum(1 for c in lista if c.get("type") == api.CHAT_PUBLICO)
+    de_dos = sum(1 for c in todos if c.get("type") == api.CHAT_PRIVADO)
+    return textos.lista_chats(publicos, MAX_CHATS, len(lista) - publicos, de_dos, filas, pagina, paginas)
+
+
+async def _chats_salir(ctx: Contexto):
+    numeros = [int(a) for a in ctx.args[1:] if a.isdigit()]
+    if not numeros:
+        return textos.CHATS_SALIR_FORMATO
+    ids = chats_mod.de_la_lista(ctx.db, ctx.com_id, numeros)
+    if ids is None:
+        return textos.CHATS_SIN_LISTA
+    if not ids:
+        return textos.CHATS_NO_HAY_NUMERO
+    hechos = []
+    for i, chat_id in enumerate(dict.fromkeys(ids)):
+        if i:
+            await asyncio.sleep(PAUSA_AL_SALIR)
+        try:
+            chat = await ctx.sub_client.get_chat(chat_id)
+            titulo = getattr(chat, "title", None) or "Sin nombre"
+        except Exception:
+            titulo = "Sin nombre"
+        if ctx.enviar_a is not None:
+            try:
+                await ctx.enviar_a(chat_id, textos.DESPEDIDA_SALIR)
+            except Exception:
+                pass
+        try:
+            await ctx.sub_client.leave_chat(chat_id)
+            hechos.append(titulo)
+        except Exception:
+            continue
+    if not hechos:
+        return textos.SALIR_ERROR
+    return textos.chats_dejados(hechos)
+
+
+async def _chats_limpiar(ctx: Contexto, todos: list[dict]):
     dias = chats_mod.DIAS_POR_DEFECTO
     if len(ctx.args) > 1:
         if not ctx.args[1].isdigit():
             return textos.CHATS_FORMATO
         dias = max(chats_mod.DIAS_MINIMO, int(ctx.args[1]))
-    salir = chats_mod.para_limpiar(todos, ahora, dias, chats_mod.protegidos(ctx.db, ctx.chat_id))
+    salir = chats_mod.para_limpiar(todos, time.time(), dias, chats_mod.protegidos(ctx.db, ctx.chat_id))
     hechos = []
     for i, chat in enumerate(salir):
         if i:
             await asyncio.sleep(PAUSA_AL_SALIR)
         try:
             await ctx.sub_client.leave_chat(chat["threadId"])
-            hechos.append(chat.get("title") or "Sin título")
+            hechos.append(chats_mod.nombre(chat, ctx.bot_id))
         except Exception:
             continue
     return textos.chats_limpiados(dias, hechos)

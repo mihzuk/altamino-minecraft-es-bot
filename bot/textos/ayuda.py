@@ -160,7 +160,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}sorteo", "30m premio: abre un sorteo"),
     (f"{P}sortear", "termina el sorteo ya"),
     (f"{P}salir", "me voy de este chat"),
-    (f"{P}chats", "mis chats (limpiar 30: dejo los parados)"),
+    (f"{P}chats", "mis chats; salir 3 me saca de uno"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
     (f"{P}jefe", "aquí o invocar: los jefes"),
@@ -335,9 +335,10 @@ DETALLES_AYUDA = {
     "unete": f"Invítame a un chat desde la app (también por privado) y entro solo. O escribe {P}unete "
              "y el enlace de un chat público en un chat donde ya esté. "
              f"Para que me vaya de un chat, el staff o su anfitrión escribe allí {P}salir.",
-    "chats": f"{P}chats (staff) dice en cuántos chats estoy y cuáles llevan más tiempo parados. "
-             f"{P}chats limpiar 30 me saca de los públicos y de grupo sin mensajes desde hace 30 días "
-             "o más (nunca del chat donde lo escribes ni de los que tienen algo puesto con «aquí»).",
+    "chats": f"{P}chats (staff) es la lista numerada de mis chats: los públicos y los grupos privados "
+             f"(los privados de dos solo se cuentan). {P}chats salir 3 me saca del 3 (o de varios: "
+             f"{P}chats salir 3 5), despidiéndome antes. {P}chats limpiar 30 me saca de los públicos sin "
+             "mensajes desde hace 30 días (nunca del chat donde lo escribes ni de los que tienen algo con «aquí»).",
     "ship": f"{P}ship @a @b mira cuánto pegan dos personas. Con una sola mención, tú y esa "
             "persona. El resultado de cada pareja es siempre el mismo, así que no vale repetir.",
     "8ball": f"{P}8ball ¿Encontraré diamantes hoy? y la bola mágica de Bigotes te responde.",

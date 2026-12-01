@@ -994,8 +994,12 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         if tipo == comandos.comunidad.CHAT_PRIVADO:
             log.info("Chat privado nuevo con %s", textos.nombre(quien) if quien else "alguien")
             saludo = textos.SALUDO_PRIVADO.format(nombre=f", {textos.nombre(quien)}" if quien else "")
+        elif tipo == comandos.comunidad.CHAT_GRUPO:
+            log.info("Me invitaron al grupo privado «%s»%s", titulo, f" ({textos.nombre(quien)})" if quien else "")
+            gracias = textos.GRACIAS_GRUPO.format(nombre=textos.nombre(quien)) if quien else ""
+            saludo = textos.SALUDO_GRUPO.format(gracias=gracias)
         else:
-            log.info("Me invitaron al chat «%s» y he entrado", titulo)
+            log.info("Me invitaron al chat público «%s» y he entrado", titulo)
             saludo = (textos.SALUDO_INVITADO.format(nombre=textos.nombre(quien)) if quien
                       else textos.SALUDO_INVITADO_SIN_NOMBRE)
         await enviar(event.sub_client, chat_id, saludo)
