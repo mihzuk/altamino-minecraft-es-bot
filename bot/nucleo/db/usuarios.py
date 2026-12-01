@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, fields
 
+from bot.nucleo.db.conexion import Conexion
+
 
 @dataclass(frozen=True)
 class Usuario:
@@ -26,7 +28,7 @@ def _usuario(fila) -> Usuario:
     return Usuario(**{campo: fila[campo] for campo in _CAMPOS})
 
 
-class ConsultasUsuarios:
+class ConsultasUsuarios(Conexion):
     """Lo que se guarda de cada miembro."""
 
     def registrar_mensaje(self, com_id, user_id: str, nickname: str | None) -> None:

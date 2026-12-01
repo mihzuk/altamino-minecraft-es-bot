@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from bot.nucleo.db.conexion import Conexion
+
 
 @dataclass(frozen=True)
 class Sorteo:
@@ -27,7 +29,7 @@ class Recordatorio:
     enviado: int
 
 
-class ConsultasActividades:
+class ConsultasActividades(Conexion):
     """Sorteos y recordatorios."""
 
     #sorteos

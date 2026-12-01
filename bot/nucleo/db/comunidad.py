@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from bot.nucleo.db.conexion import Conexion
+
 
 @dataclass(frozen=True)
 class Cumple:
@@ -14,7 +16,7 @@ class Cumple:
     felicitado_anio: int
 
 
-class ConsultasComunidad:
+class ConsultasComunidad(Conexion):
     """Miembros vistos y cumpleaños."""
 
     #miembros vistos (para la bienvenida en el muro)

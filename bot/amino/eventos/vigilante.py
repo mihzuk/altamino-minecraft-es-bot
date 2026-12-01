@@ -6,6 +6,8 @@ import time
 
 from bot import comandos, textos
 from bot.amino.eventos import constantes as c
+from bot.amino.eventos.cuenta import Cuenta
+from bot.amino.eventos.miembros import Miembros
 from bot.funciones.clanes import clanes as clanes_mod
 from bot.funciones.comunidad import cumpleanos
 from bot.funciones.eventos import agenda, curiosidades, resumen
@@ -19,7 +21,7 @@ from bot.nucleo import copias, tiempo
 log = logging.getLogger("bot")
 
 
-class Vigilante:
+class Vigilante(Miembros, Cuenta):
     """Las tareas que se repiten cada pocos segundos o minutos: sorteos, recordatorios, cumpleaños, eventos, jefes.... Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     async def revisar_sorteos(self) -> None:

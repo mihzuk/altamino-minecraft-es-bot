@@ -8,6 +8,7 @@ import time
 from bot import comandos, textos
 from bot.amino import fotos
 from bot.amino.eventos import constantes as c
+from bot.amino.eventos.moderacion import Moderacion
 from bot.funciones.comunidad import logros, personas
 from bot.funciones.eventos import resumen
 from bot.funciones.temporada import temporada
@@ -18,7 +19,7 @@ from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 log = logging.getLogger("bot")
 
 
-class Mensajes:
+class Mensajes(Moderacion):
     """Cada mensaje que llega: comandos, juegos, trivia, niveles, AFK y logros. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     async def revisar_nivel(self, event, autor) -> None:

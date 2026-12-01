@@ -6,13 +6,14 @@ import time
 from bot import comandos, textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
+from bot.amino.eventos.mensajes import Mensajes
 from bot.funciones.comunidad import bienvenidas as bienvenidas_mod
 from bot.funciones.comunidad import equipo
 
 log = logging.getLogger("bot")
 
 
-class Miembros:
+class Miembros(Mensajes):
     """Quien entra y sale de los chats y de la comunidad, las invitaciones, los borrados y los avisos de AltAmino. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     async def revisar_bienvenidas(self) -> None:

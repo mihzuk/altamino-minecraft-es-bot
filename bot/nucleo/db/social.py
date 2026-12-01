@@ -3,6 +3,8 @@
 import sqlite3
 from dataclasses import dataclass
 
+from bot.nucleo.db.conexion import Conexion
+
 
 @dataclass(frozen=True)
 class Pareja:
@@ -13,7 +15,7 @@ class Pareja:
     desde: int
 
 
-class ConsultasSociales:
+class ConsultasSociales(Conexion):
     """Bloqueos del roleplay y matrimonios."""
 
     #bloqueos de roleplay

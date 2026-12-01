@@ -7,12 +7,13 @@ import time
 from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
+from bot.amino.eventos.envio import Envio
 from bot.funciones.moderacion import moderacion as moderacion_mod
 
 log = logging.getLogger("bot")
 
 
-class Moderacion:
+class Moderacion(Envio):
     """El automod y el anti-raid. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     async def revisar_raid(self, sub_client, com_id, nuevos: int) -> None:

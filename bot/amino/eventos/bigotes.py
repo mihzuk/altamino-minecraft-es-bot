@@ -1,6 +1,13 @@
-"""Bigotes: lo que hace el bot con cada evento de AltAmino. La clase se reparte en partes
-(envio, mensajes, miembros, moderacion, cuenta y vigilante); aquí se junta todo, se prepara
-lo que comparten (ajustes, partidas en marcha, límites...) y se registra en el cliente."""
+"""Bigotes: lo que hace el bot con cada evento de AltAmino.
+
+Se construye por capas: cada parte hereda de las que usa de verdad, y todas parten de Estado
+(estado.py), que declara con su tipo lo que comparten.
+
+    Estado ─ Envio ─┬─ Moderacion ─ Mensajes ─ Miembros ─┐
+                    └─ Cuenta ─────────────────────────────┴─ Vigilante ─ Bigotes
+
+Aquí solo queda el arranque: se ponen los valores de lo compartido y se registra todo en el
+cliente."""
 
 import asyncio
 import logging
@@ -10,11 +17,6 @@ from collections import deque
 from altamino.objects.args import wsEvent
 
 from bot.amino.eventos import constantes as c
-from bot.amino.eventos.cuenta import Cuenta
-from bot.amino.eventos.envio import Envio
-from bot.amino.eventos.mensajes import Mensajes
-from bot.amino.eventos.miembros import Miembros
-from bot.amino.eventos.moderacion import Moderacion
 from bot.amino.eventos.vigilante import Vigilante
 from bot.funciones.eventos import encuestas as encuestas_mod
 from bot.funciones.jefes import jefes as jefes_mod
@@ -35,7 +37,7 @@ from bot.nucleo.antispam import Limitador
 log = logging.getLogger("bot")
 
 
-class Bigotes(Envio, Mensajes, Miembros, Moderacion, Cuenta, Vigilante):
+class Bigotes(Vigilante):
     def __init__(self, client, config, db, apagar=None) -> None:
         """apagar es una función que apaga el bot (la usa !mantenimiento)."""
         self.client = client

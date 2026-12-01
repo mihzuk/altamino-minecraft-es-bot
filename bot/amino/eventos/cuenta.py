@@ -7,6 +7,7 @@ import time
 from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
+from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
 from bot.funciones.cuenta import ascensos, checkin, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
@@ -14,7 +15,7 @@ from bot.funciones.cuenta import seguir as seguir_mod
 log = logging.getLogger("bot")
 
 
-class Cuenta:
+class Cuenta(Envio):
     """Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, ascensos, títulos y su muro. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     async def mantener_en_linea(self) -> None:

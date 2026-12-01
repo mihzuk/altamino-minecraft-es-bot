@@ -7,12 +7,13 @@ import time
 from bot import comandos
 from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
+from bot.amino.eventos.estado import Estado
 from bot.dibujo import estilo
 
 log = logging.getLogger("bot")
 
 
-class Envio:
+class Envio(Estado):
     """Todo lo que escribe Bigotes: formato, mensajes largos partidos, imágenes, privados y el "escribiendo...". Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     def dar_formato(self, texto: str, destacando: bool = True) -> str:
