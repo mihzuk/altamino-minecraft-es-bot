@@ -28,10 +28,25 @@ class Ajuste:
     campo_env: str | None = None
 
 
+#los que no salen en !config: detalles técnicos que no hace falta tocar (siguen funcionando)
+OCULTOS = {"ia-modelo"}
+
+
+def grupo_de(clave: str) -> str:
+    """El apartado de !config donde sale cada ajuste."""
+    if clave.startswith(("automod", "anti-raid")):
+        return "Moderación"
+    if clave.startswith("ia"):
+        return "IA"
+    if clave in ("bienvenida-muro", "responder-muro", "despedida", "normas"):
+        return "Comunidad"
+    return "Bigotes"
+
+
 AJUSTES: dict[str, Ajuste] = {
     "formato": Ajuste("usar los códigos de formato de Amino ([C], [B]...)", "si-no", "si", "formato"),
     "lineas-mensaje": Ajuste("cuántas líneas caben en un mensaje antes de que Amino lo corte con «…ver todo» "
-                             "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "18"),
+                             "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "29"),
     "tarjetas": Ajuste("responder a !perfil, !top y !ship con una tarjeta como imagen", "si-no", "si",
                        "tarjetas"),
     "bienvenida-muro": Ajuste("dar la bienvenida en el muro a quien entra en la comunidad", "si-no", "si",
@@ -68,13 +83,13 @@ AJUSTES: dict[str, Ajuste] = {
     "automod-expulsar": Ajuste("automod: sacar del chat a las cuentas nuevas (menos de 3 días en la comunidad) "
                                "que hacen flood o mandan enlaces no permitidos: suelen ser bots de spam",
                                "si-no", "no"),
+    "anti-raid": Ajuste("avisar al staff si entra mucha gente nueva en poco tiempo", "si-no", "no"),
     "anti-raid-silencio": Ajuste("anti-raid: poner los chats públicos en solo lectura unos minutos si hay un "
                                  "raid (Bigotes tiene que ser curador o líder)", "si-no", "no"),
     "anti-raid-minutos": Ajuste("anti-raid: cuántos minutos dura la solo lectura", "numero", "10"),
-    "anti-raid": Ajuste("avisar al staff si entra mucha gente nueva en poco tiempo", "si-no", "no"),
     "anti-raid-limite": Ajuste("anti-raid: cuántas personas nuevas en 10 minutos son demasiadas", "numero", "8"),
-    "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",
-                 "si-no", "no"),
+    "ia": Ajuste("contestar con IA a !bigotes y a las menciones (quien cuida del bot tiene que darle su "
+                 "clave)", "si-no", "no"),
     "ia-limite": Ajuste("preguntas a la IA por persona y día", "numero", "15"),
     "ia-modelo": Ajuste("el modelo de IA que se usa", "texto", "openai/gpt-oss-120b"),
 }

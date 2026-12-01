@@ -1961,12 +1961,13 @@ class TestAjustes(unittest.TestCase):
         self.assertEqual(Ajustes(self.db).valor("tarjetas"), "si")
 
     def test_cambiar_y_quitar(self):
-        self.assertEqual(self.c("!config tarjetas sí"), textos.CONFIG_OK.format(clave="tarjetas", valor="si"))
+        self.assertEqual(self.c("!config tarjetas sí"), textos.config_ok("tarjetas", "si", True))
+        self.assertIn("✅ sí", self.c("!config tarjetas sí"))
         self.assertTrue(self.ajustes.si("tarjetas"))
         #quitar vuelve a lo del .env
         self.c("!config tarjetas quitar")
         self.assertFalse(self.ajustes.si("tarjetas"))
-        self.assertEqual(self.c("!config espera 5"), textos.CONFIG_OK.format(clave="espera", valor="5"))
+        self.assertEqual(self.c("!config espera 5"), textos.config_ok("espera", "5", False))
         self.c("!config normas https://altamino.top/blog/normas")
         self.assertEqual(self.ajustes.valor("normas"), "https://altamino.top/blog/normas")
 
@@ -1984,6 +1985,16 @@ class TestAjustes(unittest.TestCase):
         lista = self.c("!config")
         for clave in ("formato", "tarjetas", "espera", "zona-horaria", "normas"):
             self.assertIn(clave, lista)
+        #los si/no se ven con ✅ y ❌, por apartados, y sin detalles técnicos ni del servidor
+        self.assertIn("✅ formato", lista)
+        self.assertIn("❌ automod", lista)
+        self.assertIn("[CU]Moderación", lista)
+        for oculto in ("ia-modelo", ".env", "BOT_"):
+            self.assertNotIn(oculto, lista)
+        #uno solo: para qué sirve y cómo cambiarlo
+        uno = self.c("!config despedida")
+        self.assertIn("despedida: ❌ no", uno)
+        self.assertIn("!config despedida si", uno)
         self.assertEqual(self.c("!config tarjetas si", staff=False), textos.SOLO_STAFF)
 
 

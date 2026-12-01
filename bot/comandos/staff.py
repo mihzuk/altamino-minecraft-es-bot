@@ -14,7 +14,7 @@ from bot.comandos.base import (
 )
 from bot.comandos.comunidad import MAX_CHATS
 from bot.nucleo import tiempo
-from bot.nucleo.ajustes import AJUSTES
+from bot.nucleo.ajustes import AJUSTES, OCULTOS, grupo_de
 from bot.sistemas import chats as chats_mod
 from bot.sistemas import checkin, estadisticas, mantenimiento, normas
 from bot.sistemas.borrados import MENSAJES_HISTORIAL
@@ -260,15 +260,18 @@ def _config(ctx: Contexto) -> str:
     if ctx.ajustes is None:
         return textos.CONFIG_ERROR
     if not ctx.args:
-        filas = [(clave, ctx.ajustes.valor(clave) or "(sin poner)", ajuste.descripcion)
-                 for clave, ajuste in AJUSTES.items()]
-        return textos.config_lista(filas)
+        grupos: dict[str, list] = {}
+        for clave, ajuste in AJUSTES.items():
+            if clave not in OCULTOS:
+                grupos.setdefault(grupo_de(clave), []).append(
+                    (clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
+        return textos.config_lista(list(grupos.items()))
     clave = ctx.args[0].lower()
     if clave not in AJUSTES:
         return textos.CONFIG_NO_EXISTE.format(clave=clave)
+    si_no = AJUSTES[clave].tipo == "si-no"
     if len(ctx.args) == 1:
-        return textos.CONFIG_UNO.format(clave=clave, valor=ctx.ajustes.valor(clave) or "(sin poner)",
-                                        descripcion=AJUSTES[clave].descripcion)
+        return textos.config_uno(clave, ctx.ajustes.valor(clave), AJUSTES[clave].descripcion, si_no)
     if ctx.args[1].lower() == "quitar":
         ctx.ajustes.quitar(clave)
         nuevo = ctx.ajustes.valor(clave)
@@ -279,7 +282,7 @@ def _config(ctx: Contexto) -> str:
     #la zona horaria se aplica en el momento
     if clave == "zona-horaria":
         tiempo.usar_zona(ctx.ajustes.valor(clave))
-    return textos.CONFIG_OK.format(clave=clave, valor=nuevo or "(sin poner)")
+    return textos.config_ok(clave, nuevo, si_no)
 
 
 @comando("regla", solo_staff=True)

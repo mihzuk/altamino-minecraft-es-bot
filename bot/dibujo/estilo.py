@@ -241,9 +241,13 @@ def partir(texto: str, maximo: int = LINEAS_MAXIMAS) -> list[str]:
     lineas = texto.split("\n")
     if maximo <= 0 or sum(lineas_en_pantalla(linea) for linea in lineas) <= maximo:
         return [texto]
-    #primero en secciones: cada barra o hueco cierra una
+    #primero en secciones: cada separador o hueco cierra una, y cada apartado subrayado ([CU])
+    #empieza otra
     secciones: list[list[str]] = [[]]
     for linea in lineas:
+        codigo = _CODIGO_LINEA.match(linea)
+        if codigo and "U" in codigo.group(1) and secciones[-1]:
+            secciones.append([])
         secciones[-1].append(linea)
         if _CODIGOS.sub("", linea).strip() == "" or es_separador(linea):
             secciones.append([])

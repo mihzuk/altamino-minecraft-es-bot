@@ -85,8 +85,6 @@ def mantenimiento(motivo: str) -> str:
 #!config
 CONFIG_ERROR = "Ahora mismo no puedo cambiar los ajustes."
 CONFIG_NO_EXISTE = f"No conozco el ajuste «{{clave}}». Mira la lista con {P}config"
-CONFIG_UNO = "{clave}: {valor}\n{descripcion}"
-CONFIG_OK = "Hecho: {clave} ahora vale {valor}."
 CONFIG_VALOR_MALO = "Ese valor no sirve para {clave}: tiene que ser {tipo}."
 CONFIG_TIPOS = {
     "si-no": "si o no",
@@ -97,14 +95,47 @@ CONFIG_TIPOS = {
 }
 
 
-def config_lista(filas: list[tuple[str, str, str]]) -> str:
-    """(clave, valor, descripción) de cada ajuste."""
+#cómo se ve cada valor: los si/no con ✅ y ❌, para verlos de un vistazo
+SIN_PONER = "(sin poner)"
+
+
+def valor_visible(valor: str | None, si_no: bool) -> str:
+    if si_no:
+        return "✅ sí" if valor == "si" else "❌ no"
+    return valor or SIN_PONER
+
+
+def config_lista(grupos: list[tuple[str, list[tuple[str, str | None, bool]]]]) -> str:
+    """!config: los ajustes por apartados, uno por línea (para qué sirve cada uno lo dice
+    !config y su nombre). grupos: (apartado, [(clave, valor, si es si/no)])."""
+    lineas = [encabezado("Ajustes de Bigotes")]
+    for titulo, filas in grupos:
+        lineas.append(seccion(titulo))
+        for clave, valor, si_no in filas:
+            if si_no:
+                lineas.append(f"[C]{'✅' if valor == 'si' else '❌'} {clave}")
+            else:
+                lineas.append(f"[C]{VIÑETA} {clave}: {valor or SIN_PONER}")
+    lineas += [f"[CI]Para qué sirve uno: {P}config despedida",
+               f"[CI]Cambiarlo: {P}config despedida si"]
+    return bloque(*lineas)
+
+
+def config_uno(clave: str, valor: str | None, descripcion: str, si_no: bool) -> str:
+    """!config despedida: cómo está y para qué sirve."""
+    if si_no:
+        ejemplo = f"{P}config {clave} {'no' if valor == 'si' else 'si'}"
+    else:
+        ejemplo = f"{P}config {clave} y el valor"
     return bloque(
-        seccion("Ajustes de Bigotes"),
-        *(f"{VIÑETA} {clave}: {valor}\n[I]   {descripcion}" for clave, valor, descripcion in filas),
-        "",
-        f"Cambia uno con {P}config y su nombre: {P}config despedida si",
+        f"[CB]{clave}: {valor_visible(valor, si_no)}",
+        f"[CI]{descripcion}",
+        f"[C]Para cambiarlo: {ejemplo}",
     )
+
+
+def config_ok(clave: str, valor: str | None, si_no: bool) -> str:
+    return f"[CB]Hecho ◆ {clave}: {valor_visible(valor, si_no)}"
 
 
 def _cambio(porcentaje: int | None) -> str:
