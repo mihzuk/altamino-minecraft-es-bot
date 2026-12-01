@@ -23,7 +23,6 @@ SECCIONES_AYUDA = {
         (f"{P}cumples", "los de esta semana"),
         (f"{P}gracias", "@alguien: dale las gracias"),
         (f"{P}unete", "enlace: llévame a otro chat"),
-        (f"{P}reportar", "respondiendo a un mensaje: avisa al staff"),
         (f"{P}top-gracias", "los más agradecidos"),
         (f"{P}top-rep", "los de más reputación"),
         (f"{P}top-actividad", "los más activos de la semana"),
@@ -163,8 +162,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}salir", "me voy de este chat"),
     (f"{P}chats", "mis chats; salir 3 me saca de uno"),
     (f"{P}modlog", "aquí: los avisos de moderación a este chat"),
-    (f"{P}reportes", "los últimos reportes"),
-    (f"{P}historial", "@alguien: lo que tiene apuntado"),
+    (f"{P}historial", "@alguien: sus avisos del automod"),
     (f"{P}filtro", "añadir o quitar palabras prohibidas"),
     (f"{P}enlaces", "permitir o quitar sitios"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
@@ -181,14 +179,13 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
-    "reportar": f"Responde al mensaje que quieras reportar con {P}reportar y el motivo. El aviso le llega "
-                "al staff con el mensaje; la persona reportada no se entera.",
-    "modlog": f"{P}modlog aquí (staff): los reportes, los avisos del automod y el anti-raid llegan a este chat. "
+    "modlog": f"{P}modlog aquí (staff): los avisos del automod y del anti-raid llegan a este chat. "
               f"{P}modlog no lo quita. El automod se enciende con {P}config automod si, y cada filtro por "
               "separado (automod-palabras, automod-enlaces, automod-flood, automod-menciones, "
               "automod-mayusculas); automod-recordar le recuerda la norma a quien escribió. El anti-raid, "
               f"con {P}config anti-raid si. Por ahora solo avisan: no borran ni sancionan.",
-    "historial": f"{P}historial @alguien (staff): reportes y avisos del automod que tiene apuntados.",
+    "historial": f"{P}historial @alguien (staff): los avisos del automod que tiene apuntados. Lo demás "
+                 "(avisos, sanciones, baneos) está en el menú de moderación de AltAmino.",
     "filtro": f"{P}filtro añadir palabra, {P}filtro quitar palabra o {P}filtro (staff). Vale una frase. "
               "Las detecta aunque las escriban con tildes, números (h0l4) o letras repetidas.",
     "enlaces": f"{P}enlaces permitir youtube.com, {P}enlaces quitar youtube.com o {P}enlaces (staff): los "

@@ -1,4 +1,4 @@
-"""Pruebas de la moderación: automod, anti-raid, reportes, historial y las listas del staff."""
+"""Pruebas de la moderación automática: automod, anti-raid, historial y las listas del staff."""
 
 import asyncio
 import unittest
@@ -92,13 +92,13 @@ class TestListasYRegistro(unittest.TestCase):
         self.assertFalse(m.permitir_palabra(self.db, "123", "cara de pan"))
 
     def test_registro(self):
-        m.apuntar(self.db, "123", "uid-a", "Alex", m.REPORTE, "spam", por_id="uid-b", por_nick="Bob")
+        m.apuntar(self.db, "123", "-", None, m.RAID, "9 personas nuevas")
         m.apuntar(self.db, "123", "uid-a", "Alex", m.AUTOMOD, "flood")
         m.apuntar(self.db, "123", "uid-a", "Alex", m.AUTOMOD, "palabra prohibida")
-        self.assertEqual(m.cuentas(self.db, "123", "uid-a"), {m.REPORTE: 1, m.AUTOMOD: 2})
+        self.assertEqual(m.cuentas(self.db, "123", "uid-a"), {m.AUTOMOD: 2})
         self.assertEqual([f["motivo"] for f in m.historial(self.db, "123", "uid-a")],
-                         ["palabra prohibida", "flood", "spam"])
-        self.assertEqual(len(m.ultimos(self.db, "123", m.REPORTE)), 1)
+                         ["palabra prohibida", "flood"])
+        self.assertEqual(len(m.ultimos(self.db, "123", m.RAID)), 1)
 
 
 class TestComandos(unittest.TestCase):
@@ -127,7 +127,7 @@ class TestComandos(unittest.TestCase):
         return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
 
     def test_solo_staff(self):
-        for comando in ("!modlog", "!reportes", "!historial @x", "!filtro", "!enlaces"):
+        for comando in ("!modlog", "!historial @x", "!filtro", "!enlaces"):
             self.assertEqual(self.c(comando), textos.SOLO_STAFF, comando)
 
     def test_modlog(self):
@@ -137,24 +137,13 @@ class TestComandos(unittest.TestCase):
         self.assertEqual(self.c("!modlog no", staff=True), textos.MODLOG_QUITADO)
         self.assertIsNone(m.chat_modlog(self.db, "123"))
 
-    def test_reportar(self):
-        steve = {"user_id": "uid-steve", "nickname": "Steve", "texto": "compra en ejemplo.com", "message_id": "m1"}
-        self.assertEqual(self.c("!reportar spam"), textos.REPORTAR_FORMATO)
-        self.assertEqual(self.c("!reportar", respondido={"user_id": "uid-yo"}), textos.REPORTAR_A_TI)
-        self.assertEqual(self.c("!reportar", respondido={"user_id": "uid-bot"}), textos.REPORTAR_A_BIGOTES)
-        #sin chat del staff: se apunta igual
-        self.assertEqual(self.c("!reportar spam", respondido=steve), textos.REPORTAR_SIN_MODLOG)
-        m.poner_chat_modlog(self.db, "123", "staff")
-        self.assertEqual(self.c("!reportar hace spam", respondido=steve), textos.REPORTAR_OK)
-        chat, aviso = self.enviados[-1]
-        self.assertEqual(chat, "staff")
-        for parte in ("ʀᴇᴘᴏʀᴛᴇ #2", "De: Yo", "Sobre: Steve", "En: General", "hace spam", "compra en ejemplo.com"):
-            self.assertIn(parte, aviso)
-        #el staff los ve en !reportes y en el historial
-        self.assertIn("Yo sobre Steve: hace spam", self.c("!reportes", staff=True))
+    def test_historial(self):
+        m.apuntar(self.db, "123", "uid-steve", "Steve", m.AUTOMOD, "flood: 6 mensajes en 10 s")
+        m.apuntar(self.db, "123", "uid-steve", "Steve", m.AUTOMOD, "palabra prohibida: tonto")
         historial = self.c("!historial @Steve", staff=True, menciones=["uid-steve"])
-        self.assertIn("Reportes: 2", historial)
-        self.assertIn("(de Yo)", historial)
+        self.assertIn("ʜɪꜱᴛᴏʀɪᴀʟ ᴅᴇ Steve", historial)
+        self.assertIn("Avisos del automod: 2", historial)
+        self.assertLess(historial.index("palabra prohibida"), historial.index("flood"))
 
     def test_historial_limpio(self):
         self.assertEqual(self.c("!historial", staff=True), textos.HISTORIAL_FORMATO)

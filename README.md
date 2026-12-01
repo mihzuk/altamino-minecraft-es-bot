@@ -183,14 +183,12 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 
 ### Moderación
 
-Viene **apagada**: cada comunidad enciende lo que quiera con `!config`. Por ahora Bigotes solo detecta y avisa; no borra mensajes ni sanciona.
+Es **automática**: Bigotes vigila a todas horas y avisa al staff. Lo manual (reportar, avisar, sancionar, banear) se hace desde el menú de moderación de AltAmino. Viene **apagada**: cada comunidad enciende lo que quiera con `!config`. Por ahora solo detecta y avisa; no borra mensajes ni sanciona.
 
 | Comando | Qué hace |
 |---|---|
-| `!reportar` | Cualquiera, respondiendo a un mensaje: `!reportar motivo` pasa el reporte al staff con el mensaje. La persona reportada no se entera |
-| `!modlog aquí` | (staff) Los reportes, los avisos del automod y el anti-raid llegan a ese chat. `!modlog no` lo quita |
-| `!reportes` | (staff) Los últimos reportes |
-| `!historial @alguien` | (staff) Lo que tiene apuntado: reportes y avisos del automod |
+| `!modlog aquí` | (staff) Los avisos del automod y del anti-raid llegan a ese chat. `!modlog no` lo quita |
+| `!historial @alguien` | (staff) Los avisos del automod que tiene apuntados |
 | `!filtro` | (staff) `!filtro añadir palabra` o `!filtro quitar palabra`: las palabras prohibidas. Las detecta aunque las escriban con tildes, números (`h0l4`) o letras repetidas |
 | `!enlaces` | (staff) `!enlaces permitir youtube.com`: los sitios a los que se puede enlazar. AltAmino, Amino y los de Minecraft se permiten siempre |
 

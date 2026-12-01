@@ -1,38 +1,15 @@
-"""Moderación: el chat del staff (!modlog), reportes, avisos del automod, anti-raid, historial
-y las listas de palabras y enlaces."""
+"""Moderación automática: el chat del staff (!modlog), avisos del automod y del anti-raid,
+historial y las listas de palabras y enlaces."""
 
 from bot.dibujo.estilo import VIÑETA, bloque, seccion
 from bot.textos.base import P
 
 #el chat del staff
-MODLOG_PUESTO = ("Hecho: los reportes, los avisos del automod y el anti-raid llegarán a este chat. "
+MODLOG_PUESTO = ("Hecho: los avisos del automod y del anti-raid llegarán a este chat. "
                  "Mejor que sea un chat solo del staff.")
 MODLOG_QUITADO = "Hecho: ya no mando los avisos de moderación a ningún chat."
 MODLOG_ACTUAL = f"Los avisos de moderación llegan a «{{titulo}}». {P}modlog aquí lo cambia a este chat; {P}modlog no lo quita."
 MODLOG_NINGUNO = f"Aún no hay chat para los avisos de moderación. Escribe {P}modlog aquí en el chat del staff."
-
-#reportes
-REPORTAR_FORMATO = (f"Para reportar, responde al mensaje con {P}reportar y el motivo. Solo lo verá el staff, "
-                    "no la persona reportada.")
-REPORTAR_A_TI = "No puedes reportarte a ti mismo. ¡Los gatos también tienen sus días!"
-REPORTAR_A_BIGOTES = "¿Reportarme a mí? Si hice algo mal, cuéntaselo al staff directamente. ᓚᘏᗢ"
-REPORTAR_OK = "Gracias por avisar. He pasado el reporte al staff; ellos lo revisarán. ᓚᘏᗢ"
-REPORTAR_SIN_MODLOG = ("Lo he apuntado, pero el staff aún no ha elegido dónde recibir los reportes. "
-                       f"Pueden verlo con {P}reportes.")
-MOTIVO_SIN_DECIR = "sin motivo"
-
-
-def aviso_reporte(numero: int, quien: str, a_quien: str, chat: str, motivo: str, texto: str | None) -> str:
-    return bloque(
-        f"[B]✦ ʀᴇᴘᴏʀᴛᴇ #{numero}",
-        f"{VIÑETA} De: {quien}",
-        f"{VIÑETA} Sobre: {a_quien}",
-        f"{VIÑETA} En: {chat}",
-        f"{VIÑETA} Motivo: {motivo}",
-        *([f"[I]Mensaje: «{_corto(texto)}»"] if texto else []),
-        f"[I]{P}historial {a_quien} para ver lo que tiene apuntado.",
-    )
-
 
 #automod
 NOMBRES_FILTRO = {
@@ -71,29 +48,20 @@ def aviso_raid(cuantos: int, minutos: int) -> str:
     )
 
 
-#historial y reportes
-NOMBRES_TIPO = {"reporte": "Reportes", "automod": "Avisos del automod", "raid": "Anti-raid"}
+#historial
+NOMBRES_TIPO = {"automod": "Avisos del automod", "raid": "Anti-raid"}
 HISTORIAL_FORMATO = f"Así: {P}historial @alguien (o su nick)."
 HISTORIAL_VACIO = "{nombre} no tiene nada apuntado. ¡Expediente limpio! ᓚᘏᗢ"
-REPORTES_VACIO = "No hay reportes. ¡Todo tranquilo por aquí!"
 
 
 def historial(nombre: str, cuentas: dict[str, int], filas: list[tuple[str, str, str]]) -> str:
     """filas: (fecha, tipo, detalle), de lo más nuevo a lo más antiguo."""
     return bloque(
-        seccion(f"Historial de {nombre}"),
+        f"{seccion('Historial de')} {nombre}",
         *[f"{VIÑETA} {NOMBRES_TIPO.get(t, t.capitalize())}: {n}" for t, n in sorted(cuentas.items())],
         "",
         seccion("Lo último"),
         *[f"{VIÑETA} {fecha} · {NOMBRES_TIPO.get(tipo, tipo)}: {detalle}" for fecha, tipo, detalle in filas],
-    )
-
-
-def lista_reportes(filas: list[tuple[int, str, str, str, str]]) -> str:
-    """filas: (número, fecha, quién, sobre quién, motivo)."""
-    return bloque(
-        seccion("Últimos reportes"),
-        *[f"{VIÑETA} #{n} · {fecha} · {quien} sobre {a_quien}: {motivo}" for n, fecha, quien, a_quien, motivo in filas],
     )
 
 

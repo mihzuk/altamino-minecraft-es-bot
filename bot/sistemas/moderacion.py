@@ -2,8 +2,9 @@
 
 Todo viene apagado: cada comunidad enciende lo que quiera con !config (automod, anti-raid...).
 
-- Registro: cada reporte, cada aviso del automod y cada acción del staff se guarda en la tabla
-  moderacion, y se avisa en el chat del staff que se elija con !modlog aquí.
+- Registro: cada aviso del automod y del anti-raid se guarda en la tabla moderacion, y se avisa
+  en el chat del staff que se elija con !modlog aquí. (Reportar, avisar, sancionar y banear a
+  mano se hace desde el menú de moderación de AltAmino.)
 - Automod: mira cada mensaje de quien no es staff y dice qué normas parece saltarse. Por ahora
   solo avisa (Bigotes no borra nada hasta que sea curador).
 - Anti-raid: cuenta cuánta gente nueva entra y avisa si son demasiados en poco tiempo.
@@ -23,7 +24,6 @@ from dataclasses import dataclass
 CLAVE_MODLOG = "modlog_chat:"
 
 #tipos de lo que se apunta en el registro
-REPORTE = "reporte"
 AUTOMOD = "automod"
 RAID = "raid"
 

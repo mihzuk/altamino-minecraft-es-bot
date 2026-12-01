@@ -1,4 +1,7 @@
-"""Moderación: el chat del staff, reportes, historial y las listas del automod.
+"""Moderación automática: el chat donde avisa el automod, el historial y las listas del automod.
+
+Lo manual (reportar, avisar, sancionar, banear) se hace desde el menú de moderación de AltAmino;
+Bigotes se encarga de vigilar a todas horas.
 
 El automod y el anti-raid no son comandos: los mira bot/amino/eventos.py en cada mensaje y en
 cada vuelta del vigilante, con las reglas de bot/sistemas/moderacion.py.
@@ -40,41 +43,6 @@ async def _modlog(ctx: Contexto) -> str:
     return textos.MODLOG_ACTUAL.format(titulo=await titulo_chat(ctx, chat_id))
 
 
-#reportes
-@comando("reportar")
-async def _reportar(ctx: Contexto) -> str:
-    reportado = ctx.respondido
-    if not reportado or not reportado.get("user_id"):
-        return textos.REPORTAR_FORMATO
-    if reportado["user_id"] == ctx.autor_id:
-        return textos.REPORTAR_A_TI
-    if ctx.bot_id and reportado["user_id"] == ctx.bot_id:
-        return textos.REPORTAR_A_BIGOTES
-    motivo = " ".join(ctx.args) or textos.MOTIVO_SIN_DECIR
-    numero = moderacion.apuntar(ctx.db, ctx.com_id, reportado["user_id"], reportado.get("nickname"),
-                                moderacion.REPORTE, motivo, reportado.get("texto"), ctx.autor_id,
-                                ctx.autor_nick, ctx.chat_id)
-    modlog = moderacion.chat_modlog(ctx.db, ctx.com_id)
-    if not modlog or ctx.enviar_a is None:
-        return textos.REPORTAR_SIN_MODLOG
-    aviso = textos.aviso_reporte(numero, textos.nombre(ctx.autor_nick), textos.nombre(reportado.get("nickname")),
-                                 await titulo_chat(ctx, ctx.chat_id), motivo, reportado.get("texto"))
-    try:
-        await ctx.enviar_a(modlog, aviso)
-    except Exception:
-        return textos.REPORTAR_SIN_MODLOG
-    return textos.REPORTAR_OK
-
-
-@comando("reportes", solo_staff=True)
-def _reportes(ctx: Contexto) -> str:
-    filas = moderacion.ultimos(ctx.db, ctx.com_id, moderacion.REPORTE)
-    if not filas:
-        return textos.REPORTES_VACIO
-    return textos.lista_reportes([(f["id"], fecha(f["cuando"]), textos.nombre(f["por_nick"]),
-                                   textos.nombre(f["nickname"]), f["motivo"]) for f in filas])
-
-
 #historial de una persona
 @comando("historial", solo_staff=True, persona=True)
 async def _historial(ctx: Contexto) -> str:
@@ -85,12 +53,7 @@ async def _historial(ctx: Contexto) -> str:
     nombre = textos.nombre(filas[0]["nickname"] if filas else await nick_de(ctx, user_id))
     if not filas:
         return textos.HISTORIAL_VACIO.format(nombre=nombre)
-    detalles = []
-    for f in filas:
-        detalle = f["motivo"]
-        if f["tipo"] == moderacion.REPORTE:
-            detalle += f" (de {textos.nombre(f['por_nick'])})"
-        detalles.append((fecha(f["cuando"]), f["tipo"], detalle))
+    detalles = [(fecha(f["cuando"]), f["tipo"], f["motivo"]) for f in filas]
     return textos.historial(nombre, moderacion.cuentas(ctx.db, ctx.com_id, user_id), detalles)
 
 
