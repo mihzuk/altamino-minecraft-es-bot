@@ -17,6 +17,7 @@ from bot.funciones.cuenta import titulos_amino
 from bot.funciones.eventos.resumen import semana
 from bot.funciones.temporada import temporada
 from bot.nucleo import tiempo
+from bot.nucleo.aleatorio import generador
 
 #el reto empieza el lunes (0) a esta hora; de sábado (5) en adelante se vota
 HORA_INICIO = 10
@@ -85,7 +86,7 @@ def empezar(db, com_id, chat_id: str, azar: random.Random | None = None, tema: s
         recientes = {f["tema"] for f in db.filas(
             "SELECT tema FROM retos WHERE com_id = ? ORDER BY semana DESC LIMIT ?", (str(com_id), SIN_REPETIR))}
         posibles = [t for t in temas() if t not in recientes] or temas()
-        tema = (azar or random).choice(posibles)
+        tema = generador(azar).choice(posibles)
     db.ejecutar("INSERT INTO retos (com_id, semana, tema, chat_id) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT (com_id, semana) DO UPDATE SET tema = excluded.tema, chat_id = excluded.chat_id",
                 (str(com_id), semana(), tema, chat_id))

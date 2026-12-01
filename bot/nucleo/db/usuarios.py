@@ -73,7 +73,10 @@ class ConsultasUsuarios(Conexion):
                 """,
                 (str(com_id), user_id, nickname, ahora, ahora),
             )
-        return self.usuario(com_id, user_id).aciertos_trivia
+        usuario = self.usuario(com_id, user_id)
+        #se acaba de guardar: tiene que estar
+        assert usuario is not None
+        return usuario.aciertos_trivia
 
     def usuario(self, com_id, user_id: str) -> Usuario | None:
         fila = self._con.execute(
@@ -132,4 +135,6 @@ class ConsultasUsuarios(Conexion):
                 """,
                 (str(com_id), para_id, para_nick, ahora, ahora),
             )
-        return self.usuario(com_id, para_id).gracias
+        usuario = self.usuario(com_id, para_id)
+        assert usuario is not None
+        return usuario.gracias

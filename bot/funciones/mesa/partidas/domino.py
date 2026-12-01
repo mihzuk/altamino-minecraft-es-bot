@@ -44,9 +44,10 @@ class Domino(Partida):
     def _encajes(self, ficha: tuple[int, int]) -> list[str]:
         """Por qué lados encaja una ficha: "izquierda", "derecha" o los dos (o cualquiera si la
         mesa está vacía)."""
-        if not self.mesa:
+        extremos = self.extremos
+        if extremos is None:
             return ["derecha"]
-        izq, der = self.extremos
+        izq, der = extremos
         lados = []
         if izq in ficha:
             lados.append("izquierda")
@@ -100,7 +101,8 @@ class Domino(Partida):
         if not lados:
             return Jugada(False, f"La ficha {ficha_texto(ficha)} no encaja en ningún extremo.")
         if lado is None:
-            if len(lados) > 1 and ficha[0] != ficha[1] and self.extremos[0] != self.extremos[1]:
+            extremos = self.extremos
+            if len(lados) > 1 and ficha[0] != ficha[1] and extremos and extremos[0] != extremos[1]:
                 return Jugada(False, "Esa ficha encaja por los dos lados: di cuál, como 3-5 izquierda.")
             lado = lados[0]
         elif lado not in lados:
@@ -143,5 +145,5 @@ class Domino(Partida):
     def privado(self, jugador: Jugador) -> str | None:
         indice = next(i for i, j in enumerate(self.jugadores) if j.user_id == jugador.user_id)
         mano = " ".join(ficha_texto(f) for f in self.manos[indice])
-        extremos = f" · en la mesa: {self.extremos[0]} y {self.extremos[1]}" if self.mesa else ""
+        extremos = f" · en la mesa: {self.extremos[0]} y {self.extremos[1]}" if self.extremos else ""
         return f"Tus fichas de dominó: {mano}{extremos}"

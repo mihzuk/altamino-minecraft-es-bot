@@ -53,7 +53,7 @@ async def _jefe(ctx: Contexto):
     if combate is None:
         return textos.JEFE_NINGUNO if jefes.chat(ctx.db, ctx.com_id) else textos.JEFE_SIN_CHAT
     mejores = [(textos.nombre(lu.nickname), miles(lu.dano)) for lu in jefes.luchadores(ctx.db, combate)[:3]]
-    return textos.estado_jefe(combate.jefe.nombre, textos.barra(combate.vida, combate.vida_max),
+    return textos.estado_jefe(combate.jefe.nombre, textos.barra_vida(combate.vida, combate.vida_max),
                               _minutos(combate, ctx.db.ahora()), mejores)
 
 
@@ -127,7 +127,7 @@ async def anuncio(suceso, foto_bot: str | None, tarjetas: bool, ahora: int) -> R
                             [textos.nombre(n) for n in suceso.contraataque.parados])
         return textos.resumen_jefe(jefe.nombre, golpes[:MAX_GOLPES_EN_RESUMEN],
                                    max(0, len(golpes) - MAX_GOLPES_EN_RESUMEN),
-                                   textos.barra(combate.vida, combate.vida_max), _minutos(combate, ahora),
+                                   textos.barra_vida(combate.vida, combate.vida_max), _minutos(combate, ahora),
                                    contraataque, escribir_duracion(jefes.ATURDIDO))
     if isinstance(suceso, Huida):
         return textos.huida_jefe(jefe.huye, len(suceso.luchadores))

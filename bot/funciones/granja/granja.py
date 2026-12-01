@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from bot.funciones.economia import reglas_economia
 from bot.funciones.temporada import temporada
+from bot.nucleo.aleatorio import generador
 
 
 @dataclass(frozen=True)
@@ -85,12 +86,15 @@ def plantar(db, com_id, user_id: str, cultivo: str) -> Parcela | None:
 
 def cosechar(db, com_id, user_id: str, azar: random.Random | None = None) -> dict[str, int]:
     """Recoge todo lo que esté listo y lo guarda en el inventario. Lo recogido, por material."""
-    azar = azar or random
+    azar = generador(azar)
     listas = [p for p in parcelas(db, com_id, user_id) if p.cultivo is not None and p.falta == 0]
     recogido: dict[str, int] = {}
     for parcela in listas:
-        minimo, maximo = CULTIVOS[parcela.cultivo].cosecha
-        recogido[parcela.cultivo] = recogido.get(parcela.cultivo, 0) + azar.randint(minimo, maximo)
+        cultivo = parcela.cultivo
+        if cultivo is None:
+            continue
+        minimo, maximo = CULTIVOS[cultivo].cosecha
+        recogido[cultivo] = recogido.get(cultivo, 0) + azar.randint(minimo, maximo)
     if not recogido:
         return {}
     with db.transaccion() as con:

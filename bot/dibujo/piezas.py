@@ -206,7 +206,7 @@ def texto_con_contorno(dibujo, xy, texto, fuente, color, contorno, grosor=3, anc
 # ---------- fotos y nombres ----------
 
 @lru_cache(maxsize=32)
-def _fuente(familia: str, peso: int, tamano: int) -> ImageFont.FreeTypeFont:
+def _fuente(familia: str, peso: int, tamano: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     try:
         return ImageFont.truetype(os.path.join(RECURSOS, f"{familia}-{peso}.ttf"), tamano)
     except OSError:

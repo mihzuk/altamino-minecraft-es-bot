@@ -9,6 +9,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from bot import datos
+from bot.nucleo.aleatorio import generador
 
 
 @dataclass(frozen=True)
@@ -168,7 +169,7 @@ def mejor_herramienta(accion: str, tiene: set[str]) -> str | None:
 def botin(accion: str, azar: random.Random | None = None,
           herramienta: str | None = None) -> dict[str, int]:
     """Lo que se consigue en una vez: uno o dos materiales distintos con su cantidad."""
-    azar = azar or random
+    azar = generador(azar)
     mejora = HERRAMIENTAS.get(herramienta) if herramienta else None
     suerte = mejora.suerte if mejora else 1
     extra = mejora.extra if mejora else 0

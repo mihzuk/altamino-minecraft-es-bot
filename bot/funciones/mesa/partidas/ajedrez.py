@@ -156,7 +156,7 @@ class Posicion:
                 objetivo = (fila + avance) * 8 + col + dc
                 if color_de(self.tablero[objetivo]) == 1 - color or objetivo == self.al_paso:
                     destinos.append(objetivo)
-        movs = []
+        movs: list[Movimiento] = []
         for destino in destinos:
             if destino // 8 == ultima:
                 movs.extend(Movimiento(i, destino, corona) for corona in "QRBN")
@@ -165,7 +165,7 @@ class Posicion:
         return movs
 
     def _enroques(self, i: int, color: int) -> list[Movimiento]:
-        movs = []
+        movs: list[Movimiento] = []
         enemigo = 1 - color
         if self.en_jaque(color):
             return movs

@@ -7,6 +7,8 @@ casino): así las esmeraldas no se multiplican sin control. La rueda diaria es g
 import random
 from dataclasses import dataclass
 
+from bot.nucleo.aleatorio import generador
+
 #tragaperras: (símbolo, peso, cuántas veces la apuesta paga con tres iguales)
 SIMBOLOS = [
     ("Diamante", 2, 60),
@@ -40,7 +42,7 @@ class Tirada:
 
 
 def tragaperras(apuesta: int, azar: random.Random | None = None) -> Tirada:
-    azar = azar or random
+    azar = generador(azar)
     nombres = [s[0] for s in SIMBOLOS]
     rodillos = azar.choices(nombres, weights=[s[1] for s in SIMBOLOS], k=3)
     premio = 0
@@ -55,12 +57,12 @@ def tragaperras(apuesta: int, azar: random.Random | None = None) -> Tirada:
 
 
 def rasca(azar: random.Random | None = None) -> int:
-    azar = azar or random
+    azar = generador(azar)
     return azar.choices([p for p, _ in PREMIOS_RASCA], weights=[w for _, w in PREMIOS_RASCA])[0]
 
 
 def rueda(azar: random.Random | None = None) -> int:
-    azar = azar or random
+    azar = generador(azar)
     return azar.choices([p for p, _ in RUEDA], weights=[w for _, w in RUEDA])[0]
 
 

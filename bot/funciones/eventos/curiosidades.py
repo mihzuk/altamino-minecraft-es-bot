@@ -6,6 +6,7 @@ import random
 
 from bot import datos
 from bot.nucleo import tiempo
+from bot.nucleo.aleatorio import generador
 
 HORA_PUBLICACION = 12
 CLAVE_CHAT = "dato_chat:"
@@ -17,7 +18,7 @@ def todas() -> list[str]:
 
 
 def al_azar(azar: random.Random | None = None) -> str:
-    return (azar or random).choice(todas())
+    return generador(azar).choice(todas())
 
 
 def del_dia(dia=None) -> str:

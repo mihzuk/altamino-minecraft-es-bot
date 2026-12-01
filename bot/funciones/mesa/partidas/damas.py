@@ -73,7 +73,8 @@ class Damas(Partida):
             if not (0 <= f < 8 and 0 <= c < 8):
                 continue
             enemiga = f * 8 + c
-            if _color(casillas[enemiga]) != 1 - _color(pieza) or enemiga in capturadas:
+            color = _color(pieza)
+            if color is None or _color(casillas[enemiga]) != 1 - color or enemiga in capturadas:
                 continue
             f2, c2 = f + df, c + dc
             while 0 <= f2 < 8 and 0 <= c2 < 8 and casillas[f2 * 8 + c2] == ".":

@@ -34,11 +34,13 @@ def _creeper(ctx: Contexto) -> str:
 
 
 @comando("trivia")
-def _trivia(ctx: Contexto) -> str:
+def _trivia(ctx: Contexto) -> str | None:
     #!trivia mobs: una pregunta de esa categoría
     categoria = ctx.args[0].lower() if ctx.args else None
     if categoria is not None and categoria not in CATEGORIAS:
         return textos.TRIVIA_CATEGORIAS.format(categorias=", ".join(sorted(c for c in CATEGORIAS if c != "general")))
+    if ctx.trivia is None:
+        return None
     partida = ctx.trivia.empezar(ctx.chat_id, categoria)
     if partida is None:
         return textos.TRIVIA_EN_MARCHA
@@ -86,9 +88,9 @@ async def _ship(ctx: Contexto):
     if not ctx.tarjetas:
         return texto
     try:
-        foto_a, foto_b, logo = await fotos.descargar_varias([foto_a, foto_b, ctx.foto_bot])
+        imagen_a, imagen_b, logo = await fotos.descargar_varias([foto_a, foto_b, ctx.foto_bot])
         imagen = await asyncio.to_thread(tarjeta_ship, DatosShip(
-            nombre_a, nombre_b, porcentaje, pareja, frase, foto_a, foto_b), logo)
+            nombre_a, nombre_b, porcentaje, pareja, frase, imagen_a, imagen_b), logo)
     except Exception:
         return texto
     return Respuesta(textos.PIE_SHIP.format(a=nombre_a, b=nombre_b, porcentaje=porcentaje),
@@ -153,7 +155,7 @@ def _superficie(ctx: Contexto) -> str:
 
 #juegos de chat
 @comando("queprefieres")
-def _que_prefieres(ctx: Contexto) -> str:
+def _que_prefieres(ctx: Contexto) -> str | None:
     """Un dilema de Minecraft como encuesta de dos opciones (se vota con !votar 1 o 2)."""
     if ctx.encuestas is None:
         return None
@@ -165,7 +167,7 @@ def _que_prefieres(ctx: Contexto) -> str:
 
 
 @comando("encadenada")
-def _encadenada(ctx: Contexto) -> str:
+def _encadenada(ctx: Contexto) -> str | None:
     if ctx.encadenadas is None:
         return None
     activa = ctx.encadenadas.activa(ctx.chat_id)

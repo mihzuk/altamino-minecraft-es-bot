@@ -18,11 +18,13 @@ from bot.nucleo.tiempo import escribir_duracion, leer_duracion
 
 
 @comando("encuesta")
-def _encuesta(ctx: Contexto) -> str:
+def _encuesta(ctx: Contexto) -> str | None:
     separada = separar_encuesta(" ".join(ctx.args))
     if separada is None:
         return textos.ENCUESTA_FORMATO
     pregunta, opciones = separada
+    if ctx.encuestas is None:
+        return None
     encuesta = ctx.encuestas.crear(ctx.chat_id, pregunta, opciones, ctx.autor_id)
     if encuesta is None:
         return textos.ENCUESTA_EN_MARCHA
@@ -31,7 +33,9 @@ def _encuesta(ctx: Contexto) -> str:
 
 @comando("votar")
 def _votar(ctx: Contexto) -> str:
-    encuesta = ctx.encuestas.activa(ctx.chat_id) if ctx.encuestas else None
+    if ctx.encuestas is None:
+        return textos.ENCUESTA_NINGUNA
+    encuesta = ctx.encuestas.activa(ctx.chat_id)
     if encuesta is None:
         return textos.ENCUESTA_NINGUNA
     opcion = ctx.encuestas.votar(ctx.chat_id, ctx.autor_id, " ".join(ctx.args))
@@ -42,7 +46,9 @@ def _votar(ctx: Contexto) -> str:
 
 @comando("resultados")
 def _resultados(ctx: Contexto) -> str:
-    encuesta = ctx.encuestas.activa(ctx.chat_id) if ctx.encuestas else None
+    if ctx.encuestas is None:
+        return textos.ENCUESTA_NINGUNA
+    encuesta = ctx.encuestas.activa(ctx.chat_id)
     if encuesta is None:
         return textos.ENCUESTA_NINGUNA
     return textos.resultados(encuesta.pregunta, encuesta.opciones, encuesta.recuento(), final=False)
@@ -50,7 +56,9 @@ def _resultados(ctx: Contexto) -> str:
 
 @comando("cerrar", mira_staff=True)
 def _cerrar(ctx: Contexto) -> str:
-    encuesta = ctx.encuestas.activa(ctx.chat_id) if ctx.encuestas else None
+    if ctx.encuestas is None:
+        return textos.ENCUESTA_NINGUNA
+    encuesta = ctx.encuestas.activa(ctx.chat_id)
     if encuesta is None:
         return textos.ENCUESTA_NINGUNA
     #solo quien la creó o el staff
@@ -295,11 +303,12 @@ def _desafio(ctx: Contexto) -> str:
     if opcion == "tema" and len(ctx.args) > 1:
         if not ctx.es_staff:
             return textos.SOLO_STAFF
-        if retos.chat(ctx.db, ctx.com_id) is None:
+        chat = retos.chat(ctx.db, ctx.com_id)
+        if chat is None:
             return textos.RETO_SIN_CHAT
         tema = " ".join(ctx.args[1:])[:100]
         actual = retos.actual(ctx.db, ctx.com_id)
-        retos.empezar(ctx.db, ctx.com_id, actual.chat_id if actual else retos.chat(ctx.db, ctx.com_id), tema=tema)
+        retos.empezar(ctx.db, ctx.com_id, actual.chat_id if actual else chat, tema=tema)
         return textos.RETO_TEMA_OK.format(tema=tema)
     if retos.chat(ctx.db, ctx.com_id) is None:
         return textos.RETO_SIN_CHAT
@@ -345,6 +354,8 @@ def _entregas(ctx: Contexto) -> str:
     lista = retos.entregas(ctx.db, ctx.com_id)
     if not lista:
         return textos.RETO_SIN_ENTREGAS
+    #sin aviso, hay reto
+    assert actual is not None
     #los votos solo se ven cuando ya se vota, para no influir antes
     return textos.entregas_reto(actual.tema, [(e.numero, textos.nombre(e.nickname), e.enlace, e.votos) for e in lista],
                                 con_votos=retos.fase() == "votacion")
@@ -364,6 +375,8 @@ def _votar_reto(ctx: Contexto) -> str:
         return textos.RETO_VOTO_NO_EXISTE
     if votada == "propia":
         return textos.RETO_VOTO_PROPIO
+    #los dos textos de error ya se han mirado: es la entrega votada
+    assert not isinstance(votada, str)
     return textos.RETO_VOTO_OK.format(nombre=textos.nombre(votada.nickname))
 
 

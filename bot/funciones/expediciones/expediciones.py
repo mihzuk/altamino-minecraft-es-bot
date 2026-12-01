@@ -16,6 +16,7 @@ from functools import cache
 from bot import datos
 from bot.funciones.coleccion import coleccion
 from bot.funciones.economia import reglas_economia
+from bot.nucleo.aleatorio import generador
 
 ENCUENTROS = 3
 LETRAS = "ab"
@@ -86,7 +87,7 @@ def actual(db, com_id, user_id: str) -> EnCurso | None:
 
 def empezar(db, com_id, user_id: str, zona: Zona, herramientas: set[str],
             azar: random.Random | None = None) -> EnCurso | NoPuede:
-    azar = azar or random
+    azar = generador(azar)
     if _leer(db, com_id, user_id) is not None:
         return NoPuede("en_curso")
     if zona.requisito and zona.requisito not in herramientas:
@@ -99,7 +100,10 @@ def empezar(db, com_id, user_id: str, zona: Zona, herramientas: set[str],
     db.ejecutar("INSERT INTO expediciones (com_id, user_id, zona, encuentros) VALUES (?, ?, ?, ?)",
                 (str(com_id), user_id, zona.clave, json.dumps(indices)))
     db.poner_espera(com_id, user_id, f"expedicion_{zona.clave}", ahora + round(zona.horas * 3600))
-    return _leer(db, com_id, user_id)
+    en_curso = _leer(db, com_id, user_id)
+    #se acaba de guardar: tiene que estar
+    assert en_curso is not None
+    return en_curso
 
 
 @dataclass(frozen=True)
@@ -121,7 +125,7 @@ class Resultado:
 def elegir(db, com_id, user_id: str, nickname: str | None, letra: str,
            azar: random.Random | None = None) -> Resultado | None:
     """Elige una opción del encuentro de ahora. None si no tiene expedición o la letra no vale."""
-    azar = azar or random
+    azar = generador(azar)
     estado = _leer(db, com_id, user_id)
     letra = letra.lower().strip()
     if estado is None or letra not in LETRAS[:len(estado.encuentro["opciones"])]:

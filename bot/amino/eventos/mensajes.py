@@ -102,17 +102,17 @@ class Mensajes(Moderacion):
                     textos.nombre(autor.nickname), escribir_duracion(time.time() - ausencia.desde),
                     [textos.nombre(q) for q in quienes]))
         for user_id in self.menciones_de(msg):
-            ausencia = afk.ausencia(self.db, com_id, user_id)
-            if ausencia is None or user_id == autor.userId:
+            ausente = afk.ausencia(self.db, com_id, user_id)
+            if ausente is None or user_id == autor.userId:
                 continue
             afk.apuntar_mencion(self.db, com_id, user_id, autor.nickname)
             #una vez por minuto como mucho por persona y chat, para no repetirlo en cada mensaje
             if self.limite_afk.permitir(msg.chatId, user_id):
                 conocido = self.db.usuario(com_id, user_id)
-                motivo = f": {ausencia.motivo}" if ausencia.motivo else ""
+                motivo = f": {ausente.motivo}" if ausente.motivo else ""
                 await self.enviar(event.sub_client, msg.chatId, textos.AFK_AVISO.format(
                     nombre=textos.nombre(conocido.nickname if conocido else None),
-                    hace=escribir_duracion(time.time() - ausencia.desde), motivo=motivo))
+                    hace=escribir_duracion(time.time() - ausente.desde), motivo=motivo))
 
     def menciones_de(self, msg) -> list[str]:
         """A quién se refiere el mensaje: los mencionados o, si no menciona a nadie, el autor del

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from bot.nucleo.db.conexion import Conexion
+from bot.nucleo.db.usuarios import ConsultasUsuarios
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,7 @@ class _VentaImposible(Exception):
     """Para deshacer una venta a medias."""
 
 
-class ConsultasEconomia(Conexion):
+class ConsultasEconomia(ConsultasUsuarios):
     """Esmeraldas, inventario, tienda, mercado y misiones."""
 
     #economía

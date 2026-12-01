@@ -12,7 +12,7 @@ from bot.nucleo.tiempo import escribir_duracion
 
 
 def _barras(estado: gatito.Estado) -> list[tuple[str, str]]:
-    return [(nombre, textos.barra(round(getattr(estado, cosa)), 100))
+    return [(nombre, textos.barra_vida(round(getattr(estado, cosa)), 100))
             for nombre, cosa in (("Comida", "comida"), ("Ánimo", "animo"), ("Pelo", "pelo"))]
 
 
@@ -35,7 +35,7 @@ def _registrar(cuidado: str) -> None:
             nombre=textos.nombre(ctx.autor_nick),
             pescado=reglas_economia.MATERIALES[hecho.pescado].nombre.lower() if hecho.pescado else "")
         cosa, _ = gatito.CUIDADOS[cuidado]
-        nuevo = textos.barra(round(getattr(hecho.despues, cosa)), 100)
+        nuevo = textos.barra_vida(round(getattr(hecho.despues, cosa)), 100)
         animado = hecho.despues.feliz and not hecho.antes.feliz
         return textos.cuidado_gatito(frase, textos.NOMBRES_CUIDADO[cosa], nuevo, hecho.premio, animado,
                                      gatito.BONO_DIARIO)

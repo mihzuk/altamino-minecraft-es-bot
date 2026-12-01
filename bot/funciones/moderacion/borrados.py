@@ -55,7 +55,10 @@ class RegistroBorrados:
     def marcar_borrado(self, chat_id: str, message_id: str | None, por_moderacion: bool) -> bool:
         """Pasa el mensaje a la lista de borrados. False si el bot no lo había visto."""
         self._limpiar(chat_id)
-        guardado = self._recientes.get(chat_id, {}).pop(message_id, None)
+        if message_id is None:
+            return False
+        recientes = self._recientes.get(chat_id)
+        guardado = recientes.pop(message_id, None) if recientes is not None else None
         if guardado is None:
             return False
         #la hora que se guarda es la de cuando se envió el mensaje

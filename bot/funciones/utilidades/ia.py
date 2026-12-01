@@ -120,7 +120,7 @@ class IA:
             detalle = ((datos or {}).get("error") or {}).get("message", "") if isinstance(datos, dict) else ""
             raise ErrorIA("fallo", f"HTTP {estado} {detalle}"[:200])
         try:
-            respuesta = datos["choices"][0]["message"]["content"] or ""
+            respuesta = (datos or {})["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as error:
             raise ErrorIA("fallo", "respuesta rara") from error
         #por si el modelo deja su razonamiento entre etiquetas

@@ -42,7 +42,10 @@ class ConsultasActividades(Conexion):
                 "VALUES (?, ?, ?, ?, ?, ?)",
                 (str(com_id), chat_id, premio, autor_id, ganadores, termina),
             )
-        return self._sorteo(cursor.lastrowid)
+        sorteo = self._sorteo(cursor.lastrowid or 0)
+        #se acaba de guardar: tiene que estar
+        assert sorteo is not None
+        return sorteo
 
     def _sorteo(self, sorteo_id: int) -> Sorteo | None:
         fila = self._con.execute("SELECT * FROM sorteos WHERE id = ?", (sorteo_id,)).fetchone()

@@ -14,8 +14,8 @@ from bot.nucleo.db.social import ConsultasSociales, Pareja
 from bot.nucleo.db.usuarios import ConsultasUsuarios, Usuario
 
 
-class BaseDeDatos(ConsultasUsuarios, ConsultasActividades, ConsultasComunidad, ConsultasSociales,
-                  ConsultasEconomia, Conexion):
+class BaseDeDatos(ConsultasEconomia, ConsultasUsuarios, ConsultasActividades, ConsultasComunidad,
+                  ConsultasSociales, Conexion):
     """La base de datos entera: la conexión más las consultas de todas las áreas."""
 
 

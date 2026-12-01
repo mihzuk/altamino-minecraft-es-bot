@@ -207,14 +207,14 @@ def _craftear(ctx: Contexto) -> str:
         plantilla = textos.CRAFTEAR_ESCUDO if mejora.accion == "defender" else textos.CRAFTEAR_HERRAMIENTA
         texto = plantilla.format(herramienta=mejora.nombre, accion=mejora.accion)
     else:
-        texto = textos.CRAFTEAR_OK.format(cosa=reglas_economia.describir(receta.da),
+        texto = textos.CRAFTEAR_OK.format(cosa=reglas_economia.describir(receta.da or {}),
                                           gasto=reglas_economia.describir(gasto))
     return texto + _mision(ctx, "craftear", 1)
 
 
 #dar esmeraldas o materiales a otro
 @comando("dar", persona=True)
-async def _dar(ctx: Contexto) -> str:
+async def _dar(ctx: Contexto) -> str | Respuesta:
     if not ctx.menciones:
         return textos.DAR_FORMATO
     para = ctx.menciones[0]

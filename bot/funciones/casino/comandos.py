@@ -76,7 +76,7 @@ def _final(db, com_id, user_id: str, nick: str | None, mano: Mano, resultado) ->
 
 
 @comando("blackjack")
-def _blackjack(ctx: Contexto) -> str:
+def _blackjack(ctx: Contexto) -> str | None:
     if ctx.blackjack is None:
         return None
     if ctx.blackjack.activa(ctx.chat_id, ctx.autor_id):

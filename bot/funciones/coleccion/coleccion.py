@@ -19,6 +19,7 @@ from functools import cache
 from bot import datos
 from bot.funciones.cuenta import titulos_amino
 from bot.funciones.temporada import temporada
+from bot.nucleo.aleatorio import generador
 
 # ---------- los números ----------
 
@@ -83,7 +84,8 @@ class Mob:
 
 
 def _color(hexadecimal: str) -> tuple[int, int, int]:
-    return tuple(int(hexadecimal[i:i + 2], 16) for i in (1, 3, 5))
+    rojo, verde, azul = (int(hexadecimal[i:i + 2], 16) for i in (1, 3, 5))
+    return rojo, verde, azul
 
 
 @cache
@@ -119,7 +121,7 @@ def buscar(texto: str) -> Mob | None:
 def tirar(azar: random.Random | None = None, minima: str | None = None) -> tuple[Mob, bool]:
     """Un mob al azar según las rarezas, y si sale brillante. minima: la rareza más baja que
     puede salir (por ejemplo, "epico" como premio)."""
-    azar = azar or random
+    azar = generador(azar)
     desde = ORDEN.index(minima) if minima else 0
     rarezas = ORDEN[desde:]
     rareza = azar.choices(rarezas, weights=[RAREZAS[r].probabilidad for r in rarezas])[0]
@@ -129,7 +131,7 @@ def tirar(azar: random.Random | None = None, minima: str | None = None) -> tuple
 
 def tirar_de(lugar: str, azar: random.Random | None = None) -> tuple[Mob, bool]:
     """Un mob de los que viven en ese lugar, según sus rarezas (para las expediciones)."""
-    azar = azar or random
+    azar = generador(azar)
     mobs = [m for m in catalogo().values() if m.lugar == lugar]
     mob = azar.choices(mobs, weights=[RAREZAS[m.rareza].probabilidad for m in mobs])[0]
     return mob, azar.random() < PROB_BRILLANTE

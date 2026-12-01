@@ -23,8 +23,12 @@ class Sugerencia:
     creada: int
 
 
-def _sugerencia(fila) -> Sugerencia | None:
-    return Sugerencia(**dict(fila)) if fila else None
+def _sugerencia(fila) -> Sugerencia:
+    return Sugerencia(**dict(fila))
+
+
+def _sugerencia_o_nada(fila) -> Sugerencia | None:
+    return _sugerencia(fila) if fila else None
 
 
 def crear(db, com_id, user_id: str, nickname: str | None, chat_id: str, texto: str) -> Sugerencia | None:
@@ -40,7 +44,7 @@ def crear(db, com_id, user_id: str, nickname: str | None, chat_id: str, texto: s
 
 
 def obtener(db, com_id, sugerencia_id: int) -> Sugerencia | None:
-    return _sugerencia(db.fila("SELECT * FROM sugerencias WHERE com_id = ? AND id = ?", (str(com_id), sugerencia_id)))
+    return _sugerencia_o_nada(db.fila("SELECT * FROM sugerencias WHERE com_id = ? AND id = ?", (str(com_id), sugerencia_id)))
 
 
 def pendientes(db, com_id, user_id: str | None = None) -> list[Sugerencia]:

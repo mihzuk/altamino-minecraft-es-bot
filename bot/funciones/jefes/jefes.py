@@ -25,6 +25,7 @@ from bot.funciones.coleccion import coleccion
 from bot.funciones.cuenta import titulos_amino
 from bot.funciones.economia import reglas_economia
 from bot.funciones.temporada import temporada
+from bot.nucleo.aleatorio import generador
 
 # ---------- los números ----------
 
@@ -190,7 +191,7 @@ def luchadores(db, combate: Combate) -> list[Luchador]:
 
 
 def elegir(azar: random.Random | None = None) -> Jefe:
-    azar = azar or random
+    azar = generador(azar)
     jefes = list(catalogo().values())
     return azar.choices(jefes, weights=[j.peso for j in jefes])[0]
 
@@ -250,7 +251,7 @@ def arma(herramientas: set[str]) -> str | None:
 
 def atacar(db, combate: Combate, user_id: str, nickname: str | None, herramientas: set[str],
            azar: random.Random | None = None) -> Golpe | Cansado:
-    azar = azar or random
+    azar = generador(azar)
     ahora = db.ahora()
     fila = db.fila("SELECT ultimo_golpe, aturdido_hasta FROM jefe_luchadores WHERE jefe_id = ? AND user_id = ?",
                    (combate.id, user_id))
@@ -406,7 +407,7 @@ def toca_aparecer(db, com_id, chat_id: str, actividad: Actividad, ahora: int, in
 def revisar(db, actividad: Actividad, intervalo: float, azar: random.Random | None = None) -> list:
     """Lo que hay que anunciar ahora: jefes que aparecen, golpes y contraataques, y jefes que se
     escapan. intervalo: cada cuántos segundos se llama (para la probabilidad de aparecer)."""
-    azar = azar or random
+    azar = generador(azar)
     ahora = db.ahora()
     sucesos = []
     for fila in db.filas("SELECT * FROM jefes WHERE estado = 'activo' ORDER BY id"):

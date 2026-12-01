@@ -121,6 +121,8 @@ async def _chats(ctx: Contexto):
 async def _chats_salir_privados(ctx: Contexto):
     """Sale de todos los privados (de dos y de grupo), sin despedirse uno por uno, menos los de
     quien está en una partida con fichas o cartas por privado."""
+    if ctx.sub_client is None:
+        return textos.CHATS_ERROR
     try:
         todos = await api.chats_del_bot(ctx.sub_client, ctx.com_id)
     except Exception:
@@ -141,6 +143,8 @@ async def _chats_salir_privados(ctx: Contexto):
 
 
 async def _chats_salir(ctx: Contexto):
+    if ctx.sub_client is None:
+        return textos.CHATS_ERROR
     if len(ctx.args) > 1 and ctx.args[1].lower() == "privados":
         return await _chats_salir_privados(ctx)
     numeros = [int(a) for a in ctx.args[1:] if a.isdigit()]
@@ -176,6 +180,8 @@ async def _chats_salir(ctx: Contexto):
 
 
 async def _chats_limpiar(ctx: Contexto, todos: list[dict]):
+    if ctx.sub_client is None:
+        return textos.CHATS_ERROR
     dias = chats_mod.DIAS_POR_DEFECTO
     if len(ctx.args) > 1:
         if not ctx.args[1].isdigit():
@@ -274,6 +280,7 @@ def _config(ctx: Contexto) -> str:
     si_no = AJUSTES[clave].tipo == "si-no"
     if len(ctx.args) == 1:
         return textos.config_uno(clave, ctx.ajustes.valor(clave), AJUSTES[clave].descripcion, si_no)
+    nuevo: str | None
     if ctx.args[1].lower() == "quitar":
         ctx.ajustes.quitar(clave)
         nuevo = ctx.ajustes.valor(clave)

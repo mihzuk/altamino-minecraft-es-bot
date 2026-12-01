@@ -24,6 +24,7 @@ pip install -r requirements-dev.txt
    ```bash
    python -m unittest
    ruff check .
+   mypy
    ```
    Para probar solo un área: `python -m unittest discover -s tests/funciones/clanes -t .`
 4. Abre un pull request. GitHub Actions ejecuta las mismas pruebas solo.
@@ -37,13 +38,14 @@ comparten (bases de datos en memoria, el contexto de un comando, AltAmino de men
 El bot en vivo se despliega desde la rama **`production`**, nunca desde `main`:
 
 ```
-push a main ──► GitHub Actions: ruff + pruebas (Linux 3.11 y 3.13, Windows 3.13)
+push a main ──► GitHub Actions: ruff + mypy + pruebas (Linux 3.11 y 3.13, Windows 3.13)
                    ├── todo pasa ──► Actions avanza production a ese commit ──► se despliega
                    └── algo falla ──► production no se toca: el bot sigue con la versión buena
 ```
 
 - Nadie hace push a `production` a mano: la mueve el último paso del workflow («Pasar a
-  production»), y solo hacia delante. Está protegida contra force push y contra borrarla.
+  production»), y solo hacia delante. `mypy` revisa los tipos (la configuración está en
+  `pyproject.toml`): un tipo mal puesto también frena el despliegue. Está protegida contra force push y contra borrarla.
 - Para volver a una versión anterior, revierte el commit en `main` (`git revert`): pasa las
   pruebas y llega a `production` como cualquier otro cambio.
 

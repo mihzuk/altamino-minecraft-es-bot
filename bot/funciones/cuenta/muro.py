@@ -9,6 +9,7 @@ import random
 
 from bot import datos
 from bot.dibujo.estilo import GATO
+from bot.nucleo.aleatorio import generador
 
 #como mucho tantas respuestas por vuelta
 MAX_POR_VUELTA = 5
@@ -17,7 +18,7 @@ MAX_POR_VUELTA = 5
 def respuesta(nombre: str, azar: random.Random | None = None) -> str:
     """Una de las frases, centrada y en cursiva, con el gatito debajo (el formato de Amino
     también se ve en los comentarios del muro)."""
-    frase = (azar or random).choice(datos.cargar("muro")["respuestas"]).format(nombre=nombre)
+    frase = generador(azar).choice(datos.cargar("muro")["respuestas"]).format(nombre=nombre)
     return f"[CI]{frase}\n[C]{GATO}"
 
 

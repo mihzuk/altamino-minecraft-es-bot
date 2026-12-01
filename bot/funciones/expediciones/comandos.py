@@ -26,15 +26,15 @@ def _expedicion(ctx: Contexto) -> str:
     zona = expediciones.buscar(ctx.args[0])
     if zona is None:
         return textos.EXPEDICION_FORMATO
-    estado = expediciones.empezar(ctx.db, ctx.com_id, ctx.autor_id, zona, ctx.db.herramientas(ctx.com_id, ctx.autor_id))
-    if isinstance(estado, NoPuede):
-        if estado.motivo == "en_curso":
+    salida = expediciones.empezar(ctx.db, ctx.com_id, ctx.autor_id, zona, ctx.db.herramientas(ctx.com_id, ctx.autor_id))
+    if isinstance(salida, NoPuede):
+        if salida.motivo == "en_curso":
             return textos.EXPEDICION_EN_CURSO
-        if estado.motivo == "requisito":
+        if salida.motivo == "requisito":
             return textos.EXPEDICION_REQUISITO.format(zona=zona.nombre,
-                                                      herramienta=reglas_economia.HERRAMIENTAS[estado.requisito].nombre)
-        return textos.EXPEDICION_ESPERA.format(zona=zona.nombre, cuando=escribir_duracion(estado.segundos))
-    return textos.EXPEDICION_SALE.format(nombre=textos.nombre(ctx.autor_nick), zona=zona.nombre) + "\n" + _encuentro(estado)
+                                                      herramienta=reglas_economia.HERRAMIENTAS[salida.requisito or ""].nombre)
+        return textos.EXPEDICION_ESPERA.format(zona=zona.nombre, cuando=escribir_duracion(salida.segundos))
+    return textos.EXPEDICION_SALE.format(nombre=textos.nombre(ctx.autor_nick), zona=zona.nombre) + "\n" + _encuentro(salida)
 
 
 @comando("elegir")
@@ -54,5 +54,7 @@ def _elegir(ctx: Contexto) -> str:
     if resultado.siguiente is not None:
         return textos.paso_expedicion(lineas) + "\n" + _encuentro(resultado.siguiente)
     final = textos.EXPEDICION_HUIDA if resultado.huida else textos.EXPEDICION_VUELTA
+    #al volver (o huir) siempre se entrega lo que llevaba
+    assert resultado.entregado is not None
     lineas.append(final.format(cosas=expediciones.describir(resultado.entregado)))
     return textos.paso_expedicion(lineas)

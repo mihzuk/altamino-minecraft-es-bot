@@ -28,7 +28,8 @@ def minutos_zona() -> int:
     #sin zona de la comunidad, la del ordenador
     if momento.tzinfo is None:
         momento = momento.astimezone()
-    return int(momento.utcoffset().total_seconds() // 60)
+    desfase = momento.utcoffset()
+    return int(desfase.total_seconds() // 60) if desfase is not None else 0
 
 
 def resultado(respuesta: dict) -> tuple[bool, int | None]:

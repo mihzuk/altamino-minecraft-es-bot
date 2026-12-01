@@ -62,8 +62,8 @@ async def _consultar(sub_client, com_id) -> Equipo:
     except Exception as error:
         log.warning("No pude ver el staff de la comunidad %s: %s", com_id, error)
         return guardado[0] if guardado else Equipo([], [])
-    equipo = Equipo([p.get("nickname") for p in lideres if p.get("nickname")],
-                    [p.get("nickname") for p in curadores if p.get("nickname")])
+    equipo = Equipo([p["nickname"] for p in lideres if p.get("nickname")],
+                    [p["nickname"] for p in curadores if p.get("nickname")])
     _memoria[clave] = (equipo, time.time())
     return equipo
 

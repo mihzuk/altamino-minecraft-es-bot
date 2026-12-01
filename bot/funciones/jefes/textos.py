@@ -10,7 +10,7 @@ PIE_TARJETA_JEFE = f"Tenéis {{minutos}} minutos: ¡{P}atacar!"
 DANO = "{dano} de daño"
 
 
-def barra(vida: int, vida_max: int, largo: int = 10) -> str:
+def barra_vida(vida: int, vida_max: int, largo: int = 10) -> str:
     """▰▰▰▱▱▱▱▱▱▱ 30 %"""
     parte = vida / vida_max if vida_max else 0
     llenos = min(largo, max(1 if vida > 0 else 0, round(parte * largo)))

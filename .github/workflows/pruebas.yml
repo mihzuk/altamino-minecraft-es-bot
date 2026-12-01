@@ -28,6 +28,22 @@ jobs:
       - run: pip install ruff==0.17.6
       - run: ruff check .
 
+  tipos:
+    name: Revisar tipos (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements*.txt
+            constraints.txt
+      #con las dependencias del bot instaladas, para que mypy vea sus tipos
+      - run: pip install -r requirements-dev.txt
+      - run: mypy
+
   pruebas:
     name: Pruebas (Python ${{ matrix.python }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -55,11 +71,11 @@ jobs:
       - run: python -m unittest -v
 
   #el bot en vivo (Wispbyte) se despliega desde la rama production. Aquí solo llega lo que ha
-  #pasado ruff y todas las pruebas: si algo falla, production no se toca y el bot sigue con la
+  #pasado ruff, mypy y todas las pruebas: si algo falla, production no se toca y el bot sigue con la
   #última versión buena
   desplegar:
     name: Pasar a production
-    needs: [lint, pruebas]
+    needs: [lint, tipos, pruebas]
     #solo con un push a main (en los pull requests no se despliega nada)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

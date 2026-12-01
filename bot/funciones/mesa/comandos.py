@@ -104,13 +104,15 @@ async def _reto(ctx: Contexto):
 
 @comando("acepto")
 def _acepto(ctx: Contexto):
-    reto = ctx.partidas.reto(ctx.chat_id) if ctx.partidas else None
+    if ctx.partidas is None:
+        return textos.SIN_RETO
+    reto = ctx.partidas.reto(ctx.chat_id)
     if reto is None or reto.retado.user_id != ctx.autor_id:
         return textos.SIN_RETO
     ctx.partidas.quitar_reto(ctx.chat_id)
     #las apuestas se cobran al empezar; si alguno ya no tiene, se devuelve lo cobrado
     if reto.apuesta:
-        cobrados = []
+        cobrados: list[Jugador] = []
         for j in (reto.retador, reto.retado):
             if not ctx.db.cobrar_esmeraldas(ctx.com_id, j.user_id, reto.apuesta):
                 for ya in cobrados:
@@ -127,7 +129,9 @@ def _acepto(ctx: Contexto):
 
 @comando("rechazo")
 def _rechazo(ctx: Contexto) -> str:
-    reto = ctx.partidas.reto(ctx.chat_id) if ctx.partidas else None
+    if ctx.partidas is None:
+        return textos.SIN_RETO
+    reto = ctx.partidas.reto(ctx.chat_id)
     #lo puede rechazar el retado, o retirarlo el retador
     if reto is None or ctx.autor_id not in (reto.retado.user_id, reto.retador.user_id):
         return textos.SIN_RETO
@@ -137,7 +141,9 @@ def _rechazo(ctx: Contexto) -> str:
 
 @comando("rendirse")
 def _rendirse(ctx: Contexto) -> str:
-    partida = ctx.partidas.partida(ctx.chat_id) if ctx.partidas else None
+    if ctx.partidas is None:
+        return textos.SIN_PARTIDA
+    partida = ctx.partidas.partida(ctx.chat_id)
     if partida is None:
         return textos.SIN_PARTIDA
     if not partida.es_de(ctx.autor_id):
@@ -180,7 +186,7 @@ def caducada(db, com_id, partida: Partida) -> str:
 
 #ahorcado
 @comando("ahorcado")
-def _ahorcado(ctx: Contexto) -> str:
+def _ahorcado(ctx: Contexto) -> str | None:
     if ctx.ahorcados is None:
         return None
     activa = ctx.ahorcados.activa(ctx.chat_id)
@@ -192,7 +198,9 @@ def _ahorcado(ctx: Contexto) -> str:
 
 @comando("resolver")
 def _resolver(ctx: Contexto) -> str:
-    activa = ctx.ahorcados.activa(ctx.chat_id) if ctx.ahorcados else None
+    if ctx.ahorcados is None:
+        return textos.AHORCADO_NINGUNO
+    activa = ctx.ahorcados.activa(ctx.chat_id)
     if activa is None:
         return textos.AHORCADO_NINGUNO
     if not ctx.args:

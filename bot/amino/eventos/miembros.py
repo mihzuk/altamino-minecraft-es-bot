@@ -34,7 +34,7 @@ class Miembros(Mensajes):
             nuevos = 0
             if self.db.comunidad_vista(com_id):
                 nuevos = len(self.db.miembros_no_vistos(
-                    com_id, [p.get("uid") for p in perfiles if p.get("uid") and p.get("uid") != self.client.userId]))
+                    com_id, [p["uid"] for p in perfiles if p.get("uid") and p["uid"] != self.client.userId]))
             saludar = bienvenidas_mod.a_quien_saludar(self.db, com_id, perfiles, self.client.userId, ahora)
             if anti_raid:
                 await self.revisar_raid(sub_client, com_id, nuevos)

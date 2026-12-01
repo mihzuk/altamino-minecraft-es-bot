@@ -14,3 +14,12 @@ extend-exclude = [".venv"]
 #E/F: errores de verdad, I: orden de imports, B: fallos típicos, UP: sintaxis moderna
 #no uso "ruff format" porque cambia los comentarios de #así a # así
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+#revisa los tipos del bot (GitHub Actions lo pasa en cada push). La librería altamino y Pillow no
+#traen tipos completos: de ellas se fía
+python_version = "3.11"
+files = ["bot", "main.py"]
+ignore_missing_imports = true
+#avisa si un "# type: ignore" ya no hace falta
+warn_unused_ignores = true

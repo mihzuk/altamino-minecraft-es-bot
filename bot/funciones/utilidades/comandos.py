@@ -94,9 +94,10 @@ async def _cita(ctx: Contexto) -> str:
         return textos.CITA_BORRADA if citas.borrar(ctx.db, ctx.com_id, int(ctx.args[1])) else textos.CITA_NO_EXISTE
     #respondiendo a un mensaje: se guarda
     if ctx.respondido:
-        if ctx.respondido.get("user_id") in (None, ctx.bot_id):
+        citado = ctx.respondido.get("user_id")
+        if citado is None or citado == ctx.bot_id:
             return textos.CITA_NO_VALE
-        guardada = citas.guardar(ctx.db, ctx.com_id, ctx.respondido["user_id"], ctx.respondido.get("nickname"),
+        guardada = citas.guardar(ctx.db, ctx.com_id, citado, ctx.respondido.get("nickname"),
                                  ctx.respondido.get("texto") or "", ctx.autor_id)
         if guardada is None:
             return textos.CITA_NO_VALE

@@ -26,7 +26,7 @@ def _a_jpeg(lienzo: Image.Image) -> bytes:
     return salida.getvalue()
 
 
-def tablero(casillas: list[str], resaltadas: set[int] = frozenset(), letras: dict[str, str] | None = None) -> bytes:
+def tablero(casillas: list[str], resaltadas: set[int] | frozenset[int] = frozenset(), letras: dict[str, str] | None = None) -> bytes:
     """Un tablero de 8x8. casillas: 64 letras (índice fila * 8 + columna, fila 0 abajo); "."
     vacía, mayúscula pieza clara, minúscula pieza oscura."""
     letras = letras or LETRAS

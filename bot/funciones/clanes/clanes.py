@@ -52,22 +52,26 @@ class Miembro:
     donado: int
 
 
-def _clan(fila) -> Clan | None:
-    return Clan(fila["id"], fila["com_id"], fila["nombre"], fila["lider_id"], fila["banco"]) if fila else None
+def _clan(fila) -> Clan:
+    return Clan(fila["id"], fila["com_id"], fila["nombre"], fila["lider_id"], fila["banco"])
+
+
+def _clan_o_nada(fila) -> Clan | None:
+    return _clan(fila) if fila else None
 
 
 def obtener(db, clan_id: int) -> Clan | None:
-    return _clan(db.fila("SELECT * FROM clanes WHERE id = ?", (clan_id,)))
+    return _clan_o_nada(db.fila("SELECT * FROM clanes WHERE id = ?", (clan_id,)))
 
 
 def de(db, com_id, user_id: str) -> Clan | None:
     """El clan de alguien, si tiene."""
-    return _clan(db.fila("SELECT c.* FROM clanes c JOIN clan_miembros m ON m.clan_id = c.id "
+    return _clan_o_nada(db.fila("SELECT c.* FROM clanes c JOIN clan_miembros m ON m.clan_id = c.id "
                          "WHERE m.com_id = ? AND m.user_id = ?", (str(com_id), user_id)))
 
 
 def buscar(db, com_id, nombre: str) -> Clan | None:
-    return _clan(db.fila("SELECT * FROM clanes WHERE com_id = ? AND nombre = ? COLLATE NOCASE",
+    return _clan_o_nada(db.fila("SELECT * FROM clanes WHERE com_id = ? AND nombre = ? COLLATE NOCASE",
                          (str(com_id), nombre.strip())))
 
 

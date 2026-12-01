@@ -18,7 +18,7 @@ def _parcelas(ctx: Contexto) -> list[str]:
             lineas.append(textos.PARCELA_LISTA.format(numero=parcela.numero, cultivo=CULTIVOS[parcela.cultivo].nombre))
         else:
             lineas.append(textos.PARCELA_CRECIENDO.format(numero=parcela.numero, cultivo=CULTIVOS[parcela.cultivo].nombre,
-                                                          cuando=escribir_duracion(parcela.falta)))
+                                                          cuando=escribir_duracion(parcela.falta or 0)))
     return lineas
 
 
@@ -43,7 +43,7 @@ def _plantar(ctx: Contexto) -> str:
         return textos.PLANTAR_POBRE.format(cultivo=datos.nombre, precio=datos.semillas,
                                            tienes=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
     return textos.PLANTAR_OK.format(cultivo=datos.nombre, numero=parcela.numero, precio=datos.semillas,
-                                    cuando=escribir_duracion(parcela.falta))
+                                    cuando=escribir_duracion(parcela.falta or 0))
 
 
 @comando("cosechar")

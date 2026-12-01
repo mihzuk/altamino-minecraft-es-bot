@@ -61,7 +61,8 @@ async def _top(ctx: Contexto, tipo: str):
 
     #cada puesto: (nombre, texto para la versión escrita, número y unidad para la tarjeta,
     #enlace de la foto o, si no se sabe, el ID del usuario para buscarla)
-    puestos = []
+    #cada puesto: (nick, texto, número, unidad, foto, user_id)
+    puestos: list[tuple[str | None, str, str, str, str | None, str | None]] = []
     if tipo in ranking.NATIVOS:
         try:
             nativos = await ranking.ranking_nativo(ctx.sub_client, ctx.com_id, ranking.NATIVOS[tipo])

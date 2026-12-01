@@ -3,6 +3,7 @@
 Solo en memoria: si el bot se reinicia, la encuesta en marcha se pierde.
 """
 
+import asyncio
 from dataclasses import dataclass, field
 
 from bot.funciones.juegos.trivia import _normalizar
@@ -23,7 +24,7 @@ class Encuesta:
     #quién ha votado qué: user_id -> número de opción (0, 1, 2...)
     votos: dict[str, int] = field(default_factory=dict)
     #la tarea que la cierra cuando se acaba el tiempo
-    tarea: object | None = None
+    tarea: asyncio.Task | None = None
 
     def recuento(self) -> list[int]:
         cuenta = [0] * len(self.opciones)
@@ -83,7 +84,9 @@ class GestorEncuestas:
     def votar(self, chat_id: str, user_id: str, texto: str) -> int | None:
         """Apunta el voto (o lo cambia) y devuelve la opción. None si la opción no existe."""
         encuesta = self._activas.get(chat_id)
-        opcion = elegir_opcion(texto, encuesta.opciones) if encuesta else None
+        if encuesta is None:
+            return None
+        opcion = elegir_opcion(texto, encuesta.opciones)
         if opcion is not None:
             encuesta.votos[user_id] = opcion
         return opcion

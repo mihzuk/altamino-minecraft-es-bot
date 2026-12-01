@@ -107,7 +107,7 @@ class GestorTrivia:
         """Empieza una partida en el chat (de una categoría, si se dice). None si ya había una."""
         if chat_id in self._activas:
             return None
-        pregunta, correcta, incorrectas = self._azar.choice(CATEGORIAS.get(categoria) or PREGUNTAS)
+        pregunta, correcta, incorrectas = self._azar.choice((CATEGORIAS.get(categoria) if categoria else None) or PREGUNTAS)
         opciones = [correcta, *incorrectas]
         self._azar.shuffle(opciones)
         partida = Partida(pregunta, opciones, correcta, self._reloj())

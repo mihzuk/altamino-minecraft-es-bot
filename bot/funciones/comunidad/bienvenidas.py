@@ -33,7 +33,7 @@ def a_quien_saludar(db: BaseDeDatos, com_id, perfiles: list[dict], bot_id: str |
     La primera vez que se mira una comunidad solo se apuntan, sin saludar a nadie.
     """
     primera_vez = not db.comunidad_vista(com_id)
-    ids = [p.get("uid") for p in perfiles if p.get("uid") and p.get("uid") != bot_id]
+    ids = [p["uid"] for p in perfiles if p.get("uid") and p["uid"] != bot_id]
     nuevos = db.miembros_no_vistos(com_id, ids)
     db.marcar_miembros_vistos(com_id, ids)
     if primera_vez:

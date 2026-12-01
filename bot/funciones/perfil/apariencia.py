@@ -35,7 +35,8 @@ class Apariencia:
 
     def con(self, articulo: str) -> "Apariencia":
         """La misma apariencia llevando otra cosa de la tienda (para !vistazo)."""
-        return replace(self, **{TIENDA[articulo].tipo: articulo})
+        #el campo depende del artículo (fondo, marco...): mypy no puede comprobarlo
+        return replace(self, **{TIENDA[articulo].tipo: articulo})  # type: ignore[arg-type]
 
 
 def de(db, com_id, user_id: str) -> Apariencia:

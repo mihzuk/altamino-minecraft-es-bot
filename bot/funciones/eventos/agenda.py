@@ -72,8 +72,8 @@ def nivel_de_aviso(cuando: int, ahora: int) -> int:
     return 0
 
 
-def _evento(fila) -> Evento | None:
-    return Evento(**dict(fila)) if fila else None
+def _evento(fila) -> Evento:
+    return Evento(**dict(fila))
 
 
 def crear(db, com_id, chat_id: str, titulo: str, cuando: int, creador_id: str) -> Evento:
@@ -84,11 +84,15 @@ def crear(db, com_id, chat_id: str, titulo: str, cuando: int, creador_id: str) -
         "INSERT INTO eventos (com_id, chat_id, titulo, cuando, creador_id, avisos) VALUES (?, ?, ?, ?, ?, ?)",
         (str(com_id), chat_id, titulo, cuando, creador_id, avisos),
     )
-    return obtener(db, com_id, cursor.lastrowid)
+    evento = obtener(db, com_id, cursor.lastrowid)
+    #se acaba de guardar: tiene que estar
+    assert evento is not None
+    return evento
 
 
 def obtener(db, com_id, evento_id: int) -> Evento | None:
-    return _evento(db.fila("SELECT * FROM eventos WHERE com_id = ? AND id = ?", (str(com_id), evento_id)))
+    fila = db.fila("SELECT * FROM eventos WHERE com_id = ? AND id = ?", (str(com_id), evento_id))
+    return _evento(fila) if fila else None
 
 
 def proximos(db, com_id) -> list[Evento]:
