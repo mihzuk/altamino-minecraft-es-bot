@@ -20,6 +20,8 @@ import unicodedata
 from collections import deque
 from dataclasses import dataclass
 
+from bot.nucleo.tiempo import leer_fecha_iso
+
 #dónde se avisa al staff (el chat de !modlog aquí)
 CLAVE_MODLOG = "modlog_chat:"
 
@@ -48,6 +50,16 @@ MENCIONES_MAXIMO = 5
 #mayúsculas: mensajes de al menos tantas letras con al menos esta parte en mayúsculas
 MAYUSCULAS_LETRAS = 15
 MAYUSCULAS_PARTE = 0.7
+#etapa 2 (Bigotes curador): qué faltas hacen borrar el mensaje y cuáles sacan del chat a una
+#cuenta nueva (las mayúsculas solo avisan)
+BORRABLES = (PALABRAS, ENLACES, MENCIONES, FLOOD)
+EXPULSABLES = (FLOOD, ENLACES)
+#una cuenta es "nueva" si entró en la comunidad hace menos de esto
+DIAS_CUENTA_NUEVA = 3
+#en un raid, como mucho en tantos chats públicos (los de actividad más reciente)
+RAID_MAX_CHATS = 20
+#los chats en solo lectura por un raid y hasta cuándo: "silencio:{com_id}:{chat_id}" -> momento
+CLAVE_SILENCIO = "silencio:"
 #no se avisa dos veces de lo mismo de la misma persona en tanto tiempo
 ESPERA_AVISO = 300
 #anti-raid: se cuenta la gente nueva de los últimos tantos segundos, y tras avisar se espera
@@ -299,3 +311,49 @@ def permitir_sitio(db, com_id, dominio: str) -> bool:
 def quitar_sitio(db, com_id, dominio: str) -> bool:
     cursor = db.ejecutar("DELETE FROM enlaces_permitidos WHERE com_id = ? AND dominio = ?", (str(com_id), dominio))
     return cursor.rowcount > 0
+
+
+#etapa 2: acciones de Bigotes como curador
+
+def hay_que_borrar(faltas: list[Falta]) -> bool:
+    return any(f.filtro in BORRABLES for f in faltas)
+
+
+def hay_que_expulsar(faltas: list[Falta]) -> bool:
+    return any(f.filtro in EXPULSABLES for f in faltas)
+
+
+def es_cuenta_nueva(entro: str | None, ahora: float) -> bool:
+    """Si entró en la comunidad hace menos de DIAS_CUENTA_NUEVA (si no se sabe, no lo es)."""
+    momento = leer_fecha_iso(entro)
+    return momento is not None and ahora - momento < DIAS_CUENTA_NUEVA * 86400
+
+
+def chats_para_silenciar(chats: list[dict]) -> list[str]:
+    """Los chats públicos con actividad más reciente, como mucho RAID_MAX_CHATS."""
+    publicos = [c for c in chats if c.get("type") == 2 and c.get("threadId")]
+    publicos.sort(key=lambda c: leer_fecha_iso(c.get("latestActivityTime")) or 0, reverse=True)
+    return [c["threadId"] for c in publicos[:RAID_MAX_CHATS]]
+
+
+def silenciar(db, com_id, chat_id: str, hasta: float) -> None:
+    db.guardar_ajuste(f"{CLAVE_SILENCIO}{com_id}:{chat_id}", str(int(hasta)))
+
+
+def silencios_vencidos(db, ahora: float) -> list[tuple[str, str]]:
+    """Los chats cuya solo lectura ya tiene que terminar: (com_id, chat_id). Se guardan en la
+    base de datos, así un reinicio no deja un chat cerrado para siempre."""
+    vencidos = []
+    for clave, hasta in db.ajustes_que_empiezan(CLAVE_SILENCIO).items():
+        try:
+            momento = float(hasta)
+        except ValueError:
+            momento = 0
+        if momento <= ahora:
+            com_id, _, chat_id = clave.removeprefix(CLAVE_SILENCIO).partition(":")
+            vencidos.append((com_id, chat_id))
+    return vencidos
+
+
+def quitar_silencio(db, com_id, chat_id: str) -> None:
+    db.guardar_ajuste(f"{CLAVE_SILENCIO}{com_id}:{chat_id}", None)

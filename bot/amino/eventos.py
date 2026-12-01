@@ -77,6 +77,8 @@ INTERVALO_MIEMBROS = 300
 INTERVALO_SEGUIR = 180
 #cada cuántos segundos se mira si el staff ha invitado a Bigotes a ser curador o líder
 INTERVALO_ASCENSOS = 300
+#anti-raid: pausa entre cerrar un chat y el siguiente
+PAUSA_SILENCIO = 0.5
 #"Bigotes está escribiendo...": el aviso de fin por el websocket, y cuántos segundos como mucho
 #se deja puesto si no llega a contestar
 FIN_ESCRIBIENDO = 306
@@ -166,6 +168,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     #moderación: el flood de cada persona, los avisos ya dados y la gente nueva (solo en memoria)
     vigilancia_flood = moderacion_mod.Flood()
     avisos_automod = moderacion_mod.Avisados()
+    #a la misma persona, como mucho se la saca del mismo chat una vez cada pocos minutos
+    expulsiones = moderacion_mod.Avisados()
     vigilancia_raid = moderacion_mod.Raid()
     cerebro = IA(config.ia_clave, config.ia_url)
 
@@ -304,18 +308,65 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                     log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
 
     async def revisar_raid(sub_client, com_id, nuevos: int) -> None:
-        """Si entra demasiada gente nueva en poco tiempo, avisa al staff."""
+        """Si entra demasiada gente nueva en poco tiempo, avisa al staff (y, si está encendido,
+        pone los chats públicos en solo lectura unos minutos)."""
         cuantos = vigilancia_raid.contar(com_id, nuevos, int(ajustes.numero("anti-raid-limite")))
         if cuantos is None:
             return
         log.warning("Anti-raid: %s personas nuevas en %s", cuantos, com_id)
         moderacion_mod.apuntar(db, com_id, "-", None, moderacion_mod.RAID, f"{cuantos} personas nuevas")
+        silenciados = 0
+        minutos = int(ajustes.numero("anti-raid-minutos")) or 10
+        if ajustes.si("anti-raid-silencio"):
+            silenciados = await silenciar_chats(sub_client, com_id, minutos)
         modlog = moderacion_mod.chat_modlog(db, com_id)
         if modlog:
             try:
-                await enviar(sub_client, modlog, textos.aviso_raid(cuantos, moderacion_mod.RAID_VENTANA // 60))
+                await enviar(sub_client, modlog, textos.aviso_raid(cuantos, moderacion_mod.RAID_VENTANA // 60,
+                                                                   silenciados, minutos))
             except Exception as error:
                 log.warning("No pude avisar al staff del anti-raid: %s", error)
+
+    async def silenciar_chats(sub_client, com_id, minutos: int) -> int:
+        """Pone en solo lectura los chats públicos más activos (menos el del staff). Devuelve en
+        cuántos lo consiguió. El vigilante los abre otra vez al pasar los minutos (se guardan en
+        la base de datos, así un reinicio no deja ningún chat cerrado)."""
+        try:
+            chats = moderacion_mod.chats_para_silenciar(await api.chats_del_bot(sub_client, com_id))
+        except Exception as error:
+            log.warning("Anti-raid: no pude ver mis chats: %s", error)
+            return 0
+        modlog = moderacion_mod.chat_modlog(db, com_id)
+        hasta = time.time() + minutos * 60
+        hechos = 0
+        for chat_id in chats:
+            if chat_id == modlog:
+                continue
+            try:
+                await enviar(sub_client, chat_id, textos.SILENCIO_RAID)
+                await api.solo_lectura(sub_client, com_id, chat_id, True)
+                moderacion_mod.silenciar(db, com_id, chat_id, hasta)
+                hechos += 1
+            except Exception as error:
+                log.warning("Anti-raid: no pude poner en solo lectura %s: %s", chat_id, error)
+            await asyncio.sleep(PAUSA_SILENCIO)
+        log.warning("Anti-raid: %s chats en solo lectura %s minutos", hechos, minutos)
+        return hechos
+
+    async def abrir_chats_silenciados() -> None:
+        """Quita la solo lectura de los chats cerrados por un raid cuando pasa su tiempo."""
+        for com_id, chat_id in moderacion_mod.silencios_vencidos(db, time.time()):
+            sub_client = client.get_community_client(int(com_id))
+            try:
+                await api.solo_lectura(sub_client, com_id, chat_id, False)
+            except Exception as error:
+                log.warning("Anti-raid: no pude abrir otra vez %s: %s", chat_id, error)
+                continue
+            moderacion_mod.quitar_silencio(db, com_id, chat_id)
+            try:
+                await enviar(sub_client, chat_id, textos.FIN_SILENCIO)
+            except Exception as error:
+                log.debug("No pude avisar de que %s está abierto: %s", chat_id, error)
 
     async def publicar_resumen() -> None:
         """Cada domingo por la tarde, el resumen de la semana en los chats elegidos."""
@@ -602,7 +653,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (mantener_en_linea, revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in, seguir_miembros, aceptar_ascensos,
+                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in, seguir_miembros, aceptar_ascensos, abrir_chats_silenciados,
                             hacer_copia):
                 try:
                     await revisar()
@@ -802,7 +853,9 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     async def revisar_automod(event, msg, autor) -> None:
         """El automod: si el mensaje parece saltarse alguna norma, avisa al staff en el chat de
-        !modlog (y, si está encendido, se lo recuerda a quien escribió). No borra nada."""
+        !modlog (y, si está encendido, se lo recuerda a quien escribió). Si Bigotes es curador y
+        está encendido, además borra el mensaje y saca del chat a las cuentas nuevas que hacen
+        spam. Nunca toca al staff."""
         if not ajustes.si("automod") or es_staff(autor, config):
             return
         com_id = str(event.comId)
@@ -815,22 +868,49 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             flood = vigilancia_flood.revisar(msg.chatId, autor.userId, msg.content or "")
             if flood is not None:
                 faltas.append(flood)
-        #de lo mismo, como mucho un aviso cada pocos minutos por persona
-        faltas = [f for f in faltas if avisos_automod.permitir(com_id, autor.userId, f.filtro)]
         if not faltas:
             return
-        #el mensaje no siempre trae el rol: antes de avisar, se mira si es staff
+        #el mensaje no siempre trae el rol: antes de hacer nada, se mira si es staff
+        perfil = None
         if autor.role is None:
             perfil = await consultar_perfil(event.sub_client, autor.userId)
             if perfil is not None and es_staff(perfil, config):
                 return
         nombre = textos.nombre(autor.nickname)
-        for falta in faltas:
+        motivo = ", ".join(textos.NOMBRES_FILTRO.get(f.filtro, f.filtro) for f in faltas)
+        acciones = []
+        if ajustes.si("automod-borrar") and moderacion_mod.hay_que_borrar(faltas) and msg.messageId:
+            try:
+                await api.borrar_mensaje(event.sub_client, com_id, msg.chatId, msg.messageId,
+                                         textos.MOTIVO_BORRADO.format(motivo=motivo))
+                acciones.append(textos.BORRADO)
+            except Exception as error:
+                log.warning("Automod: no pude borrar el mensaje de %s: %s", nombre, error)
+                acciones.append(textos.NO_PUDE_BORRAR)
+        if (ajustes.si("automod-expulsar") and moderacion_mod.hay_que_expulsar(faltas)
+                and expulsiones.permitir(msg.chatId, autor.userId)):
+            if perfil is None:
+                perfil = await consultar_perfil(event.sub_client, autor.userId)
+            if perfil is not None and moderacion_mod.es_cuenta_nueva(getattr(perfil, "created_time", None),
+                                                                     time.time()):
+                try:
+                    await event.sub_client.kick(autor.userId, msg.chatId, True)
+                    acciones.append(textos.EXPULSADO)
+                    log.info("Automod: saqué del chat %s a la cuenta nueva %s", msg.chatId, nombre)
+                except Exception as error:
+                    log.warning("Automod: no pude sacar del chat a %s: %s", nombre, error)
+                    acciones.append(textos.NO_PUDE_EXPULSAR)
+        #de lo mismo, como mucho un aviso cada pocos minutos por persona (el mensaje se borra igual)
+        nuevas = [f for f in faltas if avisos_automod.permitir(com_id, autor.userId, f.filtro)]
+        if not nuevas and textos.EXPULSADO not in acciones:
+            return
+        for falta in nuevas:
             moderacion_mod.apuntar(db, com_id, autor.userId, autor.nickname, moderacion_mod.AUTOMOD,
                                    textos.NOMBRES_FILTRO.get(falta.filtro, falta.filtro)
                                    + (f": {falta.detalle}" if falta.detalle else ""),
                                    msg.content, chat_id=msg.chatId)
-        log.info("Automod: %s en %s (%s)", nombre, msg.chatId, ", ".join(f.filtro for f in faltas))
+        log.info("Automod: %s en %s (%s)%s", nombre, msg.chatId, ", ".join(f.filtro for f in faltas),
+                 f" -> {', '.join(acciones)}" if acciones else "")
         modlog = moderacion_mod.chat_modlog(db, com_id)
         if modlog:
             try:
@@ -840,13 +920,15 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 titulo = "un chat"
             try:
                 await enviar(event.sub_client, modlog, textos.aviso_automod(
-                    nombre, titulo, [(f.filtro, f.detalle) for f in faltas], msg.content))
+                    nombre, titulo, [(f.filtro, f.detalle) for f in nuevas or faltas], msg.content, acciones))
             except Exception as error:
                 log.warning("No pude avisar al staff del automod: %s", error)
-        if ajustes.si("automod-recordar"):
+        if ajustes.si("automod-recordar") and nuevas:
+            #si el mensaje ya está borrado, no se le puede responder
             try:
                 await enviar(event.sub_client, msg.chatId,
-                             textos.RECORDATORIOS[faltas[0].filtro].format(nombre=nombre), replyId=msg.messageId)
+                             textos.RECORDATORIOS[nuevas[0].filtro].format(nombre=nombre),
+                             replyId=None if textos.BORRADO in acciones else msg.messageId)
             except Exception as error:
                 log.warning("No pude recordarle la norma a %s: %s", nombre, error)
 

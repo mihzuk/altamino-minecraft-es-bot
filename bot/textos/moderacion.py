@@ -29,23 +29,44 @@ RECORDATORIOS = {
 }
 
 
-def aviso_automod(nombre: str, chat: str, faltas: list[tuple[str, str]], texto: str | None) -> str:
-    """faltas: (filtro, detalle)."""
+#lo que ha hecho Bigotes con el mensaje (si es curador y está encendido)
+BORRADO = "mensaje borrado"
+EXPULSADO = "cuenta nueva sacada del chat"
+NO_PUDE_BORRAR = "no pude borrarlo (¿sigo siendo curador?)"
+NO_PUDE_EXPULSAR = "no pude sacarle del chat"
+MOTIVO_BORRADO = "Automod de Bigotes: {motivo}"
+
+
+def aviso_automod(nombre: str, chat: str, faltas: list[tuple[str, str]], texto: str | None,
+                  acciones: list[str] | None = None) -> str:
+    """faltas: (filtro, detalle). acciones: lo que ha hecho Bigotes (borrar, sacar del chat)."""
     return bloque(
         "[B]✦ ᴀᴜᴛᴏᴍᴏᴅ",
         f"{VIÑETA} Quién: {nombre}",
         f"{VIÑETA} En: {chat}",
         *[f"{VIÑETA} {NOMBRES_FILTRO.get(f, f).capitalize()}{f': {d}' if d else ''}" for f, d in faltas],
         *([f"[I]Mensaje: «{_corto(texto)}»"] if texto else []),
+        *([f"[B]Hecho: {', '.join(acciones)}"] if acciones else []),
     )
 
 
-def aviso_raid(cuantos: int, minutos: int) -> str:
+def aviso_raid(cuantos: int, minutos: int, silenciados: int = 0, minutos_silencio: int = 0) -> str:
     return bloque(
         "[B]✦ ᴀɴᴛɪ-ʀᴀɪᴅ",
         f"{VIÑETA} Han entrado {cuantos} personas nuevas en {minutos} minutos.",
+        *([f"{VIÑETA} He puesto {silenciados} chats públicos en solo lectura {minutos_silencio} minutos."]
+          if silenciados else []),
         "[I]Puede ser normal (un evento, un anuncio), pero conviene echar un ojo a los chats.",
     )
+
+
+#en el chat que se pone en solo lectura por un raid, y al abrirlo otra vez
+SILENCIO_RAID = bloque(
+    "[CB]✦ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ✦",
+    "[C]Está entrando mucha gente nueva de golpe: cierro el chat",
+    "[C]unos minutos por seguridad. ¡Ahora vuelvo! ᓚᘏᗢ",
+)
+FIN_SILENCIO = "[C]✦ ¡Chat abierto otra vez! Gracias por la paciencia. ᓚᘏᗢ"
 
 
 #historial

@@ -60,6 +60,15 @@ AJUSTES: dict[str, Ajuste] = {
     "automod-mayusculas": Ajuste("automod: mensajes largos escritos casi todo en mayúsculas", "si-no", "no"),
     "automod-recordar": Ajuste("automod: además de avisar al staff, recordarle la norma a quien escribió (en "
                                "el chat, respondiendo a su mensaje)", "si-no", "no"),
+    "automod-borrar": Ajuste("automod: borrar al momento los mensajes con palabras prohibidas, enlaces no "
+                             "permitidos, menciones masivas o flood (Bigotes tiene que ser curador o líder)",
+                             "si-no", "no"),
+    "automod-expulsar": Ajuste("automod: sacar del chat a las cuentas nuevas (menos de 3 días en la comunidad) "
+                               "que hacen flood o mandan enlaces no permitidos: suelen ser bots de spam",
+                               "si-no", "no"),
+    "anti-raid-silencio": Ajuste("anti-raid: poner los chats públicos en solo lectura unos minutos si hay un "
+                                 "raid (Bigotes tiene que ser curador o líder)", "si-no", "no"),
+    "anti-raid-minutos": Ajuste("anti-raid: cuántos minutos dura la solo lectura", "numero", "10"),
     "anti-raid": Ajuste("avisar al staff si entra mucha gente nueva en poco tiempo", "si-no", "no"),
     "anti-raid-limite": Ajuste("anti-raid: cuántas personas nuevas en 10 minutos son demasiadas", "numero", "8"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",

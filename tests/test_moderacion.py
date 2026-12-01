@@ -173,3 +173,38 @@ class TestComandos(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEtapa2(unittest.TestCase):
+    def setUp(self):
+        self.db = BaseDeDatos()
+        self.addCleanup(self.db.cerrar)
+
+    def test_que_se_borra_y_que_saca_del_chat(self):
+        self.assertTrue(m.hay_que_borrar([m.Falta(m.PALABRAS)]))
+        self.assertFalse(m.hay_que_borrar([m.Falta(m.MAYUSCULAS)]))
+        self.assertTrue(m.hay_que_expulsar([m.Falta(m.FLOOD)]))
+        self.assertFalse(m.hay_que_expulsar([m.Falta(m.PALABRAS)]))
+
+    def test_cuenta_nueva(self):
+        ahora = 1_800_000_000
+        import time as t
+        hace = lambda dias: t.strftime("%Y-%m-%dT%H:%M:%SZ", t.gmtime(ahora - dias * 86400))  # noqa: E731
+        self.assertTrue(m.es_cuenta_nueva(hace(1), ahora))
+        self.assertFalse(m.es_cuenta_nueva(hace(10), ahora))
+        self.assertFalse(m.es_cuenta_nueva(None, ahora))
+
+    def test_chats_para_silenciar(self):
+        chats = [{"threadId": f"p{i}", "type": 2, "latestActivityTime": f"2026-12-01T10:{i:02d}:00Z"} for i in range(25)]
+        chats.append({"threadId": "privado", "type": 0, "latestActivityTime": "2026-12-01T23:00:00Z"})
+        elegidos = m.chats_para_silenciar(chats)
+        self.assertEqual(len(elegidos), m.RAID_MAX_CHATS)
+        self.assertEqual(elegidos[0], "p24")
+        self.assertNotIn("privado", elegidos)
+
+    def test_silencios_guardados(self):
+        m.silenciar(self.db, "123", "chat-a", 100)
+        m.silenciar(self.db, "123", "chat-b", 500)
+        self.assertEqual(m.silencios_vencidos(self.db, 200), [("123", "chat-a")])
+        m.quitar_silencio(self.db, "123", "chat-a")
+        self.assertEqual(m.silencios_vencidos(self.db, 1000), [("123", "chat-b")])

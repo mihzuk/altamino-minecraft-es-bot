@@ -175,6 +175,27 @@ async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: by
     await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread/{chat_id}/message", datos)
 
 
+#moderación (Bigotes tiene que ser curador o líder)
+
+#adminOpName de AltAmino para borrar un mensaje como staff
+BORRAR_COMO_STAFF = 102
+
+
+async def borrar_mensaje(sub_client, com_id, chat_id: str, message_id: str, motivo: str) -> dict:
+    """Borra el mensaje de cualquiera como staff, con su motivo (queda en el registro de AltAmino).
+    Comprobado en vivo el 2026-12-01."""
+    return await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread/{chat_id}/message/{message_id}/admin",
+                        {"adminOpName": BORRAR_COMO_STAFF, "adminOpNote": {"content": motivo},
+                         "timestamp": int(time.time() * 1000)})
+
+
+async def solo_lectura(sub_client, com_id, chat_id: str, activar: bool) -> dict:
+    """Pone un chat en solo lectura (nadie más que el staff puede escribir) o lo quita."""
+    accion = "enable" if activar else "disable"
+    return await _pedir(sub_client, "POST", f"/x{com_id}/s/chat/thread/{chat_id}/view-only/{accion}",
+                        {"timestamp": int(time.time() * 1000)})
+
+
 #rankings
 
 async def ranking(sub_client, com_id, tipo: int, cantidad: int) -> list[dict]:

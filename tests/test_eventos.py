@@ -6,6 +6,7 @@ Necesitan altamino instalado (pip install -r requirements.txt).
 import asyncio
 import base64
 import itertools
+import time
 import unittest
 from datetime import UTC, datetime
 from unittest import mock
@@ -558,6 +559,45 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(recordatorio), 1)
         self.assertEqual(recordatorio[0]["replyId"], "m-1")
         self.assertIn("Alex, cuida el vocabulario", recordatorio[0]["mensaje"])
+
+    async def test_automod_borra_el_mensaje(self):
+        client, sub = self.preparar_automod()
+        self.db.guardar_ajuste("config:automod-borrar", "si")
+        await client.call(evento("eres un tonto", rol=0, nick="Alex", message_id="m-malo"))
+        borrados = [p for p in sub.peticiones if p[1].endswith("/message/m-malo/admin")]
+        self.assertEqual(len(borrados), 1)
+        self.assertEqual(borrados[0][2]["adminOpName"], 102)
+        self.assertIn("palabra prohibida", borrados[0][2]["adminOpNote"]["content"])
+        aviso = [e for e in sub.enviados if e["chatId"] == "chat-staff"][0]["mensaje"]
+        self.assertIn("Hecho: mensaje borrado", aviso)
+        #las mayúsculas solo avisan, no se borran
+        self.db.guardar_ajuste("config:automod-mayusculas", "si")
+        await client.call(evento("ESTO ES UN MENSAJE GRITANDO MUCHO", rol=0, autor="uid-otro", message_id="m-grito"))
+        self.assertFalse([p for p in sub.peticiones if p[1].endswith("/message/m-grito/admin")])
+
+    async def test_automod_saca_del_chat_a_cuentas_nuevas_que_hacen_spam(self):
+        client, sub = self.preparar_automod()
+        self.db.guardar_ajuste("config:automod-expulsar", "si")
+        self.db.guardar_ajuste("config:automod-enlaces", "si")
+        sub.kick = mock.AsyncMock()
+        recien = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 3600))
+        antigua = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 30 * 86400))
+        sub.perfiles["uid-bot-spam"] = {"createdTime": recien}
+        sub.perfiles["uid-veterano"] = {"createdTime": antigua}
+        await client.call(evento("entra a raro.com/gratis", autor="uid-veterano"))
+        sub.kick.assert_not_awaited()
+        await client.call(evento("entra a raro.com/gratis", autor="uid-bot-spam"))
+        sub.kick.assert_awaited_once_with("uid-bot-spam", "chat-1", True)
+
+    async def test_abre_los_chats_cerrados_por_un_raid(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            self.db.guardar_ajuste("silencio:123:chat-cerrado", "0")
+            await asyncio.sleep(0.05)
+        abiertos = [p for p in sub.peticiones if p[1].endswith("/view-only/disable")]
+        self.assertEqual([p[1] for p in abiertos], ["/x123/s/chat/thread/chat-cerrado/view-only/disable"])
+        self.assertIsNone(self.db.ajuste("silencio:123:chat-cerrado"))
 
     async def test_automod_no_mira_al_staff(self):
         client, sub = self.preparar_automod()
