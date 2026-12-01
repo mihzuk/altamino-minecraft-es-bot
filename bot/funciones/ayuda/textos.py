@@ -185,7 +185,8 @@ DETALLES_AYUDA = {
               f"{P}modlog no lo quita. El automod se enciende con {P}config automod si, y cada filtro por "
               "separado (automod-palabras, automod-enlaces, automod-flood, automod-menciones, "
               "automod-mayusculas); automod-recordar le recuerda la norma a quien escribió. El anti-raid, "
-              f"con {P}config anti-raid si. Por ahora solo avisan: no borran ni sancionan.",
+              f"con {P}config anti-raid si. Si soy curador, automod-borrar borra el spam al momento y "
+              "automod-expulsar saca del chat a las cuentas nuevas que lo mandan.",
     "historial": f"{P}historial @alguien (staff): los avisos del automod que tiene apuntados. Lo demás "
                  "(avisos, sanciones, baneos) está en el menú de moderación de AltAmino.",
     "filtro": f"{P}filtro añadir palabra, {P}filtro quitar palabra o {P}filtro (staff). Vale una frase. "

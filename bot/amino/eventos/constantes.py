@@ -37,6 +37,8 @@ INTERVALO_ASCENSOS = 300
 INTERVALO_LIKES = 300
 #pausa entre un like y el siguiente
 PAUSA_LIKES = 2.0
+#cada cuántos segundos se mira si el blog de Bigotes está al día
+INTERVALO_BLOG = 3600
 #anti-raid: pausa entre cerrar un chat y el siguiente
 PAUSA_SILENCIO = 0.5
 #pausa entre los trozos de un mensaje largo

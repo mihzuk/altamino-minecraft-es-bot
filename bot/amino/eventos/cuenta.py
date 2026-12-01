@@ -9,7 +9,7 @@ from bot.amino import api
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
-from bot.funciones.cuenta import ascensos, checkin, likes, muro, titulos_amino
+from bot.funciones.cuenta import ascensos, blog, checkin, likes, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
 
 log = logging.getLogger("bot")
@@ -111,6 +111,46 @@ class Cuenta(Envio):
                         log.info("Like a un blog nuevo en %s", com_id)
                 except Exception as error:
                     log.warning("No pude dar like al blog %s: %s", blog_id, error)
+
+    async def tener_blog_al_dia(self) -> None:
+        """El blog de Bigotes: lo publica si aún no está y lo edita cuando su texto cambia."""
+        if not self.ajustes.si("blog-bigotes"):
+            return
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if ahora - self.ultima_revision_blog.get(com_id, 0) < c.INTERVALO_BLOG:
+                continue
+            self.ultima_revision_blog[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            try:
+                destacados = await api.blogs_destacados(sub_client, com_id)
+            except Exception as error:
+                log.debug("No pude leer los destacados de %s: %s", com_id, error)
+                destacados = []
+            texto = blog.contenido(blog.enlace_normas(self.ajustes.valor("normas"), destacados, com_id))
+            toca = blog.que_toca(self.db, com_id, texto)
+            blog_id, _ = blog.guardado(self.db, com_id)
+            if toca == "editar" and blog_id:
+                try:
+                    await api.editar_blog(sub_client, com_id, blog_id, blog.TITULO, texto)
+                    blog.apuntar(self.db, com_id, blog_id, texto)
+                    log.info("Mi blog de %s está al día", com_id)
+                    continue
+                except Exception as error:
+                    if not blog.no_existe(error):
+                        log.warning("No pude editar mi blog en %s: %s", com_id, error)
+                        continue
+                    log.info("Mi blog de %s ya no existe: lo vuelvo a publicar", com_id)
+                    toca = "publicar"
+            if toca == "publicar":
+                try:
+                    blog_id = await api.publicar_blog(sub_client, com_id, blog.TITULO, texto)
+                except Exception as error:
+                    log.warning("No pude publicar mi blog en %s: %s", com_id, error)
+                    continue
+                if blog_id:
+                    blog.apuntar(self.db, com_id, blog_id, texto)
+                    log.info("Publiqué mi blog en la comunidad %s", com_id)
 
     async def aceptar_ascensos(self) -> None:
         """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""
