@@ -432,6 +432,27 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         loterias = [p for p in sub.peticiones if p[1] == "/x123/s/check-in/lottery"]
         self.assertEqual(len(loterias), 1)
 
+    async def test_sigue_a_los_miembros(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            sub.recientes = [{"uid": UID_BOT}, {"uid": "uid-a"}, {"uid": "uid-b", "followingStatus": 1}, {"uid": "uid-c"}]
+            await asyncio.sleep(0.05)
+        seguidos = [p for p in sub.peticiones if p[1] == f"/x123/s/user-profile/{UID_BOT}/joined"]
+        #una sola tanda, sin Bigotes ni a quien ya seguía
+        self.assertEqual(len(seguidos), 1)
+        self.assertEqual(seguidos[0][0], "POST")
+        self.assertEqual(seguidos[0][2]["targetUidList"], ["uid-a", "uid-c"])
+
+    async def test_seguir_se_puede_apagar(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            self.db.guardar_ajuste("config:seguir", "no")
+            sub.recientes = [{"uid": "uid-a"}]
+            await asyncio.sleep(0.05)
+        self.assertFalse([p for p in sub.peticiones if p[1].endswith("/joined")])
+
     async def test_se_marca_en_linea(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")

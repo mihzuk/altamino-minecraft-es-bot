@@ -523,4 +523,15 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id, titulo)
     );
     """,
+    #32: a quién ha pedido seguir Bigotes en cada comunidad (bien: si AltAmino lo aceptó), para
+    #no volver a pedirlo
+    """
+    CREATE TABLE seguidos (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        cuando INTEGER NOT NULL,
+        bien INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
 ]

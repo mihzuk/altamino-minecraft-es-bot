@@ -39,6 +39,7 @@ from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import ia as ia_mod
 from bot.sistemas import jefes as jefes_mod
 from bot.sistemas import retos as retos_mod
+from bot.sistemas import seguir as seguir_mod
 from bot.sistemas import sorteos as sorteos_mod
 from bot.sistemas import trivia as trivia_mod
 from bot.sistemas.borrados import RegistroBorrados
@@ -70,6 +71,8 @@ INTERVALO_VIGILANCIA = 15
 INTERVALO_BIENVENIDAS = 30
 #cada cuántos segundos se miran los comentarios nuevos del muro de Bigotes
 INTERVALO_MIEMBROS = 300
+#cada cuántos segundos sigue Bigotes a otra tanda de miembros (despacio, para no parecer spam)
+INTERVALO_SEGUIR = 180
 #a partir de qué hora (la del ordenador del bot) se felicitan los cumpleaños
 HORA_CUMPLEANOS = 10
 #cada cuántos segundos se mira si ha salido una versión nueva de Minecraft
@@ -349,6 +352,61 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.warning("No pude encender el «en línea» del perfil en %s: %s", com_id, error)
 
+    ultima_tanda_seguir: dict[str, float] = {}
+
+    async def seguir_miembros() -> None:
+        """Bigotes sigue a quien acaba de entrar y, poco a poco, a todos los demás miembros."""
+        if not ajustes.si("seguir") or not client.userId:
+            return
+        ahora = time.time()
+        for com_id in list(comunidades):
+            if ahora - ultima_tanda_seguir.get(com_id, 0) < INTERVALO_SEGUIR:
+                continue
+            ultima_tanda_seguir[com_id] = ahora
+            sub_client = client.get_community_client(int(com_id))
+            #primero los que acaban de entrar; después, una página más de los antiguos
+            perfiles = await api.miembros(sub_client, com_id, "recent", seguir_mod.RECIENTES)
+            posicion = seguir_mod.cursor(db, com_id)
+            antiguos = []
+            if posicion is not None:
+                antiguos = await api.miembros(sub_client, com_id, "recent", seguir_mod.POR_VUELTA, posicion)
+            ids = seguir_mod.a_quien_seguir(db, com_id, perfiles + antiguos, client.userId)
+            #si no salió ninguno (sin conexión, AltAmino caído...), la próxima vuelta repite la página
+            if ids and not await seguir_tanda(sub_client, com_id, ids):
+                continue
+            if posicion is not None:
+                seguir_mod.avanzar(db, com_id, len(antiguos))
+                if not antiguos:
+                    log.info("Ya sigo a todos los miembros de la comunidad %s (%s)", com_id,
+                             seguir_mod.cuantos(db, com_id))
+
+    async def seguir_tanda(sub_client, com_id, ids: list[str]) -> bool:
+        """Sigue a todos de una vez; si AltAmino rechaza la tanda, uno por uno (así una cuenta
+        que no se deja seguir no frena a las demás). False si no salió ninguno."""
+        try:
+            if seguir_mod.fue_bien(await api.seguir(sub_client, com_id, client.userId, ids)):
+                seguir_mod.apuntar(db, com_id, ids)
+                log.info("Ahora sigo a %s miembros más en %s", len(ids), com_id)
+                return True
+        except Exception as error:
+            log.warning("AltAmino no aceptó seguir a la tanda en %s (%s): pruebo uno por uno", com_id, error)
+        resultados = {}
+        for uid in ids:
+            try:
+                resultados[uid] = seguir_mod.fue_bien(await api.seguir(sub_client, com_id, client.userId, [uid]))
+            except Exception as error:
+                log.debug("No pude seguir a %s: %s", uid, error)
+                resultados[uid] = False
+        bien = [uid for uid, ok in resultados.items() if ok]
+        if not bien:
+            #si fallan todos, el problema es general: no se apunta a nadie, se reintenta luego
+            log.warning("No pude seguir a nadie en %s; lo reintento más tarde", com_id)
+            return False
+        seguir_mod.apuntar(db, com_id, bien)
+        seguir_mod.apuntar(db, com_id, [uid for uid, ok in resultados.items() if not ok], bien=False)
+        log.info("Ahora sigo a %s de %s miembros más en %s", len(bien), len(ids), com_id)
+        return True
+
     async def hacer_check_in() -> None:
         """El check-in diario de Bigotes en cada comunidad (una vez al día; si falla, mañana)."""
         if not ajustes.si("check-in"):
@@ -475,7 +533,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (mantener_en_linea, revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in,
+                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in, seguir_miembros,
                             hacer_copia):
                 try:
                     await revisar()

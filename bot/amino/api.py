@@ -21,11 +21,18 @@ async def _pedir(sub_client, metodo: str, ruta: str, datos: dict | None = None) 
 
 #miembros
 
-async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25) -> list[dict]:
+async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25, desde: int = 0) -> list[dict]:
     """Perfiles de la comunidad por tipo: "recent" (los últimos en entrar, del más nuevo al más
-    antiguo), "leaders" (líderes) o "curators" (curadores)."""
-    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/user-profile?type={tipo}&start=0&size={cantidad}")
+    antiguo), "leaders" (líderes) o "curators" (curadores). desde: la posición por la que empezar."""
+    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/user-profile?type={tipo}&start={desde}&size={cantidad}")
     return datos.get("userProfileList", [])
+
+
+async def seguir(sub_client, com_id, bot_id: str, user_ids: list[str]) -> dict:
+    """Bigotes empieza a seguir a varias personas de una vez, como el botón "Seguir" de la app.
+    Devuelve la respuesta tal cual (api:statuscode 0 si fue bien)."""
+    return await _pedir(sub_client, "POST", f"/x{com_id}/s/user-profile/{bot_id}/joined",
+                        {"targetUidList": user_ids, "timestamp": int(time.time() * 1000)})
 
 
 #muro y biografía

@@ -172,7 +172,7 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
-| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, despedida, espera entre comandos, zona horaria, enlace a las normas y la IA (encendida, modelo y preguntas por persona al día) |
+| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, seguir a los miembros, despedida, espera entre comandos, zona horaria, enlace a las normas y la IA (encendida, modelo y preguntas por persona al día) |
 | `!regla` | `!regla añadir texto`, `!regla quitar 2` o `!regla restaurar`: cambia las normas que salen en `!reglas` y en la bienvenida |
 | `!evento 5/12 18:00 título` | Crea un evento en ese chat (con la hora de la comunidad); `!evento borrar 3` lo cancela y avisa a los apuntados |
 | `!sugerencias aquí` | Las sugerencias nuevas llegan a ese chat; `!sugerencia aceptar 3` o `rechazar 3` (con una nota) responde a quien la hizo |

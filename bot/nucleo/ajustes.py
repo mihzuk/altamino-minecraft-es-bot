@@ -45,6 +45,8 @@ AJUSTES: dict[str, Ajuste] = {
                             "curador o líder)", "si-no", "no"),
     "check-in": Ajuste("que Bigotes haga el check-in diario en sus comunidades (sube de nivel como un miembro "
                        "más)", "si-no", "si"),
+    "seguir": Ajuste("que Bigotes siga a todos los miembros de la comunidad y a cada uno que entre (poco a "
+                     "poco)", "si-no", "si"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",
                  "si-no", "no"),

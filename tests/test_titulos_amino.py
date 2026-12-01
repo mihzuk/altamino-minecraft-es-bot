@@ -60,8 +60,10 @@ class TestTitulosAmino(unittest.TestCase):
 
     def test_los_premios_los_piden(self):
         mobs = list(coleccion.catalogo().values())
-        for mob in mobs:
-            coleccion.guardar(self.db, "123", "uid-1", mob, False)
+        #la colección se completa en otro mes, para que sus puntos no cuenten en la temporada de diciembre
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 11, 10)):
+            for mob in mobs:
+                coleccion.guardar(self.db, "123", "uid-1", mob, False)
         with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 10)):
             temporada.sumar(self.db, "123", "uid-2", "Bob", "jefe")
         with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2027, 1, 2)):
