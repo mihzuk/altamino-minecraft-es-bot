@@ -1,5 +1,6 @@
 """Trivia de Minecraft: Bigotes pregunta y el primero que acierta se lleva el punto."""
 
+import asyncio
 import random
 import re
 import time
@@ -85,7 +86,7 @@ class Partida:
     #quienes ya han respondido: solo vale el primer intento de cada uno
     intentos: set[str] = field(default_factory=set)
     #la tarea que cierra la partida cuando se acaba el tiempo
-    tarea: object | None = None
+    tarea: asyncio.Task | None = None
 
     @property
     def letra_correcta(self) -> str:
