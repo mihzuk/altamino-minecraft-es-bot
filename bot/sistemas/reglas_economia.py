@@ -219,6 +219,7 @@ class Articulo:
 
 RETO = "en el reto semanal de construcción"
 COLECCION = "completando la colección de mobs (!explorar)"
+TUTORIAL = "terminando los primeros pasos (!empezar)"
 DRAGON = "ayudando a vencer al Dragón del End cuando aparece como jefe (!atacar)"
 
 TIENDA = {
@@ -229,6 +230,7 @@ TIENDA = {
     #antes se vendía por 5.000; quien lo compró lo conserva (está en sus compras)
     "dragon": Articulo("Vencedor del dragón", 0, "titulo", exclusivo=True, se_gana=DRAGON),
     "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
+    "aventurero": Articulo("Aventurero de Bigotes", 0, "titulo", exclusivo=True, se_gana=TUTORIAL),
     "coleccionista": Articulo("Coleccionista de mobs", 0, "titulo", exclusivo=True, se_gana=COLECCION),
     "pollito": Articulo("Pollito", 100, "mascota"),
     "gato": Articulo("Gato", 300, "mascota"),

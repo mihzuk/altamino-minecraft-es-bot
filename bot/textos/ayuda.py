@@ -319,9 +319,28 @@ DETALLES_AYUDA = {
 _PIE_AYUDA = bloque(LINEA_VACIA, centrado(f"Más detalles: {P}ayuda y el comando"), CIERRE_MENU)
 
 
+def tutorial(nombre: str, pasos: list[tuple[str, str, bool]], premio: str) -> str:
+    """!empezar. pasos: (qué hacer, comando, si ya está hecho)."""
+    hechos = sum(1 for _, _, hecho in pasos if hecho)
+    return bloque(
+        encabezado("Primeros pasos", f"{nombre}: {hechos} de {len(pasos)}"),
+        *(f"{'✓' if hecho else '◦'} {texto}: {P}{comando}" for texto, comando, hecho in pasos),
+        "",
+        centrado(f"Se marcan solos al hacerlos. Al acabar: {premio} esmeraldas y un título"),
+        centrado(f"Mira tu avance con {P}empezar"),
+    )
+
+
+TUTORIAL_PREMIO = ("[CB]✦ ¡Primeros pasos completados! ✦\n"
+                   f"[C]Te llevas {{premio}} esmeraldas y el título «Aventurero de Bigotes» ({P}titulo). "
+                   f"Ahora ya puedes con todo: mira el {P}ayuda.")
+TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por la colección de mobs ({P}explorar) y los {P}logros!"
+
+
 def _indice(staff: bool) -> str:
-    """!ayuda: el índice, con el comando de cada sección."""
-    filas = [(f"{P}ayuda-{clave}", de_que) for clave, (_, de_que, _) in SECCIONES_AYUDA.items()]
+    """!ayuda: el índice, con el comando de cada sección (y, delante, los primeros pasos)."""
+    filas = [(f"{P}empezar", "¿eres nuevo/a? empieza aquí"),
+             *((f"{P}ayuda-{clave}", de_que) for clave, (_, de_que, _) in SECCIONES_AYUDA.items())]
     if staff:
         filas.append((f"{P}ayuda-staff", SECCION_STAFF[1]))
     return bloque(

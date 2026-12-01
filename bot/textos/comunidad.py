@@ -129,7 +129,7 @@ def bienvenida(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[
         *_resumen_normas(normas, enlace),
         *(["", seccion("El staff"), *staff] if staff else []),
         "",
-        centrado(f"Para empezar: {P}ayuda, {P}perfil y {P}diario"),
+        centrado(f"¿Por dónde empiezo? Escribe {P}empezar y te guío (con premio)"),
         cierre(),
     )
 
@@ -146,7 +146,7 @@ def bienvenida_muro(nombre_nuevo: str, normas: list[str], enlace: str, lideres: 
         *_resumen_normas(normas, enlace),
         *(["", seccion("El staff"), *staff] if staff else []),
         "",
-        centrado("Pásate por el chat general y escribe " + P + "ayuda para conocerme"),
+        centrado("Pásate por el chat general y escribe " + P + "empezar: te guío paso a paso"),
         cierre(),
     )
 

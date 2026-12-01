@@ -1,4 +1,4 @@
-"""!ayuda, cada sección de la ayuda y la ayuda del staff."""
+"""!ayuda, cada sección de la ayuda, la ayuda del staff y los primeros pasos (!empezar)."""
 
 
 from bot import textos
@@ -6,7 +6,20 @@ from bot.comandos.base import (
     COMANDOS,
     Contexto,
     comando,
+    miles,
 )
+from bot.sistemas import tutorial
+
+
+@comando("empezar")
+def _empezar(ctx: Contexto) -> str:
+    """Los primeros pasos con Bigotes: se marcan solos al hacerlos, y al acabar hay premio."""
+    if tutorial.cobrar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick):
+        return textos.TUTORIAL_PREMIO.format(premio=miles(tutorial.PREMIO))
+    if tutorial.terminado(ctx.db, ctx.com_id, ctx.autor_id):
+        return textos.TUTORIAL_HECHO
+    pasos = [(paso.texto, paso.comando, hecho) for paso, hecho in tutorial.progreso(ctx.db, ctx.com_id, ctx.autor_id)]
+    return textos.tutorial(textos.nombre(ctx.autor_nick), pasos, miles(tutorial.PREMIO))
 
 
 @comando("ayuda")
