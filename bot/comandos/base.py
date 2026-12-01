@@ -70,6 +70,8 @@ class Contexto:
     ia: object | None = None
     #quién escribe en cada chat (para la vida de los jefes que invoca el staff)
     actividad: object | None = None
+    #las partidas de "adivina el mob" (solo en memoria)
+    adivinanzas: object | None = None
 
 
 @dataclass(frozen=True)

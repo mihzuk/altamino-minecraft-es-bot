@@ -25,6 +25,7 @@ PUNTOS = {
     "cosecha": 1,
     "gatito": 2,
     "reto": 50,
+    "adivina": 3,
 }
 
 

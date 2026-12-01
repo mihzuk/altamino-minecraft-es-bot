@@ -12,6 +12,7 @@ MOTIVOS = {
     "cosecha": "cosechar una parcela",
     "gatito": "cuidar a Bigotes",
     "reto": "ganar el reto de construcción",
+    "adivina": "adivinar el mob",
 }
 MEDALLAS = ("🥇", "🥈", "🥉")
 

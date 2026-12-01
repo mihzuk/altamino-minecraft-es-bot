@@ -1,8 +1,9 @@
-"""Comandos de la colección de mobs: !explorar, !coleccion, !mob, !liberar, !intercambiar y
-!favorito. La lógica y los números están en bot/sistemas/coleccion.py.
+"""Comandos de la colección de mobs: !explorar, !coleccion, !mob, !liberar, !intercambiar,
+!favorito y el juego de adivinar el mob (!adivina). La lógica y los números están en bot/sistemas/coleccion.py.
 """
 
 import asyncio
+import re
 
 from bot import textos
 from bot.amino import fotos
@@ -18,8 +19,9 @@ from bot.comandos.base import (
 from bot.dibujo.coleccion import CasillaAlbum, DatosAlbum, DatosMob, tarjeta_album, tarjeta_mob
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion
-from bot.sistemas import apariencia, coleccion
+from bot.sistemas import apariencia, coleccion, temporada
 from bot.sistemas.coleccion import RAREZAS, Espera, Fallo, Hallazgo
+from bot.sistemas.juegos import adivina
 
 
 async def _con_tarjeta(ctx: Contexto, texto: str, pie: str, dibujar, datos) -> Respuesta | str:
@@ -209,3 +211,52 @@ def _responder_intercambio(ctx: Contexto, acepta: bool):
     if completados:
         texto += textos.COLECCION_COMPLETA
     return Respuesta(texto, menciones=[intercambio.de_id])
+
+
+# ---------- adivina el mob ----------
+
+def _tapar(dato: str, mob: coleccion.Mob) -> str:
+    """El dato curioso sin el nombre del mob (para que la pista no dé la respuesta)."""
+    for palabra in mob.nombre.split():
+        if len(palabra) > 3:
+            dato = re.sub(re.escape(palabra[:-1]) + r"\w*", "___", dato, flags=re.IGNORECASE)
+    return dato
+
+
+@comando("adivina")
+async def _adivina(ctx: Contexto):
+    if ctx.adivinanzas is None:
+        return textos.ADIVINA_NO_DISPONIBLE
+    if ctx.adivinanzas.activa(ctx.chat_id) is not None:
+        return textos.ADIVINA_YA
+    partida = ctx.adivinanzas.empezar(ctx.chat_id, ctx.com_id)
+    mob = partida.mob
+    lugar = coleccion.LUGARES.get(mob.lugar, mob.lugar)
+    texto = textos.ADIVINA_INICIO.format(lugar=lugar, segundos=adivina.CADA_PISTA * (adivina.PISTAS + 1))
+    icono = adivina.icono_a_medias(mob.icono, adivina.REVELADO, f"{ctx.chat_id}{partida.empezada}")
+    datos = DatosMob(textos.ADIVINA_NOMBRE, icono, "comun", textos.ADIVINA_ETIQUETA, mob.lugar,
+                     textos.ADIVINA_DATO.format(lugar=lugar), textos.ADIVINA_ESTADO)
+    return await _con_tarjeta(ctx, texto, texto, tarjeta_mob, datos)
+
+
+def jugar_adivina(db, gestor, chat_id: str, user_id: str, nick: str | None, texto: str) -> str | None:
+    """Un mensaje del chat durante "adivina el mob". None si no es la respuesta."""
+    if gestor is None:
+        return None
+    partida = gestor.intentar(chat_id, texto)
+    if partida is None:
+        return None
+    db.pagar_esmeraldas(partida.com_id, user_id, nick, adivina.PREMIO)
+    temporada.sumar(db, partida.com_id, user_id, nick, "adivina")
+    return textos.ADIVINA_ACIERTO.format(nombre=textos.nombre(nick), mob=partida.mob.nombre, premio=adivina.PREMIO)
+
+
+def aviso_adivina(partida: adivina.Adivinanza, fin: bool) -> str:
+    """Lo que manda el vigilante: la siguiente pista o, al acabar, cuál era."""
+    mob = partida.mob
+    if fin:
+        return textos.ADIVINA_FIN.format(mob=mob.nombre)
+    if partida.pistas == 1:
+        return textos.ADIVINA_PISTA.format(pista=_tapar(mob.dato, mob))
+    return textos.ADIVINA_PISTA.format(pista=textos.ADIVINA_LETRAS.format(
+        rareza=RAREZAS[mob.rareza].nombre.lower(), letra=mob.nombre[0], letras=len(mob.nombre)))

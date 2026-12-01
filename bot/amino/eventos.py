@@ -39,6 +39,7 @@ from bot.sistemas import sorteos as sorteos_mod
 from bot.sistemas import trivia as trivia_mod
 from bot.sistemas.borrados import RegistroBorrados
 from bot.sistemas.ia import IA
+from bot.sistemas.juegos.adivina import GestorAdivina
 from bot.sistemas.juegos.ahorcado import GestorAhorcado
 from bot.sistemas.juegos.base import GestorPartidas
 from bot.sistemas.juegos.blackjack import GestorBlackjack
@@ -82,7 +83,7 @@ MENSAJES_RECORDADOS = 5000
 MARGEN_ARRANQUE = 30
 
 #los comandos que responden con una tarjeta firmada con la foto de Bigotes (y los !top-...)
-COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "mob", "jefe", "atacar"}
+COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "mob", "jefe", "atacar", "adivina"}
 
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
@@ -119,6 +120,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     ahorcados = GestorAhorcado()
     blackjack = GestorBlackjack()
     encadenadas = GestorEncadenada()
+    adivinanzas = GestorAdivina()
     #quién escribe en cada chat, para saber cuándo hay ambiente para un jefe
     actividad = jefes_mod.Actividad()
     cerebro = IA(config.ia_clave, config.ia_url)
@@ -295,6 +297,15 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.error("No pude cerrar la palabra encadenada de %s: %s", chat_id, error)
 
+    async def revisar_adivinanzas() -> None:
+        """Las pistas de "adivina el mob" y, si nadie acierta, cuál era."""
+        for chat_id, partida, fin in adivinanzas.revisar():
+            try:
+                await enviar(client.get_community_client(int(partida.com_id)), chat_id,
+                             comandos.coleccion.aviso_adivina(partida, fin))
+            except Exception as error:
+                log.error("No pude dar la pista en %s: %s", chat_id, error)
+
     async def revisar_partidas() -> None:
         """Las partidas en las que alguien lleva 5 minutos sin mover: pierde quien tenía el turno."""
         for chat_id, partida in partidas.caducadas():
@@ -370,7 +381,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_jefes, cerrar_temporadas, hacer_copia):
+                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -638,6 +649,9 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 respuesta_juego = comandos.juegos.jugar_encadenada(encadenadas, msg.chatId, autor.userId,
                                                                    autor.nickname, msg.content)
             if respuesta_juego is None:
+                respuesta_juego = comandos.coleccion.jugar_adivina(db, adivinanzas, msg.chatId, autor.userId,
+                                                                   autor.nickname, msg.content)
+            if respuesta_juego is None:
                 respuesta_juego = comandos.mesa.letra_ahorcado(ahorcados, msg.chatId, autor.nickname, msg.content)
             if respuesta_juego is not None:
                 await contestar(event.sub_client, msg.chatId, respuesta_juego)
@@ -700,6 +714,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             ahorcados=ahorcados,
             blackjack=blackjack,
             encadenadas=encadenadas,
+            adivinanzas=adivinanzas,
             ia=cerebro,
             actividad=actividad,
             cliente=client,

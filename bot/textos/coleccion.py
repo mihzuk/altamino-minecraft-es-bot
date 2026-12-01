@@ -86,3 +86,17 @@ INTERCAMBIO_PROPUESTO = ("{de} le ofrece a {para} su {da} a cambio de su {pide}.
 INTERCAMBIO_RECHAZADO = "{para} no quiere el cambio, {de}. ¡Otra vez será!"
 INTERCAMBIO_YA_NO = "Uno de los dos ya no tiene su mob, así que el cambio no se puede hacer."
 INTERCAMBIO_HECHO = "¡Trato hecho! {de} se lleva el {pide} y {para} el {da}."
+
+#adivina el mob
+ADIVINA_NOMBRE = "¿Quién es?"
+ADIVINA_ETIQUETA = "Adivina el mob"
+ADIVINA_DATO = "Vive en {lugar}. ¡Escribe su nombre en el chat!"
+ADIVINA_ESTADO = "Escribe su nombre en el chat"
+ADIVINA_INICIO = ("[CB]✦ ¿Qué mob es? ✦\n[C]Vive en {lugar}. El primero que escriba su nombre gana. "
+                  "Tenéis {segundos} segundos y habrá pistas.")
+ADIVINA_PISTA = "[C]Pista: {pista}"
+ADIVINA_LETRAS = "es {rareza}, empieza por «{letra}» y tiene {letras} letras"
+ADIVINA_ACIERTO = "[CB]¡{nombre} lo adivina! Era {mob}. +{premio} esmeraldas"
+ADIVINA_FIN = "[C]¡Nadie lo ha adivinado! Era {mob}."
+ADIVINA_YA = "Ya hay un mob por adivinar en este chat. ¡Escribe su nombre!"
+ADIVINA_NO_DISPONIBLE = "Ahora mismo no puedo jugar a esto."

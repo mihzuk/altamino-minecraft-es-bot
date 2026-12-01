@@ -103,6 +103,7 @@ SECCIONES_AYUDA = {
         (f"{P}liberar", "zombi 2: repetidos por esmeraldas"),
         (f"{P}intercambiar", "@alguien creeper por enderman"),
         (f"{P}favorito", "creeper: sale en tu perfil"),
+        (f"{P}adivina", "¿qué mob es? el chat adivina"),
         (f"{P}top-coleccion", "los mejores coleccionistas"),
     ]),
     "bigotes": ("Bigotes", "cuida al gato de la comunidad", [
@@ -290,6 +291,8 @@ DETALLES_AYUDA = {
                 "día). Hay 40 mobs: comunes, poco comunes, raros, épicos y legendarios, y a veces salen "
                 "brillantes. Con los 40, título y marco exclusivos.",
     "coleccion": f"Tu álbum de mobs, o el de otro con {P}coleccion @alguien. {P}top-coleccion, los mejores.",
+    "adivina": "Enseño la cara de un mob a medias y quien primero escriba su nombre en el chat gana 15 "
+               "esmeraldas. Cada 20 segundos doy una pista; al minuto, digo cuál era.",
     "mob": f"{P}mob warden enseña su ficha: rareza, dónde vive, un dato curioso y si lo tienes.",
     "liberar": f"{P}liberar zombi suelta un zombi repetido a cambio de esmeraldas ({P}liberar zombi 3 o "
                f"{P}liberar zombi todos). Siempre te quedas uno, y los brillantes no se liberan.",
