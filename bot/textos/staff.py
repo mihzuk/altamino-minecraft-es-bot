@@ -145,3 +145,37 @@ def monedas_bigotes(total: str, loteria: float | None) -> str:
         f"{VIÑETA} {hoy}",
         "[I]Juego la lotería una vez al día, después del check-in, como cualquier miembro.",
     )
+
+
+#!chats: dónde está Bigotes y salir de los chats parados
+CHATS_ERROR = "Ahora mismo no puedo mirar mis chats. Prueba en un rato."
+CHATS_FORMATO = f"Así: {P}chats limpiar 30 (los días sin mensajes; como mínimo 7)."
+
+
+def _dias(d: float) -> str:
+    n = int(d)
+    return "hoy" if n == 0 else f"{n} día" if n == 1 else f"{n} días"
+
+
+def lista_chats(con_limite: int, maximo: int, privados: int, parados: list[tuple[str, float]]) -> str:
+    """!chats: cuántos chats tiene Bigotes y los más parados (título, días sin mensajes)."""
+    return bloque(
+        seccion("Mis chats"),
+        f"{VIÑETA} Públicos y de grupo: {con_limite} de {maximo}",
+        f"{VIÑETA} Privados: {privados} (no cuentan)",
+        *([""] + [seccion("Los más parados")] + [f"{VIÑETA} {t} · {_dias(d)}" for t, d in parados]
+          if parados else []),
+        "",
+        f"[I]{P}chats limpiar 30 me saca de los que lleven 30 días sin mensajes (nunca de este "
+        "ni de los que tienen algo puesto con «aquí»).",
+    )
+
+
+def chats_limpiados(dias: int, titulos: list[str]) -> str:
+    if not titulos:
+        return f"No hay chats sin mensajes desde hace {dias} días o más. ¡Todos tienen vida!"
+    return bloque(
+        f"[B]Me he ido de {len(titulos)} {'chat' if len(titulos) == 1 else 'chats'} sin mensajes desde hace "
+        f"{dias} días o más:",
+        *[f"{VIÑETA} {t}" for t in titulos],
+    )

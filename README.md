@@ -88,7 +88,7 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!gracias` | `!gracias @alguien` le da un punto de agradecimiento (también vale `!rep`). Hasta 3 al día, a personas distintas. Salen en `!perfil` y en `!top-gracias` |
 | `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
 | `!top-rep` | Rankings de la comunidad: `!top-actividad`, `!top-dia`, `!top-check`, `!top-quiz`, `!top-mensajes` y `!top-gracias` |
-| `!unete` | Lo más fácil: invita a Bigotes al chat desde la app y entra solo (chats públicos o de grupo). También vale `!unete` y el enlace de un chat público, escrito en un chat donde ya esté. Como mucho en 20 chats |
+| `!unete` | Lo más fácil: invita a Bigotes desde la app y entra solo, también por privado (abre un chat privado con él y listo). También vale `!unete` y el enlace de un chat público, escrito en un chat donde ya esté. Como mucho en 100 chats públicos y de grupo; los privados no cuentan |
 
 ### Juegos
 
@@ -171,6 +171,7 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!sorteo 30m premio` | Abre un sorteo; `!sortear` lo termina antes |
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
+| `!chats` | Dice en cuántos chats está Bigotes y cuáles llevan más tiempo parados. `!chats limpiar 30` le saca de los públicos y de grupo sin mensajes desde hace 30 días o más (nunca del chat donde se escribe ni de los que tienen algo puesto con «aquí») |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
 | `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, bienvenida en el muro, respuestas en el muro, seguir a los miembros, despedida, espera entre comandos, zona horaria, enlace a las normas y la IA (encendida, modelo y preguntas por persona al día) |
 | `!regla` | `!regla añadir texto`, `!regla quitar 2` o `!regla restaurar`: cambia las normas que salen en `!reglas` y en la bienvenida |

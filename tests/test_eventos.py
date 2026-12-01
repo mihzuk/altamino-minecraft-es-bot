@@ -435,20 +435,24 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.unidos, ["chat-nuevo"])
         self.assertNotIn("invitarme", sub.enviados[-1]["mensaje"])
 
-    async def test_invitaciones_que_no_acepta(self):
-        #un chat privado
+    async def test_acepta_privados_aunque_este_lleno(self):
         client, sub = self.preparar()
-        self.preparar_chats(sub, tipo=0)
+        self.preparar_chats(sub, tipo=0, mis_chats=[f"chat-{i}" for i in range(100)])
         await client.call(self.invitacion())
-        #ya está en el máximo de chats
+        self.assertEqual(sub.unidos, ["chat-nuevo"])
+        self.assertIn("solo para ti", sub.enviados[-1]["mensaje"])
+        self.assertIn("Hola, Alex", sub.enviados[-1]["mensaje"])
+
+    async def test_invitaciones_que_no_acepta(self):
+        #ya está en el máximo de chats públicos y de grupo
         client2, sub2 = self.preparar()
-        self.preparar_chats(sub2, mis_chats=[f"chat-{i}" for i in range(20)])
+        self.preparar_chats(sub2, mis_chats=[f"chat-{i}" for i in range(100)])
         await client2.call(self.invitacion())
         #de otra comunidad
         client3, sub3 = self.preparar(comunidad_id="302")
         self.preparar_chats(sub3)
         await client3.call(self.invitacion(com_id=150))
-        for s in (sub, sub2, sub3):
+        for s in (sub2, sub3):
             self.assertEqual(s.unidos, [])
             self.assertEqual(s.enviados, [])
 

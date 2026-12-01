@@ -12,6 +12,8 @@ import time
 CHAT_PRIVADO = 0
 CHAT_GRUPO = 1
 CHAT_PUBLICO = 2
+#como mucho tantas páginas de 100 al pedir los chats del bot (los privados también cuentan)
+PAGINAS_CHATS = 10
 
 
 async def _pedir(sub_client, metodo: str, ruta: str, datos: dict | None = None) -> dict:
@@ -107,9 +109,16 @@ async def monedero(sub_client) -> dict:
 #chats
 
 async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None) -> list[dict]:
-    """Los chats donde está el bot ({"threadId", "type", ...}). Con tipos, solo esos."""
-    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/chat/thread?type=joined-me&start=0&size=100")
-    chats = [c for c in datos.get("threadList", []) if c.get("threadId")]
+    """Los chats donde está el bot ({"threadId", "type", "latestActivityTime", ...}). Con tipos,
+    solo esos. AltAmino los da de 100 en 100, así que se piden por páginas."""
+    chats: list[dict] = []
+    for pagina in range(PAGINAS_CHATS):
+        datos = await _pedir(sub_client, "GET",
+                             f"/x{com_id}/s/chat/thread?type=joined-me&start={pagina * 100}&size=100")
+        lista = datos.get("threadList", [])
+        chats.extend(c for c in lista if c.get("threadId") and c["threadId"] not in {x["threadId"] for x in chats})
+        if len(lista) < 100:
+            break
     if tipos is not None:
         chats = [c for c in chats if c.get("type") in tipos]
     return chats

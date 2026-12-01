@@ -293,6 +293,12 @@ SALUDO_INVITADO_SIN_NOMBRE = bloque(
     centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
     centrado(f"Escribe {P}ayuda para conocerme"),
 )
+#cuando alguien abre un chat privado con Bigotes
+SALUDO_PRIVADO = bloque(
+    "[CB]✦ ¡Hola{nombre}! ✦",
+    centrado("Aquí me tienes, solo para ti. ᓚᘏᗢ"),
+    centrado(f"Escribe {P}ayuda para ver todo lo que sé hacer"),
+)
 SALIR_NO ="Solo el staff o el anfitrión del chat pueden pedirme que me vaya."
 SALIR_ERROR = "No he podido salir del chat. Prueba otra vez en un rato."
 DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrarme. ᓚᘏᗢ"

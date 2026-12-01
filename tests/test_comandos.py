@@ -1018,7 +1018,7 @@ class ClienteChatsFalso:
 
     async def make_async_request(self, metodo, ruta, datos=None):
         assert "type=joined-me" in ruta
-        lista = [{"threadId": c} for c in self.mis_chats]
+        lista = [c if isinstance(c, dict) else {"threadId": c, "type": 2} for c in self.mis_chats]
 
         class Respuesta:
             async def json(self):
@@ -1387,7 +1387,8 @@ class TestUneteYSalir(unittest.TestCase):
     def u(self, texto, autor="uid-1", staff=False):
         ctx = contexto(autor_id=autor, autor_nick="Alex", chat_id="c", es_staff=staff,
                        cliente=self.falso, sub_client=self.falso, enviar_a=self.falso.enviar_a)
-        return asyncio.run(comandos.responder(texto, ctx))
+        respuesta = comandos.responder(texto, ctx)
+        return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
 
     def test_entra_en_un_chat_publico_y_saluda(self):
         self.assertEqual(self.u("!unete https://altamino/chat-publico"),
@@ -1407,11 +1408,50 @@ class TestUneteYSalir(unittest.TestCase):
         self.assertEqual(self.u("!unete https://altamino/chat-publico"), textos.UNETE_YA_ESTOY)
         self.assertEqual(self.falso.entradas, [])
 
-    def test_como_mucho_veinte_chats(self):
-        self.falso.mis_chats = [f"x{i}" for i in range(20)]
+    def test_como_mucho_cien_chats(self):
+        #los privados no cuentan
+        self.falso.mis_chats = [{"threadId": f"p{i}", "type": 0} for i in range(150)]
+        self.falso.mis_chats += [f"x{i}" for i in range(99)]
         self.assertEqual(self.u("!unete https://altamino/chat-publico"),
-                         textos.UNETE_LLENO.format(maximo=20))
+                         textos.UNETE_OK.format(titulo="Construcciones"))
+        self.falso.mis_chats.append("x99")
+        self.falso.entradas = []
+        self.assertEqual(self.u("!unete https://altamino/chat-publico"),
+                         textos.UNETE_LLENO.format(maximo=100))
         self.assertEqual(self.falso.entradas, [])
+
+    def test_chats_y_limpiar(self):
+        ahora = time.time()
+
+        def hace(dias):
+            return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ahora - dias * 86400))
+
+        self.falso.mis_chats = [
+            {"threadId": "c", "type": 2, "title": "General", "latestActivityTime": hace(90)},
+            {"threadId": "viejo", "type": 2, "title": "Viejo", "latestActivityTime": hace(60)},
+            {"threadId": "grupo", "type": 1, "title": "Grupo", "latestActivityTime": hace(40)},
+            {"threadId": "vivo", "type": 2, "title": "Vivo", "latestActivityTime": hace(2)},
+            {"threadId": "datos", "type": 2, "title": "Datos", "latestActivityTime": hace(80)},
+            {"threadId": "priv", "type": 0, "title": None, "latestActivityTime": hace(100)},
+            {"threadId": "sin-fecha", "type": 2, "title": "Raro"},
+        ]
+        self.assertEqual(self.u("!chats"), textos.SOLO_STAFF)
+        resumen = self.u("!chats", staff=True)
+        self.assertIn("6 de 100", resumen)
+        self.assertIn("Privados: 1", resumen)
+        self.assertLess(resumen.index("General"), resumen.index("Viejo"))
+        self.assertEqual(self.u("!chats limpiar x", staff=True), textos.CHATS_FORMATO)
+        #el chat donde se escribe y los que tienen algo con «aquí» no se tocan; tampoco los privados
+        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0), \
+                mock.patch("bot.sistemas.chats.protegidos", lambda db, actual: {actual, "datos"}):
+            texto = self.u("!chats limpiar 30", staff=True)
+        self.assertEqual(self.falso.salidas, ["viejo", "grupo"])
+        self.assertIn("Viejo", texto)
+        #con menos de 7 días, se usan 7
+        self.falso.salidas = []
+        with mock.patch("bot.comandos.staff.PAUSA_AL_SALIR", 0):
+            self.u("!chats limpiar 1", staff=True)
+        self.assertNotIn("vivo", self.falso.salidas)
 
     def test_salir(self):
         self.assertEqual(self.u("!salir"), textos.SALIR_NO)

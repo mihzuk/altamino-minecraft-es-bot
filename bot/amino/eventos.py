@@ -974,9 +974,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     @client.event(wsEvent.on_chat_invite)
     async def al_ser_invitado(event):
-        """Si alguien invita a Bigotes a un chat desde la app, entra solo y saluda (con las mismas
-        reglas que !unete: de su comunidad y sin pasar del máximo de chats; aquí también valen
-        los de grupo, porque quien invita ya está dentro)."""
+        """Si alguien invita a Bigotes a un chat desde la app, entra solo y saluda: en chats
+        privados, de grupo o públicos de su comunidad (los privados no cuentan para el máximo)."""
         aviso = event.payload
         chat_id = aviso.chatId
         if not chat_id or event.sub_client is None:
@@ -984,16 +983,18 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         if config.comunidad_id and str(event.comId) != str(config.comunidad_id):
             return
         quien = aviso.nickname or aviso.author.nickname
-        fallo, titulo = await comandos.comunidad.entrar_en_chat(
+        fallo, titulo, tipo = await comandos.comunidad.entrar_en_chat(
             event.sub_client, event.comId, chat_id, comandos.comunidad.TIPOS_INVITACION)
         if fallo:
             log.info("Invitación al chat «%s» sin aceptar: %s", titulo, fallo)
             return
-        log.info("Me invitaron al chat «%s» y he entrado", titulo)
-        if quien:
-            saludo = textos.SALUDO_INVITADO.format(nombre=textos.nombre(quien))
+        if tipo == comandos.comunidad.CHAT_PRIVADO:
+            log.info("Chat privado nuevo con %s", textos.nombre(quien) if quien else "alguien")
+            saludo = textos.SALUDO_PRIVADO.format(nombre=f", {textos.nombre(quien)}" if quien else "")
         else:
-            saludo = textos.SALUDO_INVITADO_SIN_NOMBRE
+            log.info("Me invitaron al chat «%s» y he entrado", titulo)
+            saludo = (textos.SALUDO_INVITADO.format(nombre=textos.nombre(quien)) if quien
+                      else textos.SALUDO_INVITADO_SIN_NOMBRE)
         await enviar(event.sub_client, chat_id, saludo)
 
     @client.event(wsEvent.on_group_member_leave)

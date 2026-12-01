@@ -12,8 +12,10 @@ from bot.comandos.base import (
     duracion,
     miles,
 )
+from bot.comandos.comunidad import MAX_CHATS
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES
+from bot.sistemas import chats as chats_mod
 from bot.sistemas import checkin, estadisticas, mantenimiento, normas
 from bot.sistemas.borrados import MENSAJES_HISTORIAL
 
@@ -77,6 +79,43 @@ async def _borrados(ctx: Contexto) -> str:
         marca = textos.MARCA_MODERACION if b.por_moderacion else ""
         filas.append((f"{hora} {b.autor}{marca}", b.texto))
     return textos.borrados(len(filas), filas)
+
+
+#pausa entre salir de un chat y el siguiente, para no saturar AltAmino
+PAUSA_AL_SALIR = 1.0
+
+
+@comando("chats", solo_staff=True)
+async def _chats(ctx: Contexto):
+    """!chats: dónde está Bigotes y los chats más parados. !chats limpiar 30: sale de los
+    públicos y de grupo sin mensajes desde hace 30 días o más."""
+    if ctx.sub_client is None:
+        return textos.CHATS_ERROR
+    try:
+        todos = await api.chats_del_bot(ctx.sub_client, ctx.com_id)
+    except Exception:
+        return textos.CHATS_ERROR
+    ahora = time.time()
+    if not ctx.args or ctx.args[0].lower() != "limpiar":
+        con_limite = sum(1 for c in todos if c.get("type") in chats_mod.TIPOS)
+        lista = [(c.get("title") or "Sin título", d) for c, d in chats_mod.parados(todos, ahora)[:10]]
+        return textos.lista_chats(con_limite, MAX_CHATS, len(todos) - con_limite, lista)
+    dias = chats_mod.DIAS_POR_DEFECTO
+    if len(ctx.args) > 1:
+        if not ctx.args[1].isdigit():
+            return textos.CHATS_FORMATO
+        dias = max(chats_mod.DIAS_MINIMO, int(ctx.args[1]))
+    salir = chats_mod.para_limpiar(todos, ahora, dias, chats_mod.protegidos(ctx.db, ctx.chat_id))
+    hechos = []
+    for i, chat in enumerate(salir):
+        if i:
+            await asyncio.sleep(PAUSA_AL_SALIR)
+        try:
+            await ctx.sub_client.leave_chat(chat["threadId"])
+            hechos.append(chat.get("title") or "Sin título")
+        except Exception:
+            continue
+    return textos.chats_limpiados(dias, hechos)
 
 
 @comando("salir", mira_staff=True)
