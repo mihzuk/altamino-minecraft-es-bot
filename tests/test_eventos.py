@@ -393,6 +393,15 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
 
+    async def test_apunta_los_avisos_que_manda_altamino(self):
+        client, sub = self.preparar()
+        aviso = {"t": 10, "o": {"ndcId": 123, "payload": {"notifType": 3, "ndcId": 123}}}
+        with self.assertLogs("bot", level="INFO") as registro:
+            await client.call(aviso)
+            await client.call(aviso)
+        apuntes = [r for r in registro.output if "on_comment" in r]
+        self.assertEqual(len(apuntes), 1)
+
     async def test_nick_sin_mencion(self):
         client, sub = self.preparar(espera=0)
         await client.call(evento("hola", autor="uid-alex", nick="Alex"))

@@ -99,6 +99,16 @@ COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "m
 #(también con todos los que dibujan una tarjeta, si las tarjetas están activadas)
 COMANDOS_LENTOS = {"bigotes", "wiki", "server", "novedades"}
 
+#avisos que la librería sabe leer pero que no sabemos si AltAmino manda (como pasó con los
+#borrados). La primera vez que llega cada uno se apunta en la consola, para saber qué funciones
+#se pueden construir encima (contestar al muro al momento, entrar al ser invitado...)
+AVISOS_A_DESCUBRIR = (
+    wsEvent.on_comment, wsEvent.on_reply, wsEvent.on_user_membership, wsEvent.on_vote_up,
+    wsEvent.on_chat_invite, wsEvent.on_chat_tip, wsEvent.on_voice_chat_start, wsEvent.on_video_chat_start,
+    wsEvent.on_screen_room_start, wsEvent.on_chat_pin_announcement, wsEvent.on_chat_title_changed,
+    wsEvent.on_chat_add_cohost, wsEvent.on_join_request_received, wsEvent.on_strike_message,
+)
+
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
 
@@ -853,6 +863,18 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         texto = await bienvenidas_mod.mensaje(db, ajustes, event.sub_client, event.comId,
                                               event.message.author.nickname, en_muro=False)
         await enviar(event.sub_client, event.message.chatId, texto)
+
+    avisos_vistos: set[str] = set()
+
+    def apuntar_aviso(tipo: str):
+        async def manejador(event):
+            if tipo not in avisos_vistos:
+                avisos_vistos.add(tipo)
+                log.info("AltAmino manda avisos de tipo %s (comunidad %s)", tipo, event.comId)
+        return manejador
+
+    for _tipo in AVISOS_A_DESCUBRIR:
+        client.event(_tipo)(apuntar_aviso(_tipo))
 
     @client.event(wsEvent.on_group_member_leave)
     async def al_salir_alguien(event):
