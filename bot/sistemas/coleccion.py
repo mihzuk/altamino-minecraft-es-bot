@@ -126,6 +126,14 @@ def tirar(azar: random.Random | None = None, minima: str | None = None) -> tuple
     return mob, azar.random() < PROB_BRILLANTE
 
 
+def tirar_de(lugar: str, azar: random.Random | None = None) -> tuple[Mob, bool]:
+    """Un mob de los que viven en ese lugar, según sus rarezas (para las expediciones)."""
+    azar = azar or random
+    mobs = [m for m in catalogo().values() if m.lugar == lugar]
+    mob = azar.choices(mobs, weights=[RAREZAS[m.rareza].probabilidad for m in mobs])[0]
+    return mob, azar.random() < PROB_BRILLANTE
+
+
 # ---------- la colección de cada uno ----------
 
 @dataclass(frozen=True)

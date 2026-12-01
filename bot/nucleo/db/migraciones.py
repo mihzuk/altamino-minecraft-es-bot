@@ -498,4 +498,17 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, semana, hora)
     );
     """,
+    #30: la expedición en marcha de cada uno (!expedicion): la zona, los encuentros que le han
+    #tocado (en JSON), por cuál va y el botín que lleva (en JSON; se entrega al volver)
+    """
+    CREATE TABLE expediciones (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        zona TEXT NOT NULL,
+        encuentros TEXT NOT NULL,
+        paso INTEGER NOT NULL DEFAULT 0,
+        botin TEXT NOT NULL DEFAULT '{}',
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
 ]

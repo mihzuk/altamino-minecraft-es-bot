@@ -75,6 +75,7 @@ SECCIONES_AYUDA = {
         (f"{P}granja", "tus parcelas y las semillas"),
         (f"{P}plantar", "trigo: lo recoges en unas horas"),
         (f"{P}cosechar", "recoge lo que esté listo"),
+        (f"{P}expedicion", "mina, nether o end: una aventura"),
         (f"{P}inventario", "lo que llevas encima"),
         (f"{P}vender", "diamante 2, o todo"),
         (f"{P}recetas", "lo que se puede craftear"),
@@ -261,6 +262,10 @@ DETALLES_AYUDA = {
     "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo nether. Lo que compras se "
                f"pone solo; con {P}titulo, {P}mascota, {P}fondo y {P}marco cambias entre los que tengas.",
     "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "expedicion": f"{P}expedicion mina (o nether, o end) te lleva de aventura: 3 encuentros y en cada uno "
+                  f"eliges a o b con {P}elegir. El botín se entrega al volver; si algo sale mal, vuelves "
+                  "con la mitad. Al Nether hace falta espada de hierro y al End, de diamante.",
+    "elegir": f"Durante una {P}expedicion, elige lo que haces: {P}elegir a o {P}elegir b.",
     "granja": f"Tienes 3 parcelas. Planta con {P}plantar trigo (las semillas cuestan esmeraldas), espera "
               f"unas horas y recoge con {P}cosechar. Lo cosechado se vende con {P}vender.",
     "plantar": f"{P}plantar trigo, patatas, zanahorias, calabaza o sandía, en la primera parcela libre. "

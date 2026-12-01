@@ -1,0 +1,149 @@
+{
+ "zonas": {
+  "mina": {
+   "nombre": "la mina abandonada",
+   "requisito": null,
+   "horas": 2,
+   "encuentros": [
+    {
+     "texto": "Encuentras unos raíles que se pierden en la oscuridad. Hay una vagoneta con algo dentro.",
+     "opciones": [
+      {"texto": "Registrar la vagoneta", "resultados": [
+       {"peso": 3, "texto": "¡Dentro hay un cofre con minerales!", "premio": {"material": "hierro", "min": 2, "max": 5}},
+       {"peso": 1, "texto": "La vagoneta estaba vacía. Solo telarañas.", "premio": {}}
+      ]},
+      {"texto": "Seguir los raíles", "resultados": [
+       {"peso": 2, "texto": "Los raíles llevan a una veta de oro.", "premio": {"material": "oro", "min": 1, "max": 3}},
+       {"peso": 1, "texto": "Una araña de cueva te muerde y sales corriendo.", "premio": {"huida": true}}
+      ]}
+     ]
+    },
+    {
+     "texto": "Oyes un siseo detrás de una esquina...",
+     "opciones": [
+      {"texto": "Asomarte con cuidado", "resultados": [
+       {"peso": 2, "texto": "Era un creeper despistado. Le esquivas y encuentras su pólvora... y unas esmeraldas.", "premio": {"esmeraldas": 30}},
+       {"peso": 1, "texto": "¡BOOM! El creeper explota y pierdes parte del botín.", "premio": {"huida": true}}
+      ]},
+      {"texto": "Dar media vuelta", "resultados": [
+       {"peso": 1, "texto": "Por el otro lado encuentras carbón de sobra.", "premio": {"material": "carbon", "min": 3, "max": 6}}
+      ]}
+     ]
+    },
+    {
+     "texto": "Un brillo azul asoma entre la piedra profunda.",
+     "opciones": [
+      {"texto": "Picar con fuerza", "resultados": [
+       {"peso": 1, "texto": "¡Diamantes!", "premio": {"material": "diamante", "min": 1, "max": 2}},
+       {"peso": 2, "texto": "Solo era lapislázuli, pero mucho.", "premio": {"material": "lapislazuli", "min": 2, "max": 5}}
+      ]},
+      {"texto": "Picar con cuidado", "resultados": [
+       {"peso": 1, "texto": "Con paciencia sacas lapislázuli sin romper nada.", "premio": {"material": "lapislazuli", "min": 3, "max": 4}}
+      ]}
+     ]
+    },
+    {
+     "texto": "Llegas a una sala con un spawner de zombis echando chispas.",
+     "opciones": [
+      {"texto": "Romper el spawner", "resultados": [
+       {"peso": 2, "texto": "Lo rompes a tiempo y detrás hay un cofre con esmeraldas.", "premio": {"esmeraldas": 45}},
+       {"peso": 1, "texto": "Salen demasiados zombis. ¡Retirada!", "premio": {"huida": true}}
+      ]},
+      {"texto": "Rodear la sala", "resultados": [
+       {"peso": 1, "texto": "Te encuentras con un mob de la cueva.", "premio": {"mob": "cueva"}},
+       {"peso": 1, "texto": "Rodeas sin problemas, pero sin botín.", "premio": {}}
+      ]}
+     ]
+    }
+   ]
+  },
+  "nether": {
+   "nombre": "el Nether",
+   "requisito": "espada_hierro",
+   "horas": 4,
+   "encuentros": [
+    {
+     "texto": "Un río de lava corta el camino. Al otro lado brilla un bastión.",
+     "opciones": [
+      {"texto": "Saltar por las piedras", "resultados": [
+       {"peso": 2, "texto": "Llegas al bastión y encuentras oro amontonado.", "premio": {"material": "oro", "min": 3, "max": 6}},
+       {"peso": 1, "texto": "Resbalas y casi caes a la lava. Vuelves a casa chamuscado.", "premio": {"huida": true}}
+      ]},
+      {"texto": "Construir un puente", "resultados": [
+       {"peso": 1, "texto": "Tardas, pero cruzas seguro y encuentras esmeraldas.", "premio": {"esmeraldas": 60}}
+      ]}
+     ]
+    },
+    {
+     "texto": "Unos piglins te miran fijamente. Parece que quieren algo.",
+     "opciones": [
+      {"texto": "Hacer trueque", "resultados": [
+       {"peso": 2, "texto": "Los piglins te dan un libro encantado a cambio de nada. ¡Qué raros!", "premio": {"material": "libro_encantado", "min": 1, "max": 2}},
+       {"peso": 1, "texto": "No llevas oro puesto... ¡Te atacan!", "premio": {"huida": true}}
+      ]},
+      {"texto": "Pasar de largo", "resultados": [
+       {"peso": 1, "texto": "Un mob del Nether te sigue y acaba en tu colección.", "premio": {"mob": "nether"}}
+      ]}
+     ]
+    },
+    {
+     "texto": "Encuentras una fortaleza del Nether con blazes revoloteando.",
+     "opciones": [
+      {"texto": "Asaltar la fortaleza", "resultados": [
+       {"peso": 2, "texto": "Vences a los blazes y te llevas su tesoro.", "premio": {"esmeraldas": 90}},
+       {"peso": 1, "texto": "Las bolas de fuego te obligan a huir.", "premio": {"huida": true}}
+      ]},
+      {"texto": "Buscar el cofre de fuera", "resultados": [
+       {"peso": 1, "texto": "El cofre tiene diamantes.", "premio": {"material": "diamante", "min": 1, "max": 2}}
+      ]}
+     ]
+    }
+   ]
+  },
+  "end": {
+   "nombre": "el End",
+   "requisito": "espada_diamante",
+   "horas": 6,
+   "encuentros": [
+    {
+     "texto": "Una ciudad del End flota a lo lejos. Un barco cuelga de su borde.",
+     "opciones": [
+      {"texto": "Subir al barco", "resultados": [
+       {"peso": 2, "texto": "En el barco hay un tesoro enorme.", "premio": {"esmeraldas": 150}},
+       {"peso": 1, "texto": "Un shulker te hace flotar... y caer. Vuelves a casa.", "premio": {"huida": true}}
+      ]},
+      {"texto": "Explorar la ciudad", "resultados": [
+       {"peso": 1, "texto": "Un mob del End se cruza contigo.", "premio": {"mob": "end"}},
+       {"peso": 1, "texto": "Encuentras diamantes en un cofre.", "premio": {"material": "diamante", "min": 2, "max": 3}}
+      ]}
+     ]
+    },
+    {
+     "texto": "Un enderman te está mirando. No le mires a los ojos...",
+     "opciones": [
+      {"texto": "Mirar al suelo y seguir", "resultados": [
+       {"peso": 1, "texto": "Pasa de largo y suelta una perla. La vendes bien.", "premio": {"esmeraldas": 80}}
+      ]},
+      {"texto": "Mirarle a los ojos", "resultados": [
+       {"peso": 1, "texto": "Mala idea. ¡Te persigue hasta el portal!", "premio": {"huida": true}},
+       {"peso": 1, "texto": "Le vences, valiente. Se va dejando esmeraldas.", "premio": {"esmeraldas": 120}}
+      ]}
+     ]
+    },
+    {
+     "texto": "En una isla pequeña hay un cofre morado y un portal.",
+     "opciones": [
+      {"texto": "Abrir el cofre", "resultados": [
+       {"peso": 2, "texto": "Dentro hay libros encantados.", "premio": {"material": "libro_encantado", "min": 2, "max": 3}},
+       {"peso": 1, "texto": "Estaba vacío.", "premio": {}}
+      ]},
+      {"texto": "Entrar en el portal", "resultados": [
+       {"peso": 1, "texto": "El portal te lleva a una isla llena de esmeraldas.", "premio": {"esmeraldas": 130}},
+       {"peso": 1, "texto": "El portal te devuelve a casa antes de tiempo.", "premio": {"huida": true}}
+      ]}
+     ]
+    }
+   ]
+  }
+ }
+}
