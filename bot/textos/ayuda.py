@@ -99,6 +99,12 @@ SECCIONES_AYUDA = {
         (f"{P}favorito", "creeper: sale en tu perfil"),
         (f"{P}top-coleccion", "los mejores coleccionistas"),
     ]),
+    "bigotes": ("Bigotes", "cuida al gato de la comunidad", [
+        (f"{P}gatito", "cómo está Bigotes"),
+        (f"{P}alimentar", "dale un pescado"),
+        (f"{P}jugar", "juega con él"),
+        (f"{P}cepillar", "déjale el pelo brillante"),
+    ]),
     "jefes": ("Jefes", "lucha con todo el chat contra los jefes", [
         (f"{P}atacar", "pégale al jefe del chat"),
         (f"{P}jefe", "su vida y quién va ganando"),
@@ -247,6 +253,12 @@ DETALLES_AYUDA = {
     "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo nether. Lo que compras se "
                f"pone solo; con {P}titulo, {P}mascota, {P}fondo y {P}marco cambias entre los que tengas.",
     "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "gatito": "Bigotes es la mascota de toda la comunidad: tiene comida, ánimo y pelo, que bajan con "
+              f"las horas. Si entre todos le tenéis feliz, el {P}diario de todos da un 20 % más.",
+    "alimentar": f"Le das a Bigotes un pescado de tu inventario (sácalos con {P}pescar). Cada cuidado "
+                 "se puede hacer una vez cada 2 horas y Bigotes te da 5 esmeraldas.",
+    "jugar": "Juegas con Bigotes y le sube el ánimo. Una vez cada 2 horas.",
+    "cepillar": "Cepillas a Bigotes y le brilla el pelo. Una vez cada 2 horas.",
     "atacar": f"Cuando aparece un jefe, todos le atacan con {P}atacar (una vez cada 30 segundos). Las "
               f"espadas pegan más fuerte y el escudo a veces para sus golpes: mira las {P}recetas. Hay 15 "
               "minutos para vencerlo; el botín se reparte según el daño de cada uno.",

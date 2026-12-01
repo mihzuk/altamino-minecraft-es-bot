@@ -12,7 +12,7 @@ from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, miles, nic
 from bot.comandos.perfil import cambiar_puesto
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion
-from bot.sistemas import apariencia, reglas_economia
+from bot.sistemas import apariencia, gatito, reglas_economia
 from bot.sistemas.reglas_economia import TIENDA
 
 
@@ -52,7 +52,14 @@ def _diario(ctx: Contexto) -> str:
     if cobrado is None:
         return textos.DIARIO_YA
     racha, esmeraldas = cobrado
-    return textos.diario(esmeraldas, racha, ctx.db.esmeraldas(ctx.com_id, ctx.autor_id))
+    #si Bigotes está feliz (bien cuidado por todos), el diario da un poco más
+    bono = gatito.bono_diario(ctx.db, ctx.com_id, esmeraldas)
+    if bono:
+        ctx.db.pagar_esmeraldas(ctx.com_id, ctx.autor_id, ctx.autor_nick, bono)
+    texto = textos.diario(esmeraldas, racha, ctx.db.esmeraldas(ctx.com_id, ctx.autor_id))
+    if bono:
+        texto += "\n" + textos.DIARIO_BONO.format(bono=bono)
+    return texto
 
 
 def _registrar_accion(nombre: str) -> None:

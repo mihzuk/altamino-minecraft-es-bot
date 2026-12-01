@@ -167,6 +167,14 @@
       "tipo": "dragon",
       "meta": 1,
       "icono": "huevo_dragon"
+    },
+    {
+      "clave": "amigo-de-bigotes",
+      "nombre": "Amigo de Bigotes",
+      "descripcion": "Cuida a Bigotes 20 veces",
+      "tipo": "gatito",
+      "meta": 20,
+      "icono": "gato"
     }
   ]
 }

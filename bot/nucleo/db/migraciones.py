@@ -383,4 +383,22 @@ MIGRACIONES = [
         critico INTEGER NOT NULL
     );
     """,
+    #24: Bigotes como mascota de la comunidad: cómo está en cada comunidad (de 0 a 100, se
+    #guarda el valor y cuándo, y lo que ha bajado desde entonces se calcula al leerlo) y cuántas
+    #veces le ha cuidado cada miembro
+    """
+    CREATE TABLE gatito (
+        com_id TEXT PRIMARY KEY,
+        comida REAL NOT NULL,
+        animo REAL NOT NULL,
+        pelo REAL NOT NULL,
+        cuando INTEGER NOT NULL
+    );
+    CREATE TABLE gatito_cuidados (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        veces INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
 ]

@@ -144,6 +144,10 @@ class ConsultasEconomia:
 
         return self._todo_o_nada(operacion)
 
+    def gastar_material(self, com_id, user_id: str, material: str, cantidad: int = 1) -> bool:
+        """Quita materiales (por ejemplo, el pescado que se come Bigotes). False si no tiene."""
+        return self._todo_o_nada(lambda: self._quitar_material(com_id, user_id, material, cantidad))
+
     def dar_material(self, com_id, de_id: str, para_id: str, material: str, cantidad: int) -> bool:
         def operacion():
             self._quitar_material(com_id, de_id, material, cantidad)
