@@ -40,7 +40,7 @@ COLECCION_VACIA_OTRO = "{nombre} aún no tiene ningún mob."
 PIE_COLECCION = "[C]✦ ᴄᴏʟᴇᴄᴄɪᴏ́ɴ ✦\n[CI]{nombre}: {tiene} de {total} mobs"
 
 
-def coleccion(nombre: str, tiene: int, total: int, rarezas: list[tuple[str, list[tuple[str, int, bool]], int]]) -> str:
+def album(nombre: str, tiene: int, total: int, rarezas: list[tuple[str, list[tuple[str, int, bool]], int]]) -> str:
     """rarezas: (nombre de la rareza, [(mob, copias, si tiene brillante)], cuántos hay)."""
     partes = [seccion(f"Colección de {nombre}"), centrado(f"{tiene} de {total} mobs"), ""]
     for rareza, mobs, todos in rarezas:

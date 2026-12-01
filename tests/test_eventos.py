@@ -371,6 +371,25 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         #y solo se anuncia una vez
         self.assertEqual(sum("@Alex" in e["mensaje"] for e in sub.enviados), 1)
 
+    async def test_el_jefe_aparece_solo_y_cuenta_los_golpes(self):
+        from bot.sistemas import jefes
+        #con el chat animado, que aparezca en la primera revisión
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.sistemas.jefes.ESPERA_MEDIA", 0.0001):
+            client, sub = self.preparar(espera=0)
+            jefes.poner_chat(self.db, "123", "chat-1")
+            await client.call(evento("hola", autor="uid-alex", nick="Alex"))
+            await client.call(evento("¿qué tal?", autor="uid-bob", nick="Bob"))
+            await asyncio.sleep(0.05)
+            avisos = [e for e in sub.enviados if "ᴊᴇꜰᴇ ᴀ ʟᴀ ᴠɪꜱᴛᴀ" in e["mensaje"]]
+            self.assertEqual(len(avisos), 1)
+            self.assertEqual(avisos[0]["chatId"], "chat-1")
+            #el golpe no se contesta en el momento, sino en el resumen
+            antes = len(sub.enviados)
+            await client.call(evento("!atacar", autor="uid-alex", nick="Alex"))
+            self.assertEqual(len(sub.enviados), antes)
+            await asyncio.sleep(0.05)
+        self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
+
     async def test_sortear_desde_el_chat_menciona(self):
         client, sub = self.preparar(espera=0)
         await client.call(evento("!sorteo 30m Un rango", autor="uid-lider", rol=100))

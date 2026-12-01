@@ -143,6 +143,30 @@
       "tipo": "brillantes",
       "meta": 1,
       "icono": "estrella"
+    },
+    {
+      "clave": "cazajefes",
+      "nombre": "Cazajefes",
+      "descripcion": "Ayuda a vencer a un jefe",
+      "tipo": "jefes",
+      "meta": 1,
+      "icono": "espada"
+    },
+    {
+      "clave": "veterano",
+      "nombre": "Veterano de guerra",
+      "descripcion": "Ayuda a vencer a 10 jefes",
+      "tipo": "jefes",
+      "meta": 10,
+      "icono": "espada"
+    },
+    {
+      "clave": "matadragones",
+      "nombre": "Matadragones",
+      "descripcion": "Ayuda a vencer al Dragón del End",
+      "tipo": "dragon",
+      "meta": 1,
+      "icono": "huevo_dragon"
     }
   ]
 }

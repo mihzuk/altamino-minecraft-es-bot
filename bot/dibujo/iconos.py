@@ -241,3 +241,36 @@ TROFEO = ([
 
 POR_NOMBRE["huevo"] = HUEVO
 POR_NOMBRE["trofeo"] = TROFEO
+
+ESPADA = ([
+    "..........kk",
+    ".........kHk",
+    "........kHHk",
+    ".......kHHk.",
+    "......kHHk..",
+    ".kk..kHHk...",
+    ".kWkkHHk....",
+    "..kWkHk.....",
+    "...kWk......",
+    "..kWkWk.....",
+    ".kWk.kk.....",
+    ".kk.........",
+], paleta(k=(30, 30, 30), H=(118, 232, 226), W=(150, 108, 52)))
+
+HUEVO_DRAGON = ([
+    "....kkkk....",
+    "...kPPPPk...",
+    "..kPKPPPPk..",
+    "..kPPPPKPk..",
+    ".kPPKPPPPPk.",
+    ".kPPPPPKPPk.",
+    ".kKPPPPPPPk.",
+    ".kPPPKPPPKk.",
+    "..kPPPPPPk..",
+    "..kKPPPKPk..",
+    "...kkkkkk...",
+    "............",
+], paleta(k=(10, 6, 14), P=(40, 22, 52), K=(190, 90, 240)))
+
+POR_NOMBRE["espada"] = ESPADA
+POR_NOMBRE["huevo_dragon"] = HUEVO_DRAGON

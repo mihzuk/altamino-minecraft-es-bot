@@ -3,7 +3,8 @@
 Cada módulo registra sus comandos con @comando al importarse:
 - base: el registro, el contexto de cada mensaje y utilidades comunes
 - ayuda, comunidad, perfil (y cómo se ve), juegos, roleplay, actividades (encuestas, sorteos y
-  recordatorios), economia, coleccion (de mobs) y staff
+  recordatorios), economia, coleccion (de mobs),
+  jefes y staff
 """
 
 from bot.comandos import (  # noqa: F401
@@ -13,6 +14,7 @@ from bot.comandos import (  # noqa: F401
     coleccion,
     comunidad,
     economia,
+    jefes,
     juegos,
     mesa,
     perfil,

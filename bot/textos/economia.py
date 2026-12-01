@@ -69,6 +69,7 @@ CRAFTEAR_FALTA = "Te falta material para {cosa}. Necesitas: {necesitas}."
 CRAFTEAR_YA_LA_TIENES = "Ya tienes {herramienta}. Las herramientas de Bigotes no se rompen."
 CRAFTEAR_OK = "Crafteado: {cosa} (gastas {gasto})."
 CRAFTEAR_HERRAMIENTA = f"¡Has crafteado {{herramienta}}! Desde ahora te irá mejor al usar {P}{{accion}}."
+CRAFTEAR_ESCUDO = "¡Has crafteado un escudo! Cuando un jefe contraataque, a veces lo pararás."
 
 DAR_FORMATO = f"Escribe a quién y cuánto: {P}dar @alguien 50 o {P}dar @alguien 3 diamante"
 DAR_A_TI_MISMO = "Darte cosas a ti mismo no cambia nada. Bigotes lo ha comprobado."

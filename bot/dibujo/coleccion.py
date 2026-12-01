@@ -102,12 +102,7 @@ def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
     ancho, alto, margen = 1000, 600, 48
     altura_suelo = 330
     lienzo = Image.new("RGB", (ancho, alto))
-    if datos.lugar in escenas.ESCENAS:
-        oscuro = escenas.dibujar(lienzo, datos.lugar, altura_suelo).oscura
-    else:
-        cielo(lienzo, altura_suelo)
-        suelo(lienzo, altura_suelo)
-        oscuro = False
+    oscuro = escenas.paisaje(lienzo, datos.lugar, altura_suelo)
     dibujo = ImageDraw.Draw(lienzo)
     color = COLOR_RAREZA.get(datos.rareza, BLANCO)
 

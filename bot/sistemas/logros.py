@@ -58,6 +58,10 @@ _MEDIDAS = {
                "WHERE e.com_id = ? AND a.user_id = ?",
     "coleccion": "SELECT COUNT(*) AS n FROM coleccion WHERE com_id = ? AND user_id = ? AND cantidad + brillantes > 0",
     "brillantes": "SELECT COUNT(*) AS n FROM coleccion WHERE com_id = ? AND user_id = ? AND brillantes > 0",
+    "jefes": "SELECT COUNT(*) AS n FROM jefe_luchadores l JOIN jefes j ON j.id = l.jefe_id "
+             "WHERE j.com_id = ? AND l.user_id = ? AND j.estado = 'vencido' AND l.dano > 0",
+    "dragon": "SELECT COUNT(*) AS n FROM jefe_luchadores l JOIN jefes j ON j.id = l.jefe_id "
+              "WHERE j.com_id = ? AND l.user_id = ? AND j.estado = 'vencido' AND l.dano > 0 AND j.jefe = 'dragon'",
 }
 
 

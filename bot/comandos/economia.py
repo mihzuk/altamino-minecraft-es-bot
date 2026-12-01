@@ -193,7 +193,8 @@ def _craftear(ctx: Contexto) -> str:
         return textos.CRAFTEAR_FALTA.format(cosa=_nombre_receta(clave), necesitas=_ingredientes(receta))
     if receta.herramienta:
         mejora = reglas_economia.HERRAMIENTAS[receta.herramienta]
-        texto = textos.CRAFTEAR_HERRAMIENTA.format(herramienta=mejora.nombre, accion=mejora.accion)
+        plantilla = textos.CRAFTEAR_ESCUDO if mejora.accion == "defender" else textos.CRAFTEAR_HERRAMIENTA
+        texto = plantilla.format(herramienta=mejora.nombre, accion=mejora.accion)
     else:
         texto = textos.CRAFTEAR_OK.format(cosa=reglas_economia.describir(receta.da),
                                           gasto=reglas_economia.describir(gasto))

@@ -14,7 +14,7 @@ from bot.comandos.base import (
     tarjeta_ranking,
 )
 from bot.nucleo import tiempo
-from bot.sistemas import coleccion, cumpleanos, equipo, logros, normas, ranking
+from bot.sistemas import coleccion, cumpleanos, equipo, jefes, logros, normas, ranking
 
 
 @comando("reglas")
@@ -77,10 +77,13 @@ async def _top(ctx: Contexto, tipo: str):
                 texto = textos.TOP_FILA_ACTIVIDAD.format(nivel=p.nivel or "?")
                 numero, unidad = f"nivel {p.nivel or '?'}", ""
             puestos.append((p.nombre, texto, numero, unidad, p.foto, None))
-    elif tipo == "coleccion":
-        for user_id, nick, cuantos in coleccion.mejores(ctx.db, ctx.com_id, ranking.PUESTOS):
-            puestos.append((nick, textos.TOP_FILA_COLECCION.format(valor=cuantos), str(cuantos), "mobs", None,
-                            user_id))
+    elif tipo in ("coleccion", "jefes"):
+        mejores, plantilla, unidad = {
+            "coleccion": (coleccion.mejores, textos.TOP_FILA_COLECCION, "mobs"),
+            "jefes": (jefes.vencidos, textos.TOP_FILA_JEFES, "jefes"),
+        }[tipo]
+        for user_id, nick, cuantos in mejores(ctx.db, ctx.com_id, ranking.PUESTOS):
+            puestos.append((nick, plantilla.format(valor=cuantos), str(cuantos), unidad, None, user_id))
     else:
         columna, plantilla, unidad = {
             "trivia": ("aciertos_trivia", textos.TOP_FILA_TRIVIA, "aciertos"),

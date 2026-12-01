@@ -68,6 +68,8 @@ class Contexto:
     encadenadas: GestorEncadenada | None = None
     #la IA de Bigotes (para !bigotes)
     ia: object | None = None
+    #quién escribe en cada chat (para la vida de los jefes que invoca el staff)
+    actividad: object | None = None
 
 
 @dataclass(frozen=True)

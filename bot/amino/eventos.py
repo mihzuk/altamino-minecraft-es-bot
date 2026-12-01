@@ -21,6 +21,7 @@ from bot.sistemas import afk, agenda, cumpleanos, curiosidades, externo, logros,
 from bot.sistemas import bienvenidas as bienvenidas_mod
 from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import ia as ia_mod
+from bot.sistemas import jefes as jefes_mod
 from bot.sistemas import retos as retos_mod
 from bot.sistemas import sorteos as sorteos_mod
 from bot.sistemas import trivia as trivia_mod
@@ -68,6 +69,9 @@ MENSAJES_RECORDADOS = 5000
 #manda mensajes viejos al conectarse)
 MARGEN_ARRANQUE = 30
 
+#los comandos que responden con una tarjeta firmada con la foto de Bigotes (y los !top-...)
+COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "mob", "jefe", "atacar"}
+
 #roles de AltAmino que cuentan como staff: líder, curador y agente
 ROLES_STAFF = {100, 101, 102}
 
@@ -103,6 +107,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     ahorcados = GestorAhorcado()
     blackjack = GestorBlackjack()
     encadenadas = GestorEncadenada()
+    #quién escribe en cada chat, para saber cuándo hay ambiente para un jefe
+    actividad = jefes_mod.Actividad()
     cerebro = IA(config.ia_clave, config.ia_url)
 
     async def revisar_sorteos() -> None:
@@ -308,6 +314,21 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                 except Exception as error:
                     log.warning("No pude contestar en mi muro: %s", error)
 
+    async def revisar_jefes() -> None:
+        """Los jefes: los que aparecen solos, el resumen de los golpes y los que se escapan."""
+        for suceso in jefes_mod.revisar(db, actividad, INTERVALO_VIGILANCIA):
+            combate = suceso.combate
+            try:
+                sub_client = client.get_community_client(int(combate.com_id))
+                tarjetas = ajustes.si("tarjetas") and isinstance(suceso, jefes_mod.Aparicion)
+                foto = await foto_del_bot(sub_client, combate.com_id) if tarjetas else None
+                respuesta = await comandos.jefes.anuncio(suceso, foto, tarjetas, db.ahora())
+                await contestar(sub_client, combate.chat_id, respuesta)
+                if isinstance(suceso, jefes_mod.Aparicion):
+                    log.info("Ha aparecido %s en %s", combate.jefe.nombre, combate.chat_id)
+            except Exception as error:
+                log.error("No pude anunciar lo del jefe en %s: %s", combate.chat_id, error)
+
     async def vigilar() -> None:
         #sorteos y recordatorios están en la base de datos, así que esto sigue funcionando
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
@@ -316,7 +337,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, hacer_copia):
+                            revisar_encadenadas, revisar_jefes, hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
@@ -534,6 +555,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         #cuento todos los mensajes, sean comandos o no
         db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
         resumen.contar_mensaje(db, event.comId, autor.userId, autor.nickname)
+        actividad.registrar(msg.chatId, autor.userId)
         comunidades.add(str(event.comId))
         await revisar_nivel(event, autor)
         #lo recuerdo un rato por si lo borran (solo en memoria)
@@ -641,6 +663,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             blackjack=blackjack,
             encadenadas=encadenadas,
             ia=cerebro,
+            actividad=actividad,
             cliente=client,
             apagar=apagar,
         )
@@ -648,8 +671,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         ctx.enviar_a = lambda chat_id, texto, menciones=None: enviar(
             event.sub_client, chat_id, texto, mentionUserIds=menciones or None)
         ctx.respondido = respondido_de(msg)
-        #para firmar las tarjetas con la foto de Bigotes (solo hace falta en !perfil, !top y !ship)
-        if ajustes.si("tarjetas") and (separado[0] in ("perfil", "ship") or separado[0].startswith("top")):
+        #para firmar las tarjetas con la foto de Bigotes (solo en los comandos que dibujan una)
+        if ajustes.si("tarjetas") and (separado[0] in COMANDOS_CON_TARJETA or separado[0].startswith("top")):
             ctx.foto_bot = await foto_del_bot(event.sub_client, event.comId)
         #comandos como !perfil necesitan el nivel y la reputación de AltAmino
         if comandos.COMANDOS[separado[0]].perfil_nativo:

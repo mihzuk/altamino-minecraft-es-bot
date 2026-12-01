@@ -1,0 +1,71 @@
+{
+ "jefes": [
+  {
+   "clave": "devastador",
+   "nombre": "Devastador",
+   "lugar": "llanura",
+   "vida": 120,
+   "premio": 60,
+   "peso": 35,
+   "dibujo_de": "devastador",
+   "aparece": "¡Una invasión! Un devastador entra en el chat derribando todo a su paso.",
+   "contraataque": "El devastador embiste con sus cuernos",
+   "huye": "El devastador se aburre y se va a destrozar otra aldea...",
+   "vencido": "El devastador cae rendido. ¡La aldea está a salvo!"
+  },
+  {
+   "clave": "guardian_anciano",
+   "nombre": "Guardián anciano",
+   "lugar": "oceano",
+   "vida": 180,
+   "premio": 90,
+   "peso": 25,
+   "dibujo_de": "guardian_anciano",
+   "aparece": "Del fondo del océano emerge un guardián anciano. Su ojo os está mirando...",
+   "contraataque": "El guardián anciano dispara su rayo",
+   "huye": "El guardián anciano vuelve a las profundidades de su monumento...",
+   "vencido": "El guardián anciano se hunde para siempre. ¡El monumento es vuestro!"
+  },
+  {
+   "clave": "wither",
+   "nombre": "Wither",
+   "lugar": "nether",
+   "vida": 250,
+   "premio": 130,
+   "peso": 20,
+   "dibujo": ["DDDDDDDD", "DKKDDKKD", "DKWDDWKD", "DDDDDDDD", "DDDKKDDD", "DKDKKDKD", "DDKDDKDD", "DDDDDDDD"],
+   "colores": {"D": "#2a2a2e", "K": "#0f0f0f", "W": "#e6f0ff"},
+   "aparece": "Alguien ha juntado tres calaveras... ¡El Wither despierta en una explosión!",
+   "contraataque": "El Wither lanza sus calaveras explosivas",
+   "huye": "El Wither sale volando y se pierde en el cielo...",
+   "vencido": "El Wither se desvanece y suelta una estrella del Nether. ¡Lo habéis conseguido!"
+  },
+  {
+   "clave": "warden",
+   "nombre": "Warden",
+   "lugar": "cueva",
+   "vida": 320,
+   "premio": 170,
+   "peso": 12,
+   "dibujo_de": "warden",
+   "aparece": "Demasiado ruido en el chat... El Warden sale de las profundidades. ¡Silencio!",
+   "contraataque": "El Warden lanza su grito sónico",
+   "huye": "El Warden se vuelve a enterrar en la oscuridad...",
+   "vencido": "El Warden cae. ¡Nadie se lo esperaba! Las cuevas vuelven a estar tranquilas."
+  },
+  {
+   "clave": "dragon",
+   "nombre": "Dragón del End",
+   "lugar": "end",
+   "vida": 400,
+   "premio": 220,
+   "peso": 8,
+   "dibujo": ["KK....KK", "KGKKKKGK", "KKKKKKKK", "KPPKKPPK", "KKKKKKKK", "GKKKKKKG", "KKKGGKKK", "KKKKKKKK"],
+   "colores": {"K": "#1a161e", "G": "#3c3842", "P": "#d25afa"},
+   "aparece": "El cielo se oscurece y se oye un rugido... ¡El Dragón del End ha llegado al chat!",
+   "contraataque": "El Dragón del End escupe su aliento morado",
+   "huye": "El Dragón del End vuelve a su isla. Volverá...",
+   "vencido": "¡El Dragón del End ha caído! Sus escamas brillan mientras desaparece."
+  }
+ ]
+}

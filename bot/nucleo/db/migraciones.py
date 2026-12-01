@@ -351,4 +351,36 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, para_id)
     );
     """,
+    #23: jefes comunitarios: cada combate (estado: activo, vencido o escapado), el daño que hizo
+    #cada uno y los golpes que aún no se han contado en el chat (se anuncian juntos)
+    """
+    CREATE TABLE jefes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        jefe TEXT NOT NULL,
+        vida_max INTEGER NOT NULL,
+        vida INTEGER NOT NULL,
+        aparece INTEGER NOT NULL,
+        termina INTEGER NOT NULL,
+        ultimo_contraataque INTEGER NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'activo'
+    );
+    CREATE TABLE jefe_luchadores (
+        jefe_id INTEGER NOT NULL REFERENCES jefes(id),
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        dano INTEGER NOT NULL DEFAULT 0,
+        ultimo_golpe INTEGER NOT NULL DEFAULT 0,
+        aturdido_hasta INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (jefe_id, user_id)
+    );
+    CREATE TABLE jefe_golpes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        jefe_id INTEGER NOT NULL REFERENCES jefes(id),
+        nickname TEXT,
+        dano INTEGER NOT NULL,
+        critico INTEGER NOT NULL
+    );
+    """,
 ]

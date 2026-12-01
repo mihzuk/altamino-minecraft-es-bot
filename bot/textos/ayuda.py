@@ -99,6 +99,11 @@ SECCIONES_AYUDA = {
         (f"{P}favorito", "creeper: sale en tu perfil"),
         (f"{P}top-coleccion", "los mejores coleccionistas"),
     ]),
+    "jefes": ("Jefes", "lucha con todo el chat contra los jefes", [
+        (f"{P}atacar", "pégale al jefe del chat"),
+        (f"{P}jefe", "su vida y quién va ganando"),
+        (f"{P}top-jefes", "los mejores cazajefes"),
+    ]),
     "perfil": ("Tu perfil", "fondos, marcos, insignias y títulos", [
         (f"{P}perfil", "tu tarjeta"),
         (f"{P}tienda fondos", "paisajes para tu tarjeta"),
@@ -141,6 +146,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}salir", "me voy de este chat"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
+    (f"{P}jefe", "aquí o invocar: los jefes"),
     (f"{P}config", "mis ajustes"),
     (f"{P}regla", "añadir o quitar normas"),
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
@@ -241,6 +247,12 @@ DETALLES_AYUDA = {
     "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo nether. Lo que compras se "
                f"pone solo; con {P}titulo, {P}mascota, {P}fondo y {P}marco cambias entre los que tengas.",
     "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
+    "atacar": f"Cuando aparece un jefe, todos le atacan con {P}atacar (una vez cada 30 segundos). Las "
+              f"espadas pegan más fuerte y el escudo a veces para sus golpes: mira las {P}recetas. Hay 15 "
+              "minutos para vencerlo; el botín se reparte según el daño de cada uno.",
+    "jefe": f"{P}jefe enseña el jefe de este chat, su vida y quién va ganando. Staff: {P}jefe aquí elige "
+            f"el chat donde aparecen solos (hasta 2 al día, si hay ambiente), {P}jefe no lo quita y "
+            f"{P}jefe invocar (o {P}jefe invocar dragón) saca uno ahora.",
     "explorar": f"Sales a explorar y te encuentras un mob, que se queda en tu colección. Gratis cada "
                 f"3 horas; si no quieres esperar, {P}explorar pagar cuesta 60 esmeraldas (hasta 10 veces al "
                 "día). Hay 40 mobs: comunes, poco comunes, raros, épicos y legendarios, y a veces salen "

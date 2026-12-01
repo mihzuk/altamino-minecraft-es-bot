@@ -99,16 +99,16 @@ def total() -> int:
     return len(catalogo())
 
 
-def _normalizar(texto: str) -> str:
+def normalizar(texto: str) -> str:
     sin_tildes = unicodedata.normalize("NFKD", texto.lower().strip())
     return "".join(c for c in sin_tildes if not unicodedata.combining(c)).replace(" ", "_")
 
 
 def buscar(texto: str) -> Mob | None:
     """Un mob por su nombre o su clave, sin importar tildes, mayúsculas ni plurales sencillos."""
-    buscado = _normalizar(texto)
+    buscado = normalizar(texto)
     for mob in catalogo().values():
-        nombre = _normalizar(mob.nombre)
+        nombre = normalizar(mob.nombre)
         if buscado in (mob.clave, nombre, nombre + "s", nombre + "es"):
             return mob
     return None

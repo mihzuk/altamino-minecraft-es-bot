@@ -116,6 +116,11 @@ HERRAMIENTAS = {
     "pico_diamante": Herramienta("Pico de diamante", "minar", extra=2, suerte=4),
     "hacha_hierro": Herramienta("Hacha de hierro", "talar", extra=2, suerte=2),
     "cana": Herramienta("Caña de pescar", "pescar", extra=1, suerte=2),
+    #para los jefes (!atacar): el daño de cada espada está en bot/sistemas/jefes.py
+    "espada_piedra": Herramienta("Espada de piedra", "atacar"),
+    "espada_hierro": Herramienta("Espada de hierro", "atacar"),
+    "espada_diamante": Herramienta("Espada de diamante", "atacar"),
+    "escudo": Herramienta("Escudo", "defender"),
 }
 
 #los materiales raros de cada acción, los que salen más con una buena herramienta
@@ -138,6 +143,10 @@ RECETAS = {
     "pico_diamante": Receta({"diamante": 3, "palo": 2}, herramienta="pico_diamante"),
     "hacha_hierro": Receta({"hierro": 3, "palo": 2}, herramienta="hacha_hierro"),
     "cana": Receta({"palo": 3, "hierro": 1}, herramienta="cana"),
+    "espada_piedra": Receta({"piedra": 2, "palo": 1}, herramienta="espada_piedra"),
+    "espada_hierro": Receta({"hierro": 2, "palo": 1}, herramienta="espada_hierro"),
+    "espada_diamante": Receta({"diamante": 2, "palo": 1}, herramienta="espada_diamante"),
+    "escudo": Receta({"tronco": 6, "hierro": 1}, herramienta="escudo"),
 }
 
 
@@ -210,13 +219,15 @@ class Articulo:
 
 RETO = "en el reto semanal de construcción"
 COLECCION = "completando la colección de mobs (!explorar)"
+DRAGON = "ayudando a vencer al Dragón del End cuando aparece como jefe (!atacar)"
 
 TIENDA = {
     "aprendiz": Articulo("Aprendiz de minero", 150, "titulo"),
     "explorador": Articulo("Explorador de cuevas", 400, "titulo"),
     "domador": Articulo("Domador de creepers", 800, "titulo"),
     "leyenda": Articulo("Leyenda del Nether", 2000, "titulo"),
-    "dragon": Articulo("Vencedor del dragón", 5000, "titulo"),
+    #antes se vendía por 5.000; quien lo compró lo conserva (está en sus compras)
+    "dragon": Articulo("Vencedor del dragón", 0, "titulo", exclusivo=True, se_gana=DRAGON),
     "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
     "coleccionista": Articulo("Coleccionista de mobs", 0, "titulo", exclusivo=True, se_gana=COLECCION),
     "pollito": Articulo("Pollito", 100, "mascota"),
@@ -240,6 +251,7 @@ TIENDA = {
     "marco_oro": Articulo("Marco de oro", 1500, "marco"),
     "marco_diamante": Articulo("Marco de diamante", 3000, "marco"),
     "marco_obsidiana": Articulo("Marco de obsidiana", 6000, "marco"),
+    "marco_dragon": Articulo("Marco del dragón", 0, "marco", exclusivo=True, se_gana=DRAGON),
     "marco_coleccionista": Articulo("Marco de coleccionista", 0, "marco", exclusivo=True, se_gana=COLECCION),
 }
 

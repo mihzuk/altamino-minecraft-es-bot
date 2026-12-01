@@ -93,7 +93,7 @@ async def _coleccion(ctx: Contexto):
     mobs = coleccion.catalogo().values()
     rarezas = [(r, sum(1 for m in mobs if m.rareza == r and m.clave in suya), sum(1 for m in mobs if m.rareza == r))
                for r in coleccion.ORDEN]
-    texto = textos.coleccion(
+    texto = textos.album(
         nombre, len(suya), coleccion.total(),
         [(RAREZAS[r].nombre, [(e.mob.nombre, e.copias, e.brillantes > 0) for e in suya.values() if e.mob.rareza == r],
           todos) for r, _, todos in rarezas])

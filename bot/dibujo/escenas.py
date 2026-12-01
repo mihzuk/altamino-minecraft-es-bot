@@ -318,3 +318,13 @@ def dibujar(lienzo: Image.Image, clave: str, alto: int) -> Escena:
         adorno(lienzo, alto, azar, escena.cielo)
     suelo(lienzo, alto, bloques=escena.bloques)
     return escena
+
+
+def paisaje(lienzo: Image.Image, clave: str, alto: int) -> bool:
+    """Una escena, o la llanura de siempre si la clave no es de ESCENAS. True si es oscura (el
+    texto de encima va en claro)."""
+    if clave in ESCENAS:
+        return dibujar(lienzo, clave, alto).oscura
+    cielo(lienzo, alto)
+    suelo(lienzo, alto)
+    return False
