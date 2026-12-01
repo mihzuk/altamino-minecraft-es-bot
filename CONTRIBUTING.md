@@ -27,7 +27,13 @@ pip install -r requirements-dev.txt
    mypy
    ```
    Para probar solo un área: `python -m unittest discover -s tests/funciones/clanes -t .`
-4. Abre un pull request. GitHub Actions ejecuta las mismas pruebas solo.
+4. Haz el commit empezando por su tipo ([Conventional Commits](https://www.conventionalcommits.org/es/)),
+   con la descripción en español, pensada para leerse como novedad:
+   - `feat: Bigotes da like a los blogs nuevos`: una función nueva (sube la versión: 1.**1**.0)
+   - `fix: el ahorcado ya acepta tildes`: un arreglo (1.0.**1**)
+   - `docs:`, `refactor:`, `test:`, `ci:` o `chore:`: lo que no cambia lo que hace el bot (no sube la versión)
+   - `feat!:` o una línea `BREAKING CHANGE:` si algo deja de funcionar como antes (**2**.0.0)
+5. Abre un pull request. GitHub Actions ejecuta las mismas pruebas solo.
 
 Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni credenciales. Lo que
 comparten (bases de datos en memoria, el contexto de un comando, AltAmino de mentira) está en
@@ -48,6 +54,19 @@ push a main ──► GitHub Actions: ruff + mypy + pruebas (Linux 3.11 y 3.13, 
   `pyproject.toml`): un tipo mal puesto también frena el despliegue. Está protegida contra force push y contra borrarla.
 - Para volver a una versión anterior, revierte el commit en `main` (`git revert`): pasa las
   pruebas y llega a `production` como cualquier otro cambio.
+
+## Versiones
+
+Las versiones salen solas de los commits, con [release-please](https://github.com/googleapis/release-please)
+(`.github/workflows/versiones.yml`):
+
+```
+commits feat:/fix: en main ──► release-please abre o actualiza el pull request «chore: versión X.Y.Z»
+                                 (sube el número en pyproject.toml y escribe el CHANGELOG.md)
+fusionar ese pull request   ──► etiqueta vX.Y.Z + Release de GitHub con las novedades
+```
+
+El número sale en `!estado` (lo lee `bot/version.py` de `pyproject.toml`). No se cambia a mano.
 
 ## Estructura
 

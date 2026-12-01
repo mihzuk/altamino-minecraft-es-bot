@@ -1,0 +1,24 @@
+name: Versiones
+
+#con cada push a main, release-please lee los commits (feat:, fix:...) y mantiene abierto
+#un pull request «chore: versión X.Y.Z» con el CHANGELOG. Al fusionarlo, crea la etiqueta
+#vX.Y.Z y la Release de GitHub con esas novedades.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+#escribe el CHANGELOG, las etiquetas y su pull request
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  versiones:
+    name: Preparar la próxima versión
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
