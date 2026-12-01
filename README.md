@@ -192,6 +192,8 @@ Es **automática**: Bigotes vigila a todas horas y avisa al staff. Lo manual (re
 | `!filtro` | (staff) `!filtro añadir palabra` o `!filtro quitar palabra`: las palabras prohibidas. Las detecta aunque las escriban con tildes, números (`h0l4`) o letras repetidas |
 | `!enlaces` | (staff) `!enlaces permitir youtube.com`: los sitios a los que se puede enlazar. AltAmino, Amino y los de Minecraft se permiten siempre |
 
+Si el staff invita a Bigotes a ser **curador o líder**, acepta solo la invitación en unos minutos. Nunca acepta ser agente ni dueño de la comunidad (`!config aceptar-ascensos no` lo apaga).
+
 El **automod** se enciende con `!config automod si` y cada filtro va por separado: `automod-palabras`, `automod-enlaces`, `automod-flood` (muchos mensajes seguidos o el mismo repetido), `automod-menciones` y `automod-mayusculas`. Con `automod-recordar`, además le recuerda la norma a quien escribió. Nunca mira al staff, y de lo mismo avisa como mucho una vez cada 5 minutos por persona. El **anti-raid** (`!config anti-raid si`) avisa si entra mucha gente nueva en 10 minutos (`anti-raid-limite`, 8 por defecto).
 
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.

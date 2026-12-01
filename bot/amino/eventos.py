@@ -20,6 +20,7 @@ from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 from bot.sistemas import (
     afk,
     agenda,
+    ascensos,
     checkin,
     cumpleanos,
     curiosidades,
@@ -74,6 +75,8 @@ INTERVALO_BIENVENIDAS = 30
 INTERVALO_MIEMBROS = 300
 #cada cuántos segundos sigue Bigotes a otra tanda de miembros (despacio, para no parecer spam)
 INTERVALO_SEGUIR = 180
+#cada cuántos segundos se mira si el staff ha invitado a Bigotes a ser curador o líder
+INTERVALO_ASCENSOS = 300
 #"Bigotes está escribiendo...": el aviso de fin por el websocket, y cuántos segundos como mucho
 #se deja puesto si no llega a contestar
 FIN_ESCRIBIENDO = 306
@@ -444,6 +447,33 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         log.info("Ahora sigo a %s de %s miembros más en %s", len(bien), len(ids), com_id)
         return True
 
+    ultima_revision_ascensos: dict[str, float] = {}
+
+    async def aceptar_ascensos() -> None:
+        """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""
+        if not ajustes.si("aceptar-ascensos"):
+            return
+        ahora = time.time()
+        for com_id in list(comunidades):
+            if ahora - ultima_revision_ascensos.get(com_id, 0) < INTERVALO_ASCENSOS:
+                continue
+            ultima_revision_ascensos[com_id] = ahora
+            sub_client = client.get_community_client(int(com_id))
+            for aviso in await api.avisos_pendientes(sub_client, com_id):
+                rango = ascensos.rango_aceptable(aviso)
+                if rango is None:
+                    if aviso.get("type") == ascensos.INVITACION:
+                        log.warning("Invitación al staff que no acepto en %s: %s", com_id, aviso.get("title"))
+                    continue
+                try:
+                    bien = ascensos.fue_bien(await api.aceptar_aviso(sub_client, com_id, aviso["noticeId"]))
+                except Exception as error:
+                    log.warning("No pude aceptar ser %s en %s: %s", rango, com_id, error)
+                    continue
+                if bien:
+                    log.info("Ahora soy %s en la comunidad %s", rango, com_id)
+                    equipo.olvidar()
+
     async def hacer_check_in() -> None:
         """El check-in diario de Bigotes en cada comunidad (una vez al día; si falla, mañana)."""
         if not ajustes.si("check-in"):
@@ -572,7 +602,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (mantener_en_linea, revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in, seguir_miembros,
+                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in, seguir_miembros, aceptar_ascensos,
                             hacer_copia):
                 try:
                     await revisar()

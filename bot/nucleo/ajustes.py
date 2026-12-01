@@ -48,6 +48,8 @@ AJUSTES: dict[str, Ajuste] = {
     "seguir": Ajuste("que Bigotes siga a todos los miembros de la comunidad y a cada uno que entre (poco a "
                      "poco)", "si-no", "si"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
+    "aceptar-ascensos": Ajuste("aceptar solo las invitaciones del staff a curador o líder (nunca a agente)",
+                               "si-no", "si"),
     #moderación: todo apagado de entrada; cada comunidad enciende lo que quiera
     "automod": Ajuste("vigilar los mensajes y avisar al staff de lo que no cumple las normas (los filtros de "
                       "abajo; el aviso llega al chat de !modlog)", "si-no", "no"),

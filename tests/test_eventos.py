@@ -498,6 +498,29 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!perfil"))
         client.typing.assert_awaited_once_with("chat-1", 123)
 
+    async def test_acepta_ascenso_a_curador_pero_no_a_agente(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            original = sub.make_async_request
+
+            async def peticion(metodo, ruta, datos=None, headers=None):
+                if "/s/notice?" in ruta:
+                    sub.peticiones.append((metodo, ruta, datos))
+                    return RespuestaJson({"noticeList": [
+                        {"noticeId": "n-cur", "type": 2, "title": "Curator invitation"},
+                        {"noticeId": "n-agente", "type": 2, "title": "Agent transfer"}]})
+                if ruta.endswith("/accept"):
+                    sub.peticiones.append((metodo, ruta, headers))
+                    return RespuestaJson({"api:statuscode": 0})
+                return await original(metodo, ruta, datos)
+
+            sub.make_async_request = peticion
+            await asyncio.sleep(0.05)
+        aceptados = [p for p in sub.peticiones if p[1].endswith("/accept")]
+        self.assertEqual([p[1] for p in aceptados], ["/x123/s/notice/n-cur/accept"])
+        self.assertEqual(aceptados[0][2], {"Content-Type": "application/x-www-form-urlencoded"})
+
     def preparar_automod(self, recordar=False):
         client, sub = self.preparar(espera=0)
         sub.get_chat = mock.AsyncMock(return_value=mock.Mock(title="General"))

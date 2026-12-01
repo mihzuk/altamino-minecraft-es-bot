@@ -82,6 +82,23 @@ async def poner_en_linea(sub_client, com_id, user_id: str, en_linea: bool = True
                   "timestamp": int(time.time() * 1000)})
 
 
+#avisos del staff (invitaciones a curador o líder)
+
+async def avisos_pendientes(sub_client, com_id) -> list[dict]:
+    """Los avisos del staff que esperan respuesta de Bigotes ({"noticeId", "type", "title", ...})."""
+    datos = await _pedir(sub_client, "GET", f"/x{com_id}/s/notice?type=usersV2&status=1&start=0&size=25")
+    return datos.get("noticeList", [])
+
+
+async def aceptar_aviso(sub_client, com_id, notice_id: str) -> dict:
+    """Acepta un aviso, como el botón "Aceptar" de la app. Va sin datos, como formulario vacío
+    (con JSON AltAmino contesta "Invalid request")."""
+    respuesta = await sub_client.req.make_async_request(
+        "POST", f"/x{com_id}/s/notice/{notice_id}/accept",
+        headers={"Content-Type": "application/x-www-form-urlencoded"})
+    return await respuesta.json()
+
+
 #check-in diario
 
 async def check_in(sub_client, com_id, minutos_zona: int) -> dict:
