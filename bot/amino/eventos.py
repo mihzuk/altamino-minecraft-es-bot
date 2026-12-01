@@ -30,6 +30,7 @@ from bot.sistemas import (
     temporada,
 )
 from bot.sistemas import bienvenidas as bienvenidas_mod
+from bot.sistemas import clanes as clanes_mod
 from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import ia as ia_mod
 from bot.sistemas import jefes as jefes_mod
@@ -331,13 +332,20 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         for cierre in temporada.cerrar_pendientes(db):
             chat_id = resumen.chat(db, cierre.com_id) or jefes_mod.chat(db, cierre.com_id)
             log.info("Temporada %s cerrada en la comunidad %s", cierre.temporada, cierre.com_id)
-            if not chat_id or not cierre.podio:
+            #el mejor clan de la temporada también se lleva su premio
+            ganador = clanes_mod.premiar_temporada(db, cierre.com_id, cierre.temporada)
+            anuncios = []
+            if cierre.podio:
+                anuncios.append(comandos.temporada.anuncio_cierre(cierre))
+            if ganador is not None:
+                anuncios.append(comandos.clanes.anuncio_ganador(*ganador, cierre.temporada))
+            if not chat_id:
                 continue
-            try:
-                sub_client = client.get_community_client(int(cierre.com_id))
-                await contestar(sub_client, chat_id, comandos.temporada.anuncio_cierre(cierre))
-            except Exception as error:
-                log.error("No pude anunciar el final de la temporada: %s", error)
+            for anuncio in anuncios:
+                try:
+                    await contestar(client.get_community_client(int(cierre.com_id)), chat_id, anuncio)
+                except Exception as error:
+                    log.error("No pude anunciar el final de la temporada: %s", error)
 
     async def revisar_jefes() -> None:
         """Los jefes: los que aparecen solos, el resumen de los golpes y los que se escapan."""

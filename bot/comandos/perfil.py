@@ -11,7 +11,7 @@ from bot.amino import fotos
 from bot.comandos.base import Contexto, Respuesta, comando, fecha, miles, objetivo_perfil
 from bot.dibujo import iconos
 from bot.dibujo.tarjetas import DatosPerfil, tarjeta_perfil
-from bot.sistemas import apariencia, coleccion, logros, reglas_economia
+from bot.sistemas import apariencia, clanes, coleccion, logros, reglas_economia
 from bot.sistemas.apariencia import Apariencia
 from bot.sistemas.reglas_economia import TIENDA
 
@@ -69,7 +69,10 @@ def _datos_tarjeta(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparien
     pareja = ctx.db.pareja(ctx.com_id, user_id)
     if pareja is not None:
         subtitulo = textos.TARJETA_CASADO.format(pareja=textos.nombre(pareja.pareja_nick))
-    #el título comprado en la tienda va delante
+    #delante, su clan y el título comprado en la tienda
+    clan = clanes.de(ctx.db, ctx.com_id, user_id)
+    if clan is not None:
+        subtitulo = f"Clan {clan.nombre} · {subtitulo}"
     if puesto.titulo:
         subtitulo = f"«{TIENDA[puesto.titulo].nombre}» · {subtitulo}"
     insignias = apariencia.insignias_visibles(ctx.db, ctx.com_id, user_id, puesto)
@@ -134,6 +137,9 @@ def _perfil_texto(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparienc
     favorito = _favorito(ctx, user_id, puesto)
     if favorito:
         filas.append((textos.ETIQUETA_FAVORITO, favorito.nombre))
+    clan = clanes.de(ctx.db, ctx.com_id, user_id)
+    if clan is not None:
+        filas.append((textos.ETIQUETA_CLAN, f"{clan.nombre} (nivel {clan.nivel})"))
     pareja = ctx.db.pareja(ctx.com_id, user_id)
     if pareja is not None:
         filas.append((textos.ETIQUETA_PAREJA, textos.nombre(pareja.pareja_nick)

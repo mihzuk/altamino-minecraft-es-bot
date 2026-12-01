@@ -29,6 +29,8 @@ SECCIONES_AYUDA = {
         (f"{P}top-check", "los de más días de check-in"),
         (f"{P}top-quiz", "los mejores en los quizzes"),
         (f"{P}temporada", "los puntos del mes y su pase"),
+        (f"{P}clan", "tu clan: crear, invitar, donar..."),
+        (f"{P}clanes", "la clasificación de clanes"),
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
         (f"{P}trivia", "una pregunta de Minecraft"),
@@ -262,6 +264,12 @@ DETALLES_AYUDA = {
     "plantar": f"{P}plantar trigo, patatas, zanahorias, calabaza o sandía, en la primera parcela libre. "
                f"Cuanto más tarda, más vale. Mira las semillas en {P}granja.",
     "cosechar": f"Recoge todo lo que esté listo en tu {P}granja y lo guarda en tu {P}inventario.",
+    "clan": f"{P}clan crear Los Creepers funda un clan (1.000 esmeraldas). El jefe invita con {P}clan "
+            f"invitar @alguien (se contesta con {P}aceptar) y echa con {P}clan expulsar @alguien. "
+            f"{P}clan donar 100 pone esmeraldas en el banco: sube el nivel y caben más miembros (no se "
+            f"pueden sacar). {P}clan salir para irte. {P}clan @alguien enseña el clan de otro.",
+    "clanes": "Los clanes compiten con los puntos de temporada de sus miembros. Al acabar el mes, cada "
+              "miembro del mejor clan gana 300 esmeraldas.",
     "temporada": "Cada mes es una temporada: jugar da puntos (trivia, jefes, mobs nuevos, misiones, "
                  "cosechas, cuidar a Bigotes, el reto semanal) y con ellos cobras los premios del pase. Al "
                  "acabar el mes, el podio gana esmeraldas y los puntos vuelven a cero.",

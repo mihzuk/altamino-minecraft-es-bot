@@ -4,13 +4,14 @@ Cada módulo registra sus comandos con @comando al importarse:
 - base: el registro, el contexto de cada mensaje y utilidades comunes
 - ayuda, comunidad, perfil (y cómo se ve), juegos, roleplay, actividades (encuestas, sorteos y
   recordatorios), economia, coleccion (de mobs),
-  jefes, gatito (Bigotes como mascota), granja, temporada y staff
+  jefes, gatito (Bigotes como mascota), granja, temporada, clanes y staff
 """
 
 from bot.comandos import (  # noqa: F401
     actividades,
     ayuda,
     casino,
+    clanes,
     coleccion,
     comunidad,
     economia,

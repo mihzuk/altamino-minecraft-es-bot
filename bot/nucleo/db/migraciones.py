@@ -452,4 +452,40 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, temporada, puesto)
     );
     """,
+    #28: clanes: cada clan (con su banco, que solo sube), quién es de cuál (cada uno, de uno
+    #como mucho) y las invitaciones que esperan respuesta (una por persona; caducan solas)
+    """
+    CREATE TABLE clanes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        nombre TEXT NOT NULL,
+        lider_id TEXT NOT NULL,
+        banco INTEGER NOT NULL DEFAULT 0,
+        creado INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX clanes_nombre ON clanes (com_id, nombre COLLATE NOCASE);
+    CREATE TABLE clan_miembros (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        clan_id INTEGER NOT NULL REFERENCES clanes(id),
+        nickname TEXT,
+        donado INTEGER NOT NULL DEFAULT 0,
+        desde INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    CREATE TABLE clan_invitaciones (
+        com_id TEXT NOT NULL,
+        para_id TEXT NOT NULL,
+        clan_id INTEGER NOT NULL REFERENCES clanes(id),
+        caduca INTEGER NOT NULL,
+        PRIMARY KEY (com_id, para_id)
+    );
+    CREATE TABLE clan_ganadores (
+        com_id TEXT NOT NULL,
+        temporada TEXT NOT NULL,
+        clan_id INTEGER,
+        nombre TEXT,
+        PRIMARY KEY (com_id, temporada)
+    );
+    """,
 ]
