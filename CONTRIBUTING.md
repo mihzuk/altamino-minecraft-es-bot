@@ -33,6 +33,10 @@ pip install -r requirements-dev.txt
    - `fix: el ahorcado ya acepta tildes`: un arreglo (1.0.**1**)
    - `docs:`, `refactor:`, `test:`, `ci:` o `chore:`: lo que no cambia lo que hace el bot (no sube la versión)
    - `feat!:` o una línea `BREAKING CHANGE:` si algo deja de funcionar como antes (**2**.0.0)
+
+   Si el cambio resuelve un issue, añade una línea al final del commit con `Closes #12`
+   (la palabra en inglés es la que entiende GitHub): al llegar a `main`, el issue se cierra solo
+   y pasa a «Hecho» en el [tablero](https://github.com/users/mihzuk/projects/8).
 5. Abre un pull request. GitHub Actions ejecuta las mismas pruebas solo.
 
 Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni credenciales. Lo que
@@ -54,6 +58,13 @@ push a main ──► GitHub Actions: ruff + mypy + pruebas (Linux 3.11 y 3.13, 
   `pyproject.toml`): un tipo mal puesto también frena el despliegue. Está protegida contra force push y contra borrarla.
 - Para volver a una versión anterior, revierte el commit en `main` (`git revert`): pasa las
   pruebas y llega a `production` como cualquier otro cambio.
+
+## Tablero
+
+Lo pendiente está en el [tablero de Bigotes](https://github.com/users/mihzuk/projects/8), en tres
+columnas: **Ideas**, **Haciendo** y **Hecho**. Cada tarjeta es un issue: las ideas nuevas se
+proponen con la plantilla «Idea o comando nuevo» y los fallos con «Algo no funciona». Si quieres
+ponerte con una, dilo en su issue para no hacer el mismo trabajo dos veces.
 
 ## Versiones
 

@@ -261,7 +261,7 @@ Para `!server`, `!wiki` y los avisos de versiones, Bigotes pregunta a tres servi
 
 ## Contribuir
 
-Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/new/choose). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/new/choose), y lo que viene está en el [tablero](https://github.com/users/mihzuk/projects/8). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Créditos
 
