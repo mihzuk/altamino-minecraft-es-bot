@@ -1,0 +1,98 @@
+"""Constantes de los eventos (las pruebas las acortan con mock.patch sobre este módulo) y
+quién cuenta como staff."""
+
+import logging
+
+from altamino.objects.args import wsEvent
+
+from bot.nucleo.config import Config
+from bot.sistemas import encuestas as encuestas_mod
+from bot.sistemas import trivia as trivia_mod
+
+log = logging.getLogger("bot")
+
+#tiempo mínimo entre dos bienvenidas a la misma persona en el mismo chat (por si entra y sale)
+ESPERA_BIENVENIDA = 300
+
+#si los mensajes no traen el nivel del autor, cada cuántos segundos como mucho lo consulto por persona
+ESPERA_CONSULTA_NIVEL = 600
+
+#segundos para responder a la trivia (las pruebas lo acortan)
+TIEMPO_TRIVIA = trivia_mod.TIEMPO
+#segundos que dura una encuesta abierta (las pruebas lo acortan)
+DURACION_ENCUESTA = encuestas_mod.DURACION
+#cada cuántos segundos se mira si algún sorteo ha terminado o toca algún recordatorio
+#(las pruebas lo acortan)
+INTERVALO_VIGILANCIA = 15
+#cada cuántos segundos se mira si ha entrado alguien nuevo en la comunidad (para la bienvenida
+#en el muro: AltAmino no avisa, así que hay que mirarlo a menudo para que llegue enseguida)
+INTERVALO_BIENVENIDAS = 30
+#cada cuántos segundos se miran los comentarios nuevos del muro de Bigotes
+INTERVALO_MIEMBROS = 300
+#cada cuántos segundos sigue Bigotes a otra tanda de miembros (despacio, para no parecer spam)
+INTERVALO_SEGUIR = 180
+#cada cuántos segundos se mira si el staff ha invitado a Bigotes a ser curador o líder
+INTERVALO_ASCENSOS = 300
+#anti-raid: pausa entre cerrar un chat y el siguiente
+PAUSA_SILENCIO = 0.5
+#pausa entre los trozos de un mensaje largo
+PAUSA_TROZOS = 0.4
+#"Bigotes está escribiendo...": el aviso de fin por el websocket, y cuántos segundos como mucho
+#se deja puesto si no llega a contestar
+FIN_ESCRIBIENDO = 306
+MAXIMO_ESCRIBIENDO = 30
+#segundos entre seguir a una persona y a la siguiente
+PAUSA_SEGUIR = 0.5
+#si no sale ninguno, cuánto más se espera antes de reintentar
+ESPERA_SI_FALLA_SEGUIR = 1800
+#a partir de qué hora (la del ordenador del bot) se felicitan los cumpleaños
+HORA_CUMPLEANOS = 10
+#cada cuántos segundos se mira si ha salido una versión nueva de Minecraft
+INTERVALO_VERSIONES = 1800
+#cada cuántos segundos se repite "estoy aquí" por el websocket (si no, la presencia caduca) y cada
+#cuántos se vuelve a encender el interruptor de "en línea" del perfil (dura un día)
+INTERVALO_PRESENCIA = 60
+INTERVALO_EN_LINEA = 6 * 3600
+
+#eventos de mensaje borrado: True si lo quitó la moderación, False si lo borró su autor
+EVENTOS_BORRADO = {
+    wsEvent.on_delete_message: False,
+    wsEvent.on_text_message_force_removed: True,
+    wsEvent.on_chat_removed_message: True,
+    wsEvent.on_text_message_removed_by_admin: True,
+}
+
+#cuántos IDs de mensaje se recuerdan para no responder dos veces al mismo
+MENSAJES_RECORDADOS = 5000
+#un mensaje escrito más de estos segundos antes de encender el bot se ignora (por si AltAmino
+#manda mensajes viejos al conectarse)
+MARGEN_ARRANQUE = 30
+
+#los comandos que responden con una tarjeta firmada con la foto de Bigotes (y los !top-...)
+COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "mob", "jefe", "atacar", "adivina"}
+
+#los comandos que tardan (IA, servicios de fuera): mientras, se ve "Bigotes está escribiendo..."
+#(también con todos los que dibujan una tarjeta, si las tarjetas están activadas)
+COMANDOS_LENTOS = {"bigotes", "wiki", "server", "novedades"}
+
+#avisos que la librería sabe leer pero que no sabemos si AltAmino manda (como pasó con los
+#borrados). La primera vez que llega cada uno se apunta en la consola, para saber qué funciones
+#se pueden construir encima (contestar al muro al momento, entrar al ser invitado...)
+AVISOS_A_DESCUBRIR = (
+    wsEvent.on_comment, wsEvent.on_reply, wsEvent.on_user_membership, wsEvent.on_vote_up,
+    wsEvent.on_chat_tip, wsEvent.on_voice_chat_start, wsEvent.on_video_chat_start,
+    wsEvent.on_screen_room_start, wsEvent.on_chat_pin_announcement, wsEvent.on_chat_title_changed,
+    wsEvent.on_chat_add_cohost, wsEvent.on_join_request_received, wsEvent.on_strike_message,
+)
+
+#roles de AltAmino que cuentan como staff: líder, curador y agente
+ROLES_STAFF = {100, 101, 102}
+
+
+def es_staff(autor, config: Config) -> bool:
+    if autor.userId in config.staff_ids:
+        return True
+    try:
+        return int(autor.role or 0) in ROLES_STAFF
+    except (TypeError, ValueError):
+        return False

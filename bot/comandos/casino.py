@@ -1,7 +1,7 @@
 """Juegos de azar con esmeraldas: !tragaperras, !rasca, !rueda y !blackjack.
 
 En el blackjack, pedir y plantarse se escriben tal cual en el chat; los recoge
-bot/amino/eventos.py con jugar_blackjack().
+bot/amino/eventos/mensajes.py con jugar_blackjack().
 """
 
 from datetime import datetime, time, timedelta

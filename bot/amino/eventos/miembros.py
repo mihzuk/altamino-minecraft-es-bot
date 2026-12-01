@@ -1,0 +1,118 @@
+"""Quien entra y sale de los chats y de la comunidad, las invitaciones, los borrados y los avisos de AltAmino."""
+
+import logging
+import time
+
+from bot import comandos, textos
+from bot.amino import api
+from bot.amino.eventos import constantes as c
+from bot.sistemas import bienvenidas as bienvenidas_mod
+from bot.sistemas import (
+    equipo,
+)
+
+log = logging.getLogger("bot")
+
+
+class Miembros:
+    """Quien entra y sale de los chats y de la comunidad, las invitaciones, los borrados y los avisos de AltAmino. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
+
+    async def revisar_bienvenidas(self) -> None:
+        """Da la bienvenida en el muro a quien ha entrado en la comunidad desde la última vez. De
+        paso cuenta la gente nueva para el anti-raid."""
+        dar_bienvenida, anti_raid = self.ajustes.si("bienvenida-muro"), self.ajustes.si("anti-raid")
+        if not dar_bienvenida and not anti_raid:
+            return
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if ahora - self.ultima_revision_miembros.get(com_id, 0) < c.INTERVALO_BIENVENIDAS:
+                continue
+            self.ultima_revision_miembros[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            #de paso, el staff queda consultado de antemano: así la bienvenida del chat no espera
+            await equipo.actual(sub_client, com_id)
+            perfiles = await api.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
+            nuevos = 0
+            if self.db.comunidad_vista(com_id):
+                nuevos = len(self.db.miembros_no_vistos(
+                    com_id, [p.get("uid") for p in perfiles if p.get("uid") and p.get("uid") != self.client.userId]))
+            saludar = bienvenidas_mod.a_quien_saludar(self.db, com_id, perfiles, self.client.userId, ahora)
+            if anti_raid:
+                await self.revisar_raid(sub_client, com_id, nuevos)
+            if not dar_bienvenida:
+                continue
+            for user_id, nick in saludar:
+                try:
+                    texto = await bienvenidas_mod.mensaje(self.db, self.ajustes, sub_client, com_id, nick, en_muro=True)
+                    texto = self.dar_formato(texto)
+                    await api.comentar_en_muro(sub_client, com_id, user_id, texto)
+                    log.info("Bienvenida en el muro de %s", textos.nombre(nick))
+                except Exception as error:
+                    log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
+
+    def al_borrarse(self, por_moderacion: bool):
+        async def manejador(event):
+            if self.config.comunidad_id and str(event.comId) != str(self.config.comunidad_id):
+                return
+            msg = event.message
+            message_id = msg.messageId or (msg.data or {}).get("deletedMessageId")
+            encontrado = self.registro_borrados.marcar_borrado(msg.chatId, message_id, por_moderacion)
+            #para depurar !borrados: qué ID llega y si coincide con un mensaje que vi
+            log.info("Borrado en %s: tipo %s, id %s, lo tenía guardado: %s, campos: %s",
+                     msg.chatId, msg.type, message_id, encontrado, sorted((msg.data or {}).keys()))
+        return manejador
+
+    async def al_entrar_alguien(self, event):
+        if self.debe_ignorar(event):
+            return
+        if not self.limite_bienvenidas.permitir(event.message.chatId, event.message.author.userId):
+            return
+        texto = await bienvenidas_mod.mensaje(self.db, self.ajustes, event.sub_client, event.comId,
+                                              event.message.author.nickname, en_muro=False)
+        await self.enviar(event.sub_client, event.message.chatId, texto)
+
+    def apuntar_aviso(self, tipo: str):
+        async def manejador(event):
+            if tipo not in self.avisos_vistos:
+                self.avisos_vistos.add(tipo)
+                log.info("AltAmino manda avisos de tipo %s (comunidad %s)", tipo, event.comId)
+        return manejador
+
+    async def al_ser_invitado(self, event):
+        """Si alguien invita a Bigotes a un chat desde la app, entra solo y saluda: en chats
+        privados, de grupo o públicos de su comunidad (los privados no cuentan para el máximo)."""
+        aviso = event.payload
+        chat_id = aviso.chatId
+        if not chat_id or event.sub_client is None:
+            return
+        if self.config.comunidad_id and str(event.comId) != str(self.config.comunidad_id):
+            return
+        quien = aviso.nickname or aviso.author.nickname
+        fallo, titulo, tipo = await comandos.comunidad.entrar_en_chat(
+            event.sub_client, event.comId, chat_id, comandos.comunidad.TIPOS_INVITACION)
+        if fallo:
+            log.info("Invitación al chat «%s» sin aceptar: %s", titulo, fallo)
+            return
+        if tipo == comandos.comunidad.CHAT_PRIVADO:
+            log.info("Chat privado nuevo con %s", textos.nombre(quien) if quien else "alguien")
+            saludo = textos.SALUDO_PRIVADO.format(nombre=f", {textos.nombre(quien)}" if quien else "")
+        elif tipo == comandos.comunidad.CHAT_GRUPO:
+            log.info("Me invitaron al grupo privado «%s»%s", titulo, f" ({textos.nombre(quien)})" if quien else "")
+            gracias = textos.GRACIAS_GRUPO.format(nombre=textos.nombre(quien)) if quien else ""
+            saludo = textos.SALUDO_GRUPO.format(gracias=gracias)
+        else:
+            log.info("Me invitaron al chat público «%s» y he entrado", titulo)
+            saludo = (textos.SALUDO_INVITADO.format(nombre=textos.nombre(quien)) if quien
+                      else textos.SALUDO_INVITADO_SIN_NOMBRE)
+        await self.enviar(event.sub_client, chat_id, saludo)
+
+    async def al_salir_alguien(self, event):
+        if not self.ajustes.si("despedida") or self.debe_ignorar(event):
+            return
+        if not self.limite_despedidas.permitir(event.message.chatId, event.message.author.userId):
+            return
+        nombre = textos.nombre(event.message.author.nickname)
+        await self.enviar(event.sub_client, event.message.chatId, textos.DESPEDIDA.format(nombre=nombre))
+
+    async def al_fallar(self, error, event):
+        log.error("%s: %s", type(error).__name__, error)

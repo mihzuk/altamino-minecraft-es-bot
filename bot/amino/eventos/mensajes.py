@@ -1,0 +1,315 @@
+"""Cada mensaje que llega: comandos, juegos, trivia, niveles, AFK y logros."""
+
+import asyncio
+import inspect
+import logging
+import time
+
+from bot import comandos, textos
+from bot.amino import fotos
+from bot.amino.eventos import constantes as c
+from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
+from bot.sistemas import (
+    afk,
+    logros,
+    personas,
+    resumen,
+    tags,
+    temporada,
+)
+from bot.sistemas import ia as ia_mod
+
+log = logging.getLogger("bot")
+
+
+class Mensajes:
+    """Cada mensaje que llega: comandos, juegos, trivia, niveles, AFK y logros. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
+
+    async def revisar_nivel(self, event, autor) -> None:
+        """Si el autor ha subido de nivel en AltAmino desde la última vez, lo anuncio."""
+        nivel = autor.level
+        #si el mensaje no trae el nivel, lo consulto, pero como mucho cada pocos minutos por persona
+        if nivel is None and self.limite_consultas.permitir(event.comId, autor.userId):
+            perfil = await self.consultar_perfil(event.sub_client, autor.userId)
+            nivel = getattr(perfil, "level", None)
+        if nivel is None:
+            return
+        try:
+            nivel = int(nivel)
+        except (TypeError, ValueError):
+            return
+        anterior = self.db.actualizar_nivel(event.comId, autor.userId, nivel)
+        #la primera vez que veo a alguien solo apunto su nivel, no lo anuncio
+        if anterior is not None and nivel > anterior:
+            nombre = textos.nombre(autor.nickname)
+            await self.enviar(event.sub_client, event.message.chatId,
+                         textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel))
+
+    def repetido(self, message_id: str | None) -> bool:
+        if not message_id:
+            return False
+        if message_id in self.ids_vistos:
+            return True
+        if len(self.ultimos_ids) == self.ultimos_ids.maxlen:
+            self.ids_vistos.discard(self.ultimos_ids[0])
+        self.ultimos_ids.append(message_id)
+        self.ids_vistos.add(message_id)
+        return False
+
+    def debe_ignorar(self, event) -> bool:
+        #ignoro mis propios mensajes (para no responderme en bucle), los de otras comunidades
+        #y los eventos que no tienen comunidad
+        if event.message.author.userId == self.client.userId:
+            return True
+        if self.config.comunidad_id and str(event.comId) != str(self.config.comunidad_id):
+            return True
+        if event.sub_client is None:
+            return True
+        #los escritos antes de encender el bot
+        escrito = leer_fecha_iso(event.message.createdTime)
+        if escrito is not None and escrito < self.estado["encendido_desde"] - c.MARGEN_ARRANQUE:
+            return True
+        return self.repetido(event.message.messageId)
+
+    def respondido_de(self, msg) -> dict | None:
+        """El mensaje al que responde este, si responde a alguno."""
+        respondido = msg.replyMessage if isinstance(msg.replyMessage, dict) else None
+        if not respondido:
+            return None
+        autor = respondido.get("author") or {}
+        return {"user_id": autor.get("uid") or respondido.get("uid"), "nickname": autor.get("nickname"),
+                "texto": respondido.get("content"), "message_id": respondido.get("messageId")}
+
+    async def anunciar_logros(self, event, chat_id: str, autor) -> None:
+        """Si con este mensaje (o el comando que pedía) alguien ha conseguido un logro, se anuncia."""
+        try:
+            for logro in logros.revisar(self.db, str(event.comId), autor.userId):
+                await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
+                    textos.nombre(autor.nickname), logro.nombre, logro.descripcion))
+            #igual con los premios del pase de temporada
+            cobrados = temporada.cobrar_pase(self.db, str(event.comId), autor.userId, autor.nickname)
+            for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados):
+                await self.enviar(event.sub_client, chat_id, mensaje)
+        except Exception as error:
+            log.warning("No pude revisar los logros de %s: %s", autor.userId, error)
+
+    async def revisar_afk(self, event, msg, autor, separado) -> None:
+        """Quien vuelve deja de estar AFK (salvo con el propio !afk), y quien menciona a alguien AFK
+        se entera de que no está."""
+        com_id = str(event.comId)
+        if separado is None or separado[0] != "afk":
+            vuelta = afk.volver(self.db, com_id, autor.userId)
+            if vuelta is not None:
+                ausencia, quienes = vuelta
+                await self.enviar(event.sub_client, msg.chatId, textos.afk_vuelta(
+                    textos.nombre(autor.nickname), escribir_duracion(time.time() - ausencia.desde),
+                    [textos.nombre(q) for q in quienes]))
+        for user_id in self.menciones_de(msg):
+            ausencia = afk.ausencia(self.db, com_id, user_id)
+            if ausencia is None or user_id == autor.userId:
+                continue
+            afk.apuntar_mencion(self.db, com_id, user_id, autor.nickname)
+            #una vez por minuto como mucho por persona y chat, para no repetirlo en cada mensaje
+            if self.limite_afk.permitir(msg.chatId, user_id):
+                conocido = self.db.usuario(com_id, user_id)
+                motivo = f": {ausencia.motivo}" if ausencia.motivo else ""
+                await self.enviar(event.sub_client, msg.chatId, textos.AFK_AVISO.format(
+                    nombre=textos.nombre(conocido.nickname if conocido else None),
+                    hace=escribir_duracion(time.time() - ausencia.desde), motivo=motivo))
+
+    def menciones_de(self, msg) -> list[str]:
+        """A quién se refiere el mensaje: los mencionados o, si no menciona a nadie, el autor del
+        mensaje al que responde (así !perfil o !abrazar valen respondiendo a alguien)."""
+        menciones = list(msg.mentionUserIds or [])
+        if menciones:
+            return menciones
+        respondido = msg.replyMessage if isinstance(msg.replyMessage, dict) else {}
+        autor = (respondido.get("author") or {}).get("uid") or respondido.get("uid")
+        #si responde a un mensaje de Bigotes o a uno suyo, no cuenta
+        if autor and autor not in (self.client.userId, msg.author.userId):
+            return [autor]
+        return []
+
+    async def al_recibir_mensaje(self, event):
+        if self.debe_ignorar(event):
+            return
+        await self.procesar_mensaje(event)
+        #los logros se miran al final, cuando ya se ha respondido al mensaje
+        await self.anunciar_logros(event, event.message.chatId, event.message.author)
+
+    async def procesar_mensaje(self, event):
+        msg = event.message
+        autor = msg.author
+        #cuento todos los mensajes, sean comandos o no
+        self.db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
+        resumen.contar_mensaje(self.db, event.comId, autor.userId, autor.nickname)
+        self.actividad.registrar(msg.chatId, autor.userId)
+        self.comunidades.add(str(event.comId))
+        await self.revisar_nivel(event, autor)
+        #lo recuerdo un rato por si lo borran (solo en memoria)
+        self.registro_borrados.guardar(msg.chatId, msg.messageId,
+                                  textos.nombre(autor.nickname), msg.content)
+        #para que las tarjetas salgan antes: la foto de quien escribe y la de Bigotes se van
+        #descargando en segundo plano, y cuando alguien pida !perfil o !top ya están listas
+        if self.ajustes.si("tarjetas"):
+            fotos.precargar(getattr(autor, "icon", None))
+            asyncio.create_task(self.precargar_foto_bot(event.sub_client, event.comId))
+
+        await self.revisar_automod(event, msg, autor)
+        await self.revisar_afk(event, msg, autor, comandos.separar(msg.content))
+
+        #¿es la respuesta a una trivia en marcha?
+        partida = self.trivia.activa(msg.chatId)
+        resultado = self.trivia.responder(msg.chatId, autor.userId, msg.content)
+        if partida is not None:
+            log.info("Trivia en %s: %s escribió %r (correcta: %s) -> %s", msg.chatId,
+                     autor.nickname, msg.content, partida.letra_correcta, resultado)
+        if resultado is True:
+            if partida.tarea:
+                partida.tarea.cancel()
+            total = self.db.sumar_acierto_trivia(event.comId, autor.userId, autor.nickname)
+            temporada.sumar(self.db, event.comId, autor.userId, autor.nickname, "trivia")
+            await self.enviar(event.sub_client, msg.chatId, textos.TRIVIA_ACIERTO.format(
+                nombre=textos.nombre(autor.nickname), letra=partida.letra_correcta.upper(),
+                respuesta=partida.correcta, total=total))
+            return
+        if resultado is False:
+            #aviso del fallo, para que se sepa que su respuesta contó
+            await self.enviar(event.sub_client, msg.chatId, textos.TRIVIA_FALLO.format(
+                nombre=textos.nombre(autor.nickname)), replyId=msg.messageId)
+            return
+
+        #¿es un movimiento de una partida o una letra del ahorcado?
+        if comandos.separar(msg.content) is None and msg.content:
+            respuesta_juego = comandos.mesa.jugar_mensaje(self.db, self.partidas, str(event.comId), msg.chatId,
+                                                          autor.userId, msg.content, self.ajustes.si("tarjetas"))
+            if respuesta_juego is None:
+                respuesta_juego = comandos.casino.jugar_blackjack(self.db, self.blackjack, str(event.comId), msg.chatId,
+                                                                  autor.userId, autor.nickname, msg.content)
+            if respuesta_juego is None:
+                respuesta_juego = comandos.juegos.jugar_encadenada(self.encadenadas, msg.chatId, autor.userId,
+                                                                   autor.nickname, msg.content)
+            if respuesta_juego is None:
+                respuesta_juego = comandos.coleccion.jugar_adivina(self.db, self.adivinanzas, msg.chatId, autor.userId,
+                                                                   autor.nickname, msg.content)
+            if respuesta_juego is None:
+                respuesta_juego = comandos.mesa.letra_ahorcado(self.ahorcados, msg.chatId, autor.nickname, msg.content)
+            if respuesta_juego is not None:
+                await self.contestar(event.sub_client, msg.chatId, respuesta_juego)
+                return
+
+        #solo los comandos que existen gastan el límite anti-spam
+        separado = comandos.separar(msg.content)
+        if separado is None:
+            #si mencionan a Bigotes (y su IA está encendida), contesta
+            if self.client.userId in (msg.mentionUserIds or []) and self.ajustes.si("ia") and msg.content:
+                self.limite_comandos.espera = self.ajustes.numero("espera")
+                if not self.limite_comandos.permitir(msg.chatId, autor.userId):
+                    return
+                pregunta = ia_mod.limpiar_pregunta(msg.content, "Bigotes")
+                if pregunta:
+                    await self.escribiendo(event.comId, msg.chatId)
+                    texto = await comandos.utilidades.charlar(
+                        self.db, self.ajustes, self.cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
+                        pregunta)
+                    if texto:
+                        await self.enviar(event.sub_client, msg.chatId, texto, replyId=msg.messageId)
+            return
+        if separado[0] not in comandos.COMANDOS:
+            texto_tag = tags.obtener(self.db, str(event.comId), separado[0])
+            if texto_tag and self.limite_comandos.permitir(msg.chatId, autor.userId):
+                #lo que escribió el staff va tal cual (solo centrado)
+                await self.enviar(event.sub_client, msg.chatId, texto_tag, destacando=False)
+            return
+        #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
+        self.limite_comandos.espera = self.ajustes.numero("espera")
+        if not self.limite_comandos.permitir(msg.chatId, autor.userId):
+            return
+        staff = c.es_staff(autor, self.config)
+        #si el mensaje no trae el rol del autor, lo miro en su perfil (solo para comandos de staff)
+        cmd = comandos.COMANDOS[separado[0]]
+        if not staff and autor.role is None and (cmd.solo_staff or cmd.mira_staff):
+            try:
+                perfil = await event.sub_client.get_user_info(autor.userId)
+                staff = c.es_staff(perfil, self.config)
+            except Exception as error:
+                log.warning("No pude ver el rol de %s: %s", autor.userId, error)
+        ctx = comandos.Contexto(
+            args=[],
+            autor_id=autor.userId,
+            autor_nick=autor.nickname,
+            com_id=str(event.comId),
+            db=self.db,
+            es_staff=staff,
+            menciones=self.menciones_de(msg),
+            bot_id=self.client.userId,
+            encendido_desde=self.estado["encendido_desde"],
+            comandos_respondidos=self.estado["comandos_respondidos"],
+            chat_id=msg.chatId,
+            borrados=self.registro_borrados,
+            trivia=self.trivia,
+            encuestas=self.encuestas,
+            sub_client=event.sub_client,
+            tarjetas=self.ajustes.si("tarjetas"),
+            ajustes=self.ajustes,
+            propuestas=self.propuestas,
+            partidas=self.partidas,
+            ahorcados=self.ahorcados,
+            blackjack=self.blackjack,
+            encadenadas=self.encadenadas,
+            adivinanzas=self.adivinanzas,
+            ia=self.cerebro,
+            actividad=self.actividad,
+            cliente=self.client,
+            apagar=self.apagar,
+        )
+        #para los comandos que escriben en otro chat (como !unete, que saluda al entrar)
+        ctx.enviar_a = lambda chat_id, texto, menciones=None: self.enviar(
+            event.sub_client, chat_id, texto, mentionUserIds=menciones or None)
+        ctx.respondido = self.respondido_de(msg)
+        #para firmar las tarjetas con la foto de Bigotes (solo en los comandos que dibujan una)
+        con_tarjeta = self.ajustes.si("tarjetas") and (separado[0] in c.COMANDOS_CON_TARJETA or separado[0].startswith("top"))
+        if con_tarjeta or separado[0] in c.COMANDOS_LENTOS:
+            await self.escribiendo(event.comId, msg.chatId)
+        if con_tarjeta:
+            ctx.foto_bot = await self.foto_del_bot(event.sub_client, event.comId)
+        #"!perfil Alex": el nick sin mención se busca y cuenta como si se le hubiera mencionado
+        contenido = msg.content
+        if cmd.persona and not ctx.menciones:
+            encontrado = await personas.resolver(self.db, event.sub_client, event.comId, contenido)
+            if encontrado is not None:
+                contenido, user_id = encontrado
+                ctx.menciones = [user_id]
+        #comandos como !perfil necesitan el nivel y la reputación de AltAmino
+        if comandos.COMANDOS[separado[0]].perfil_nativo:
+            objetivo = comandos.objetivo_perfil(ctx.menciones, autor.userId)
+            if objetivo != self.client.userId:
+                ctx.perfil_nativo = await self.consultar_perfil(event.sub_client, objetivo)
+        respuesta = comandos.responder(contenido, ctx)
+        #los comandos que preguntan a AltAmino (como !top) hay que esperarlos
+        if inspect.isawaitable(respuesta):
+            respuesta = await respuesta
+        if not respuesta:
+            return
+        self.estado["comandos_respondidos"] += 1
+        await self.contestar(event.sub_client, msg.chatId, respuesta, msg.messageId)
+        #si el comando ha empezado una trivia, programo el final por tiempo
+        partida = self.trivia.activa(msg.chatId)
+        if partida is not None and partida.tarea is None:
+            partida.tarea = asyncio.create_task(self.fin_trivia(event.sub_client, msg.chatId, partida))
+        #igual con las encuestas: se cierran solas al acabar el tiempo
+        encuesta = self.encuestas.activa(msg.chatId)
+        if encuesta is not None and encuesta.tarea is None:
+            encuesta.tarea = asyncio.create_task(self.fin_encuesta(event.sub_client, msg.chatId, encuesta))
+
+    async def fin_encuesta(self, sub_client, chat_id: str, encuesta) -> None:
+        await asyncio.sleep(c.DURACION_ENCUESTA)
+        if self.encuestas.cerrar(chat_id, encuesta, cancelar_tarea=False):
+            await self.enviar(sub_client, chat_id, textos.resultados(
+                encuesta.pregunta, encuesta.opciones, encuesta.recuento(), final=True))
+
+    async def fin_trivia(self, sub_client, chat_id: str, partida) -> None:
+        await asyncio.sleep(c.TIEMPO_TRIVIA)
+        if self.trivia.terminar(chat_id, partida):
+            await self.enviar(sub_client, chat_id, textos.TRIVIA_TIEMPO.format(
+                letra=partida.letra_correcta.upper(), respuesta=partida.correcta))

@@ -324,7 +324,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.db.usuario("123", "uid-1").aciertos_trivia, 0)
 
     async def test_trivia_se_acaba_el_tiempo(self):
-        with mock.patch("bot.amino.eventos.TIEMPO_TRIVIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.TIEMPO_TRIVIA", 0.01):
             client, sub = self.preparar()
             await client.call(evento("!trivia"))
             await asyncio.sleep(0.05)
@@ -337,7 +337,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("𝟏. Annn — 𝟏𝟐 de reputación · nivel 𝟑", sub.enviados[-1]["mensaje"])
 
     async def test_encuesta_se_cierra_sola(self):
-        with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.DURACION_ENCUESTA", 0.01):
             client, sub = self.preparar()
             await client.call(evento("!encuesta ¿Mejor bioma? / Jungla / Desierto"))
             await client.call(evento("!votar 2", autor="uid-2", message_id="m-2"))
@@ -346,7 +346,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("[CB]▰▰▰▰▰▰▰▰ Desierto · 𝟏 (𝟏𝟎𝟎 %)", sub.enviados[-1]["mensaje"])
 
     async def test_cerrar_a_mano_cancela_el_cierre_automatico(self):
-        with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.02):
+        with mock.patch("bot.amino.eventos.constantes.DURACION_ENCUESTA", 0.02):
             client, sub = self.preparar(espera=0)
             await client.call(evento("!encuesta P / a / b"))
             await client.call(evento("!cerrar", message_id="m-2"))
@@ -363,7 +363,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
 
     async def test_sorteo_termina_solo_y_menciona_al_ganador(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar()
             #un sorteo que ya ha vencido, como si el bot se hubiera reiniciado entre medias
             sorteo = self.db.crear_sorteo("123", "chat-1", "Un rango", "uid-lider", 1, 0)
@@ -379,7 +379,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_el_jefe_aparece_solo_y_cuenta_los_golpes(self):
         from bot.sistemas import jefes
         #con el chat animado, que aparezca en la primera revisión
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.sistemas.jefes.ESPERA_MEDIA", 0.0001):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.sistemas.jefes.ESPERA_MEDIA", 0.0001):
             client, sub = self.preparar(espera=0)
             jefes.poner_chat(self.db, "123", "chat-1")
             await client.call(evento("hola", autor="uid-alex", nick="Alex"))
@@ -501,7 +501,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client.typing.assert_awaited_once_with("chat-1", 123)
 
     async def test_acepta_ascenso_a_curador_pero_no_a_agente(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             original = sub.make_async_request
@@ -591,7 +591,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.kick.assert_awaited_once_with("uid-bot-spam", "chat-1", True)
 
     async def test_abre_los_chats_cerrados_por_un_raid(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             self.db.guardar_ajuste("silencio:123:chat-cerrado", "0")
@@ -625,7 +625,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client.ws_send.assert_awaited_once()
 
     async def test_deja_de_escribir_aunque_no_conteste(self):
-        with mock.patch("bot.amino.eventos.MAXIMO_ESCRIBIENDO", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.MAXIMO_ESCRIBIENDO", 0.01):
             client, sub = self.preparar(espera=0, tarjetas=True)
             client.typing = mock.AsyncMock()
             client.ws_send = mock.AsyncMock()
@@ -637,7 +637,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(c.kwargs["req_t"] == 306 for c in client.ws_send.await_args_list))
 
     async def test_check_in_una_vez_al_dia(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             await asyncio.sleep(0.05)
@@ -650,7 +650,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(loterias), 1)
 
     async def test_sigue_a_los_miembros(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.PAUSA_SEGUIR", 0):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.constantes.PAUSA_SEGUIR", 0):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             sub.recientes = [{"uid": UID_BOT}, {"uid": "uid-a"}, {"uid": "uid-b", "followingStatus": 1}, {"uid": "uid-c"}]
@@ -660,7 +660,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(seguidos, ["/x123/s/user-profile/uid-a/member", "/x123/s/user-profile/uid-c/member"])
 
     async def test_si_altamino_no_deja_seguir_espera(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.PAUSA_SEGUIR", 0):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.constantes.PAUSA_SEGUIR", 0):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             sub.recientes = [{"uid": "uid-a"}, {"uid": "uid-c"}]
@@ -679,7 +679,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.db.fila("SELECT COUNT(*) AS n FROM seguidos")["n"], 0)
 
     async def test_seguir_se_puede_apagar(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             self.db.guardar_ajuste("config:seguir", "no")
@@ -688,7 +688,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertFalse([p for p in sub.peticiones if p[1].endswith("/member")])
 
     async def test_se_marca_en_linea(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
             client.online = mock.AsyncMock()
             await asyncio.sleep(0.05)
@@ -701,7 +701,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
 
     async def test_no_se_marca_en_linea_si_el_staff_lo_apaga(self):
         from bot.nucleo.ajustes import Ajustes
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")
             Ajustes(self.db).poner("en-linea", "no")
             client.online = mock.AsyncMock()
@@ -716,7 +716,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
 
     async def test_el_recordatorio_llega_solo(self):
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar()
             #uno que ya toca, como si el bot hubiera estado apagado cuando vencía
             self.db.crear_recordatorio("123", "chat-1", "uid-alex", "Alex", "regar el trigo", 0)
@@ -729,7 +729,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_felicita_el_cumpleaños_una_sola_vez(self):
         from bot.nucleo import tiempo
         hoy = tiempo.hoy()
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.HORA_CUMPLEANOS", 0):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.constantes.HORA_CUMPLEANOS", 0):
             client, sub = self.preparar()
             self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
             self.db.guardar_cumple("123", "uid-steve", "Steve", 1, 1 if hoy.month != 1 else 2, "chat-1")
@@ -742,7 +742,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_no_felicita_antes_de_hora(self):
         from bot.nucleo import tiempo
         hoy = tiempo.hoy()
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.HORA_CUMPLEANOS", 24):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.constantes.HORA_CUMPLEANOS", 24):
             client, sub = self.preparar()
             self.db.guardar_cumple("123", "uid-alex", "Alex", hoy.day, hoy.month, "chat-1")
             await asyncio.sleep(0.05)
@@ -786,8 +786,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         async def falso():
             return versiones[0]
 
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01), \
-             mock.patch("bot.amino.eventos.INTERVALO_VERSIONES", 0), \
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01), \
+             mock.patch("bot.amino.eventos.constantes.INTERVALO_VERSIONES", 0), \
              mock.patch("bot.sistemas.externo.ultimas_versiones", falso):
             client, sub = self.preparar()
             self.db.guardar_ajuste("novedades_chat:123", "chat-avisos")
@@ -836,7 +836,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         def comentario(cid, uid, nick):
             return {"commentId": cid, "content": "¡hola Bigotes!", "author": {"uid": uid, "nickname": nick}}
 
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.INTERVALO_MIEMBROS", 0):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.constantes.INTERVALO_MIEMBROS", 0):
             client, sub = self.preparar()
             sub.muro = [comentario("c-viejo", "uid-steve", "Steve")]
             await client.call(evento("hola"))
@@ -941,8 +941,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             ahora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             return {"uid": uid, "nickname": nick, "createdTime": ahora}
 
-        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01), \
-             mock.patch("bot.amino.eventos.INTERVALO_BIENVENIDAS", 0):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01), \
+             mock.patch("bot.amino.eventos.constantes.INTERVALO_BIENVENIDAS", 0):
             client, sub = self.preparar()
             sub.recientes = [miembro("uid-viejo", "Viejo")]
             #un mensaje cualquiera: así el bot sabe en qué comunidad está

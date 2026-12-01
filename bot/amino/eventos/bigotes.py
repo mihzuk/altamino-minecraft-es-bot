@@ -1,0 +1,109 @@
+"""Bigotes: lo que hace el bot con cada evento de AltAmino. La clase se reparte en partes
+(envio, mensajes, miembros, moderacion, cuenta y vigilante); aquí se junta todo, se prepara
+lo que comparten (ajustes, partidas en marcha, límites...) y se registra en el cliente."""
+
+import asyncio
+import logging
+import time
+from collections import deque
+
+from altamino.objects.args import wsEvent
+
+from bot.amino.eventos import constantes as c
+from bot.amino.eventos.cuenta import Cuenta
+from bot.amino.eventos.envio import Envio
+from bot.amino.eventos.mensajes import Mensajes
+from bot.amino.eventos.miembros import Miembros
+from bot.amino.eventos.moderacion import Moderacion
+from bot.amino.eventos.vigilante import Vigilante
+from bot.nucleo import tiempo
+from bot.nucleo.ajustes import Ajustes
+from bot.nucleo.antispam import Limitador
+from bot.sistemas import encuestas as encuestas_mod
+from bot.sistemas import jefes as jefes_mod
+from bot.sistemas import moderacion as moderacion_mod
+from bot.sistemas import trivia as trivia_mod
+from bot.sistemas.borrados import RegistroBorrados
+from bot.sistemas.ia import IA
+from bot.sistemas.juegos.adivina import GestorAdivina
+from bot.sistemas.juegos.ahorcado import GestorAhorcado
+from bot.sistemas.juegos.base import GestorPartidas
+from bot.sistemas.juegos.blackjack import GestorBlackjack
+from bot.sistemas.juegos.encadenada import GestorEncadenada
+from bot.sistemas.matrimonio import GestorPropuestas
+
+log = logging.getLogger("bot")
+
+
+class Bigotes(Envio, Mensajes, Miembros, Moderacion, Cuenta, Vigilante):
+    def __init__(self, client, config, db, apagar=None) -> None:
+        """apagar es una función que apaga el bot (la usa !mantenimiento)."""
+        self.client = client
+        self.config = config
+        self.db = db
+        self.apagar = apagar
+        #los ajustes de !config (si no se han cambiado, valen los del .env)
+        self.ajustes = Ajustes(self.db, self.config)
+        #todas las fechas y horas, con la de la comunidad
+        tiempo.usar_zona(self.ajustes.valor("zona-horaria"))
+        self.limite_comandos = Limitador(self.ajustes.numero("espera"))
+        self.limite_bienvenidas = Limitador(c.ESPERA_BIENVENIDA)
+        self.limite_despedidas = Limitador(c.ESPERA_BIENVENIDA)
+        self.limite_afk = Limitador(60)
+        self.limite_consultas = Limitador(c.ESPERA_CONSULTA_NIVEL)
+        self.estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
+        self.registro_borrados = RegistroBorrados()
+        self.trivia = trivia_mod.GestorTrivia()
+        self.encuestas = encuestas_mod.GestorEncuestas()
+        self.propuestas = GestorPropuestas()
+        self.partidas = GestorPartidas()
+        self.ahorcados = GestorAhorcado()
+        self.blackjack = GestorBlackjack()
+        self.encadenadas = GestorEncadenada()
+        self.adivinanzas = GestorAdivina()
+        #quién escribe en cada chat, para saber cuándo hay ambiente para un jefe
+        self.actividad = jefes_mod.Actividad()
+        #moderación: el flood de cada persona, los avisos ya dados y la gente nueva (solo en memoria)
+        self.vigilancia_flood = moderacion_mod.Flood()
+        self.avisos_automod = moderacion_mod.Avisados()
+        #a la misma persona, como mucho se la saca del mismo chat una vez cada pocos minutos
+        self.expulsiones = moderacion_mod.Avisados()
+        self.vigilancia_raid = moderacion_mod.Raid()
+        self.cerebro = IA(self.config.ia_clave, self.config.ia_url)
+        self.ultima_revision_versiones = [0.0]
+        #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
+        #por última vez su lista de miembros
+        self.comunidades: set[str] = {str(self.config.comunidad_id)} if self.config.comunidad_id else set()
+        self.ultima_revision_miembros: dict[str, float] = {}
+        self.ultima_presencia = [0.0]
+        self.en_linea_desde: dict[str, float] = {}
+        self.ultima_tanda_seguir: dict[str, float] = {}
+        self.ultima_revision_ascensos: dict[str, float] = {}
+        self.ultima_revision_muro: dict[str, float] = {}
+        #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
+        self.escribiendo_en: dict[str, tuple[int, float]] = {}
+        #la foto de perfil de Bigotes en cada comunidad: (enlace, cuándo se miró)
+        self.fotos_bot: dict[str, tuple[str | None, float]] = {}
+        #los últimos mensajes vistos: si AltAmino manda uno otra vez (por ejemplo al reconectarse
+        #tras un error), no se responde dos veces
+        self.ultimos_ids: deque[str] = deque(maxlen=c.MENSAJES_RECORDADOS)
+        self.ids_vistos: set[str] = set()
+        #AltAmino ahora mismo no manda estos avisos (los borrados se buscan en el historial al pedir
+        #!borrados), pero si algún día los manda, el bot los aprovecha
+        for tipo_evento, por_moderacion in c.EVENTOS_BORRADO.items():
+            self.client.event(tipo_evento)(self.al_borrarse(por_moderacion))
+        self.avisos_vistos: set[str] = set()
+        for _tipo in c.AVISOS_A_DESCUBRIR:
+            self.client.event(_tipo)(self.apuntar_aviso(_tipo))
+        #los manejadores de AltAmino
+        self.client.event(wsEvent.on_text_message)(self.al_recibir_mensaje)
+        self.client.event(wsEvent.on_group_member_join)(self.al_entrar_alguien)
+        self.client.event(wsEvent.on_chat_invite)(self.al_ser_invitado)
+        self.client.event(wsEvent.on_group_member_leave)(self.al_salir_alguien)
+        self.client.error_handler()(self.al_fallar)
+        #y, con todo listo, el vigilante (sorteos, recordatorios, cumpleaños, jefes...)
+        try:
+            asyncio.get_running_loop().create_task(self.vigilar())
+        except RuntimeError:
+            #sin bucle de asyncio en marcha (no pasa al arrancar el bot normalmente)
+            log.warning("No pude empezar a vigilar los sorteos y recordatorios")

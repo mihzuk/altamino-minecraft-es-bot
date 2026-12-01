@@ -42,7 +42,8 @@ bot/
 │   └── copias.py    Copias de seguridad diarias de la base de datos
 ├── amino/           Todo lo que habla con AltAmino
 │   ├── api.py       Peticiones directas al servidor (lo que la librería no trae)
-│   ├── eventos.py   Qué hace el bot con cada evento del chat, y las tareas cada pocos segundos
+│   ├── eventos/     Qué hace el bot con cada evento de AltAmino: la clase Bigotes (bigotes.py)
+│   │                repartida en envio, mensajes, miembros, moderacion, cuenta y vigilante
 │   └── fotos.py     Descarga de las fotos de perfil para las tarjetas
 ├── sistemas/        La lógica de cada función, sin chat: economía, eventos (agenda), trivia,
 │                    encuestas, sorteos, cumpleaños, matrimonio, normas, staff (equipo),

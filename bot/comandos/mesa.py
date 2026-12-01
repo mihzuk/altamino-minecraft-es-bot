@@ -1,7 +1,7 @@
 """Juegos de mesa: !reto, !acepto, !rechazo, !rendirse, !tablero, !juegos y el ahorcado.
 
 Los movimientos no son comandos: se escriben tal cual en el chat (un 5 en el tres en raya). Los
-recoge bot/amino/eventos.py con jugar_mensaje().
+recoge bot/amino/eventos/mensajes.py con jugar_mensaje().
 """
 
 from bot import textos

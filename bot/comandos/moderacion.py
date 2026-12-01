@@ -3,7 +3,7 @@
 Lo manual (reportar, avisar, sancionar, banear) se hace desde el menú de moderación de AltAmino;
 Bigotes se encarga de vigilar a todas horas.
 
-El automod y el anti-raid no son comandos: los mira bot/amino/eventos.py en cada mensaje y en
+El automod y el anti-raid no son comandos: los mira bot/amino/eventos/moderacion.py en cada mensaje y en
 cada vuelta del vigilante, con las reglas de bot/sistemas/moderacion.py.
 """
 

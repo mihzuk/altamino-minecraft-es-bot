@@ -1,0 +1,185 @@
+"""Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, ascensos, títulos y su muro."""
+
+import asyncio
+import logging
+import time
+
+from bot import textos
+from bot.amino import api
+from bot.amino.eventos import constantes as c
+from bot.sistemas import (
+    ascensos,
+    checkin,
+    equipo,
+    muro,
+    titulos_amino,
+)
+from bot.sistemas import seguir as seguir_mod
+
+log = logging.getLogger("bot")
+
+
+class Cuenta:
+    """Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, ascensos, títulos y su muro. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
+
+    async def mantener_en_linea(self) -> None:
+        """Que Bigotes salga en línea en sus comunidades mientras está encendido."""
+        if not self.ajustes.si("en-linea"):
+            return
+        ahora = time.time()
+        if ahora - self.ultima_presencia[0] < c.INTERVALO_PRESENCIA:
+            return
+        self.ultima_presencia[0] = ahora
+        for com_id in list(self.comunidades):
+            try:
+                await self.client.online(int(com_id))
+            except Exception as error:
+                log.warning("No pude marcarme en línea en %s: %s", com_id, error)
+            if ahora - self.en_linea_desde.get(com_id, 0) < c.INTERVALO_EN_LINEA or not self.client.userId:
+                continue
+            self.en_linea_desde[com_id] = ahora
+            try:
+                await api.poner_en_linea(self.client.get_community_client(int(com_id)), com_id, self.client.userId)
+                log.info("En línea en la comunidad %s", com_id)
+            except Exception as error:
+                log.warning("No pude encender el «en línea» del perfil en %s: %s", com_id, error)
+
+    async def seguir_miembros(self) -> None:
+        """Bigotes sigue a quien acaba de entrar y, poco a poco, a todos los demás miembros."""
+        if not self.ajustes.si("seguir") or not self.client.userId:
+            return
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if ahora - self.ultima_tanda_seguir.get(com_id, 0) < c.INTERVALO_SEGUIR:
+                continue
+            self.ultima_tanda_seguir[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            #primero los que acaban de entrar; después, una página más de los antiguos
+            perfiles = await api.miembros(sub_client, com_id, "recent", seguir_mod.RECIENTES)
+            posicion = seguir_mod.cursor(self.db, com_id)
+            antiguos = []
+            if posicion is not None:
+                antiguos = await api.miembros(sub_client, com_id, "recent", seguir_mod.POR_VUELTA, posicion)
+            ids = seguir_mod.a_quien_seguir(self.db, com_id, perfiles + antiguos, self.client.userId)
+            #si no salió ninguno (sin conexión, AltAmino caído...), la próxima vuelta repite la página
+            if ids and not await self.seguir_tanda(sub_client, com_id, ids):
+                continue
+            if posicion is not None:
+                seguir_mod.avanzar(self.db, com_id, len(antiguos))
+                if not antiguos:
+                    log.info("Ya sigo a todos los miembros de la comunidad %s (%s)", com_id,
+                             seguir_mod.cuantos(self.db, com_id))
+
+    async def seguir_tanda(self, sub_client, com_id, ids: list[str]) -> bool:
+        """Sigue a cada uno (AltAmino no tiene la de seguir a varios de golpe), con una pausa
+        entre uno y otro. False si no salió ninguno: entonces no se apunta a nadie y se espera
+        un buen rato antes de reintentar."""
+        resultados = {}
+        for i, uid in enumerate(ids):
+            if i:
+                await asyncio.sleep(c.PAUSA_SEGUIR)
+            try:
+                resultados[uid] = seguir_mod.fue_bien(await api.seguir(sub_client, com_id, uid))
+            except Exception as error:
+                log.debug("No pude seguir a %s: %s", uid, error)
+                resultados[uid] = False
+                if seguir_mod.no_existe(error):
+                    break
+        bien = [uid for uid, ok in resultados.items() if ok]
+        if not bien:
+            self.ultima_tanda_seguir[com_id] = time.time() + c.ESPERA_SI_FALLA_SEGUIR
+            log.warning("No pude seguir a nadie en %s; lo reintento dentro de %s minutos", com_id,
+                        int((c.ESPERA_SI_FALLA_SEGUIR + c.INTERVALO_SEGUIR) // 60))
+            return False
+        seguir_mod.apuntar(self.db, com_id, bien)
+        seguir_mod.apuntar(self.db, com_id, [uid for uid, ok in resultados.items() if not ok], bien=False)
+        log.info("Ahora sigo a %s de %s miembros más en %s", len(bien), len(ids), com_id)
+        return True
+
+    async def aceptar_ascensos(self) -> None:
+        """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""
+        if not self.ajustes.si("aceptar-ascensos"):
+            return
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if ahora - self.ultima_revision_ascensos.get(com_id, 0) < c.INTERVALO_ASCENSOS:
+                continue
+            self.ultima_revision_ascensos[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            for aviso in await api.avisos_pendientes(sub_client, com_id):
+                rango = ascensos.rango_aceptable(aviso)
+                if rango is None:
+                    if aviso.get("type") == ascensos.INVITACION:
+                        log.warning("Invitación al staff que no acepto en %s: %s", com_id, aviso.get("title"))
+                    continue
+                try:
+                    bien = ascensos.fue_bien(await api.aceptar_aviso(sub_client, com_id, aviso["noticeId"]))
+                except Exception as error:
+                    log.warning("No pude aceptar ser %s en %s: %s", rango, com_id, error)
+                    continue
+                if bien:
+                    log.info("Ahora soy %s en la comunidad %s", rango, com_id)
+                    equipo.olvidar()
+
+    async def hacer_check_in(self) -> None:
+        """El check-in diario de Bigotes en cada comunidad (una vez al día; si falla, mañana)."""
+        if not self.ajustes.si("check-in"):
+            return
+        for com_id in list(self.comunidades):
+            if not checkin.toca(self.db, com_id):
+                continue
+            checkin.apuntar(self.db, com_id)
+            try:
+                respuesta = await api.check_in(self.client.get_community_client(int(com_id)), com_id,
+                                               checkin.minutos_zona())
+            except Exception as error:
+                log.warning("No pude hacer el check-in en %s: %s", com_id, error)
+                continue
+            bien, dias = checkin.resultado(respuesta)
+            if bien:
+                log.info("Check-in hecho en la comunidad %s%s", com_id, f" ({dias} {'día seguido' if dias == 1 else 'días seguidos'})" if dias else "")
+            else:
+                log.warning("AltAmino no aceptó el check-in en %s: %s", com_id,
+                            respuesta.get("api:message") or respuesta.get("api:statuscode"))
+                continue
+            #después, las tarjetas de la lotería del check-in
+            try:
+                respuesta = await api.loteria(self.client.get_community_client(int(com_id)), com_id,
+                                              checkin.minutos_zona())
+            except Exception as error:
+                log.warning("No pude jugar la lotería del check-in en %s: %s", com_id, error)
+                continue
+            bien, monedas = checkin.premio_loteria(respuesta)
+            if bien:
+                checkin.apuntar_loteria(self.db, com_id, monedas)
+                log.info("Lotería del check-in en %s: %s", com_id,
+                         f"+{monedas:g} monedas" if monedas else "sin premio esta vez")
+            else:
+                log.warning("AltAmino no aceptó la lotería del check-in en %s: %s", com_id,
+                            respuesta.get("api:message") or respuesta.get("api:statuscode"))
+
+    async def poner_titulos(self) -> None:
+        """Los títulos de AltAmino ganados (si Bigotes es staff y el ajuste está encendido)."""
+        if self.ajustes.si("titulos-amino"):
+            await titulos_amino.poner_pendientes(self.db, lambda com_id: self.client.get_community_client(int(com_id)))
+
+    async def revisar_muro(self) -> None:
+        """Contesta a los comentarios nuevos del muro de Bigotes."""
+        if not self.ajustes.si("responder-muro") or not self.client.userId:
+            return
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if ahora - self.ultima_revision_muro.get(com_id, 0) < c.INTERVALO_MIEMBROS:
+                continue
+            self.ultima_revision_muro[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            comentarios = await api.comentarios_del_muro(sub_client, com_id, self.client.userId)
+            for comentario in muro.a_cuales_contestar(self.db, com_id, comentarios, self.client.userId):
+                nick = (comentario.get("author") or {}).get("nickname")
+                texto = muro.respuesta(textos.nombre(nick))
+                texto = self.dar_formato(texto)
+                try:
+                    await api.comentar_en_muro(sub_client, com_id, self.client.userId, texto, comentario["commentId"])
+                    log.info("Contesté en mi muro a %s", textos.nombre(nick))
+                except Exception as error:
+                    log.warning("No pude contestar en mi muro: %s", error)
