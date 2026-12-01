@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from bot import datos
-from bot.sistemas import coleccion, reglas_economia, temporada
+from bot.sistemas import coleccion, reglas_economia, temporada, titulos_amino
 
 # ---------- los números ----------
 
@@ -304,6 +304,9 @@ def _vencer(db, combate: Combate, golpe_final: str, azar: random.Random) -> Vict
         for articulo in PREMIOS_EXCLUSIVOS.get(combate.jefe.clave, ()):
             db.ejecutar("INSERT OR IGNORE INTO compras (com_id, user_id, articulo) VALUES (?, ?, ?)",
                         (combate.com_id, premio.user_id, articulo))
+        if combate.jefe.clave == "dragon":
+            #y, si Bigotes es staff, el título de verdad en su perfil de AltAmino
+            titulos_amino.pedir(db, combate.com_id, premio.user_id, titulos_amino.DRAGON)
     mob, brillante = coleccion.tirar(azar, minima=RAREZA_PREMIO)
     hallazgo = coleccion.guardar(db, combate.com_id, mejor, mob, brillante)
     return Victoria(combate, premios, golpe_final, mejor, hallazgo)

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from bot.nucleo import tiempo
+from bot.sistemas import titulos_amino
 
 #los puntos que da cada cosa
 PUNTOS = {
@@ -143,6 +144,8 @@ def cerrar_pendientes(db) -> list[Cierre]:
             db.ejecutar("INSERT INTO temporada_podio (com_id, temporada, puesto, user_id, nickname, puntos) "
                         "VALUES (?, ?, ?, ?, ?, ?)", (com_id, temporada, puesto, user_id, nick, puntos_))
             db.pagar_esmeraldas(com_id, user_id, nick, premio)
+            if puesto == 1:
+                titulos_amino.pedir(db, com_id, user_id, titulos_amino.campeon(nombre(temporada)))
             podio.append((user_id, nick, puntos_, premio))
         if not podio:
             #nadie tuvo puntos: se apunta igual como cerrada

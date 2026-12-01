@@ -41,6 +41,8 @@ AJUSTES: dict[str, Ajuste] = {
                            "America/Bogota", "zona_horaria"),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
+    "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "
+                            "curador o líder)", "si-no", "no"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",
                  "si-no", "no"),

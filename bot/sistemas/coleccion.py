@@ -17,7 +17,7 @@ from enum import Enum
 from functools import cache
 
 from bot import datos
-from bot.sistemas import temporada
+from bot.sistemas import temporada, titulos_amino
 
 # ---------- los números ----------
 
@@ -187,6 +187,8 @@ def _premiar_si_completa(db, com_id, user_id: str) -> bool:
         cursor = db.ejecutar("INSERT OR IGNORE INTO compras (com_id, user_id, articulo) VALUES (?, ?, ?)",
                              (str(com_id), user_id, articulo))
         nuevos += cursor.rowcount
+    if nuevos:
+        titulos_amino.pedir(db, com_id, user_id, titulos_amino.COLECCIONISTA)
     return nuevos > 0
 
 

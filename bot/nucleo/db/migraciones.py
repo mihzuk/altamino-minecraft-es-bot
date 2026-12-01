@@ -511,4 +511,16 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id)
     );
     """,
+    #31: títulos de AltAmino (los de colores del perfil) que Bigotes tiene que poner: se apuntan
+    #al ganarlos y se ponen cuando Bigotes es staff y el ajuste titulos-amino está encendido
+    """
+    CREATE TABLE titulos_amino (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        titulo TEXT NOT NULL,
+        color TEXT NOT NULL,
+        puesto INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, user_id, titulo)
+    );
+    """,
 ]

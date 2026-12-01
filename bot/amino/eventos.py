@@ -30,6 +30,7 @@ from bot.sistemas import (
     resumen,
     tags,
     temporada,
+    titulos_amino,
 )
 from bot.sistemas import bienvenidas as bienvenidas_mod
 from bot.sistemas import clanes as clanes_mod
@@ -337,6 +338,11 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.warning("No pude encender el «en línea» del perfil en %s: %s", com_id, error)
 
+    async def poner_titulos() -> None:
+        """Los títulos de AltAmino ganados (si Bigotes es staff y el ajuste está encendido)."""
+        if ajustes.si("titulos-amino"):
+            await titulos_amino.poner_pendientes(db, lambda com_id: client.get_community_client(int(com_id)))
+
     async def revisar_adivinanzas() -> None:
         """Las pistas de "adivina el mob" y, si nadie acierta, cuál era."""
         for chat_id, partida, fin in adivinanzas.revisar():
@@ -421,7 +427,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (mantener_en_linea, revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, hacer_copia):
+                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos,
+                            hacer_copia):
                 try:
                     await revisar()
                 except Exception as error:
