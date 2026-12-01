@@ -13,6 +13,7 @@ from bot.textos.coleccion import *  # noqa: F403
 from bot.textos.comunidad import *  # noqa: F403
 from bot.textos.economia import *  # noqa: F403
 from bot.textos.gatito import *  # noqa: F403
+from bot.textos.granja import *  # noqa: F403
 from bot.textos.jefes import *  # noqa: F403
 from bot.textos.juegos import *  # noqa: F403
 from bot.textos.mesa import *  # noqa: F403

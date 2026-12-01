@@ -1,0 +1,53 @@
+"""La granja: !granja, !plantar y !cosechar. La lógica y los números están en
+bot/sistemas/granja.py."""
+
+from bot import textos
+from bot.comandos.base import Contexto, comando, miles
+from bot.nucleo.tiempo import escribir_duracion
+from bot.sistemas import granja, reglas_economia
+from bot.sistemas.granja import CULTIVOS, SinSitio
+
+
+def _parcelas(ctx: Contexto) -> list[str]:
+    lineas = []
+    for parcela in granja.parcelas(ctx.db, ctx.com_id, ctx.autor_id):
+        if parcela.cultivo is None:
+            lineas.append(textos.PARCELA_VACIA.format(numero=parcela.numero))
+        elif parcela.falta == 0:
+            lineas.append(textos.PARCELA_LISTA.format(numero=parcela.numero, cultivo=CULTIVOS[parcela.cultivo].nombre))
+        else:
+            lineas.append(textos.PARCELA_CRECIENDO.format(numero=parcela.numero, cultivo=CULTIVOS[parcela.cultivo].nombre,
+                                                          cuando=escribir_duracion(parcela.falta)))
+    return lineas
+
+
+@comando("granja")
+def _granja(ctx: Contexto) -> str:
+    semillas = [(c.nombre, miles(c.semillas), escribir_duracion(round(c.horas * 3600)),
+                 reglas_economia.MATERIALES[clave].precio) for clave, c in CULTIVOS.items()]
+    return textos.granja(textos.nombre(ctx.autor_nick), _parcelas(ctx), semillas)
+
+
+@comando("plantar")
+def _plantar(ctx: Contexto) -> str:
+    cultivo = granja.buscar(" ".join(ctx.args)) if ctx.args else None
+    if cultivo is None:
+        return textos.PLANTAR_FORMATO
+    datos = CULTIVOS[cultivo]
+    try:
+        parcela = granja.plantar(ctx.db, ctx.com_id, ctx.autor_id, cultivo)
+    except SinSitio:
+        return textos.PLANTAR_SIN_SITIO
+    if parcela is None:
+        return textos.PLANTAR_POBRE.format(cultivo=datos.nombre, precio=datos.semillas,
+                                           tienes=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
+    return textos.PLANTAR_OK.format(cultivo=datos.nombre, numero=parcela.numero, precio=datos.semillas,
+                                    cuando=escribir_duracion(parcela.falta))
+
+
+@comando("cosechar")
+def _cosechar(ctx: Contexto) -> str:
+    recogido = granja.cosechar(ctx.db, ctx.com_id, ctx.autor_id)
+    if not recogido:
+        return textos.COSECHAR_NADA
+    return textos.COSECHAR_OK.format(nombre=textos.nombre(ctx.autor_nick), cosas=reglas_economia.describir(recogido))

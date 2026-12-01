@@ -43,6 +43,12 @@ MATERIALES = {
     "acacia": Material("Tronco de acacia", 3),
     "cerezo": Material("Tronco de cerezo", 4),
     "manzana": Material("Manzana", 3),
+    #de la granja (!plantar y !cosechar, en bot/sistemas/granja.py)
+    "trigo": Material("Trigo", 4),
+    "zanahoria": Material("Zanahoria", 6),
+    "patata": Material("Patata", 5),
+    "calabaza": Material("Calabaza", 30),
+    "sandia": Material("Sandía", 20),
     #se craftean; los que valen 0 no se pueden vender
     "palo": Material("Palo", 0),
 }

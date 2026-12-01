@@ -175,6 +175,14 @@
       "tipo": "gatito",
       "meta": 20,
       "icono": "gato"
+    },
+    {
+      "clave": "granjero",
+      "nombre": "Granjero/a",
+      "descripcion": "Cosecha 25 parcelas",
+      "tipo": "cosechas",
+      "meta": 25,
+      "icono": "pastel"
     }
   ]
 }

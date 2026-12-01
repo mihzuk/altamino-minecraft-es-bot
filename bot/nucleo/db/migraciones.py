@@ -401,4 +401,22 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id)
     );
     """,
+    #25: la granja: lo que hay plantado en cada parcela de cada uno y cuándo estará listo, y
+    #cuántas veces ha cosechado cada uno (para los logros)
+    """
+    CREATE TABLE granja (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        parcela INTEGER NOT NULL,
+        cultivo TEXT NOT NULL,
+        listo INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, parcela)
+    );
+    CREATE TABLE granja_cosechas (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        veces INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id)
+    );
+    """,
 ]
