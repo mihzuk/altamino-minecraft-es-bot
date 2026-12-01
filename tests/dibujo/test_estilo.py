@@ -1,5 +1,6 @@
 """Pruebas: Estilo, EstiloMinecraft, Legibilidad."""
 
+import unicodedata
 import unittest
 
 from bot import textos
@@ -17,8 +18,11 @@ class TestEstilo(unittest.TestCase):
         self.assertEqual(estilo.versalitas("Día"), "ᴅɪᴀ")
 
     def test_los_comandos_de_la_ayuda_se_pueden_escribir(self):
-        #los comandos tienen que ir en letra normal, no en versalitas
-        self.assertIn("!perfil", textos.AYUDA_SECCIONES["comunidad"])
+        #en la ayuda van en negrita para que se vean (!𝗽𝗲𝗿𝗳𝗶𝗹), y vuelven a ser el comando al
+        #normalizarlos: así Bigotes los entiende aunque alguien los copie tal cual
+        seccion = textos.AYUDA_SECCIONES["comunidad"]
+        self.assertIn("!𝗽𝗲𝗿𝗳𝗶𝗹", seccion)
+        self.assertIn("!perfil", unicodedata.normalize("NFKC", seccion))
 
     def test_los_mensajes_largos_usan_formato(self):
         for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex", ["Respeta"], "", [], [])):

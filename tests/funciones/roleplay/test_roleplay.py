@@ -1,6 +1,7 @@
 """Pruebas: Roleplay."""
 
 import asyncio
+import unicodedata
 import unittest
 
 from bot import comandos, textos
@@ -30,7 +31,7 @@ class TestRoleplay(unittest.TestCase):
         for nombre in nombres:
             self.assertIn(nombre, comandos.COMANDOS)
         #cada acción sale en la ayuda o en los detalles
-        ayuda = textos.AYUDA_SECCIONES["roleplay"] + textos.DETALLES_AYUDA["bailar"]
+        ayuda = unicodedata.normalize("NFKC", textos.AYUDA_SECCIONES["roleplay"] + textos.DETALLES_AYUDA["bailar"])
         for nombre in nombres:
             self.assertIn(textos.PREFIJO + nombre, ayuda, nombre)
 

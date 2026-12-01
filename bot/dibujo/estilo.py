@@ -115,8 +115,24 @@ def titulo_seccion(texto: str) -> str:
     return f"[CB]{ABRE} {versalitas(texto)} {CIERRA}"
 
 
+#letras y números en negrita Unicode (sin serifa): para que los comandos se vean en la ayuda.
+#Bigotes los entiende igual si alguien los copia así (comandos.separar los normaliza)
+_NEGRITA_LETRAS = str.maketrans(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+    "𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵",
+)
+
+
+def negrita(texto: str) -> str:
+    """"diario" -> "𝗱𝗶𝗮𝗿𝗶𝗼". Las letras con tilde y los signos se quedan como están."""
+    return texto.translate(_NEGRITA_LETRAS)
+
+
 def fila_menu(comando: str, descripcion: str) -> str:
-    return f"[C]{VIÑETA_MENU} {comando} ── {descripcion}"
+    """Una fila del menú: el comando en negrita (solo su nombre: "!desafio aquí" -> "!𝗱𝗲𝘀𝗮𝗳𝗶𝗼 aquí")."""
+    nombre, _, resto = comando.partition(" ")
+    destacado = nombre[:1] + negrita(nombre[1:]) if nombre.startswith("!") else negrita(nombre)
+    return f"[C]{VIÑETA_MENU} {destacado}{' ' + resto if resto else ''} ── {descripcion}"
 
 
 def seccion_menu(titulo: str, filas: list[tuple[str, str]]) -> str:

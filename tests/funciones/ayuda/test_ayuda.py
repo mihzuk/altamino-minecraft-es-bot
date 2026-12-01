@@ -1,6 +1,7 @@
 """Pruebas: Comandos."""
 
 import re
+import unicodedata
 import unittest
 
 from bot import comandos, textos
@@ -43,20 +44,30 @@ class TestComandos(unittest.TestCase):
         #si añado un comando y me olvido de ponerlo en la ayuda, esta prueba falla.
         #Cada comando tiene que salir en el menú o en los detalles de !ayuda <comando>
         detalles = "\n".join(textos.DETALLES_AYUDA.values())
-        publica = "\n".join([textos.AYUDA, *textos.AYUDA_SECCIONES.values(), detalles])
-        staff = "\n".join([textos.AYUDA_CON_STAFF, textos.AYUDA_STAFF])
+        #los comandos del menú van en negrita: se normalizan para buscarlos
+        publica = unicodedata.normalize("NFKC", "\n".join([textos.AYUDA, *textos.AYUDA_SECCIONES.values(), detalles]))
+        staff = unicodedata.normalize("NFKC", "\n".join([textos.AYUDA_CON_STAFF, textos.AYUDA_STAFF]))
         for nombre, cmd in comandos.COMANDOS.items():
             ayuda = staff if cmd.solo_staff else publica
             self.assertIn(textos.PREFIJO + nombre, ayuda, nombre)
 
+    def test_los_comandos_copiados_en_negrita_funcionan(self):
+        normal = responder("!ayuda dado")
+        for escrito in ("!𝗮𝘆𝘂𝗱𝗮 dado", "！ayuda dado", "!AYUDA dado"):
+            self.assertEqual(responder(escrito), normal, escrito)
+        #lo que va detrás del comando no se toca (un nick con letras decoradas llega tal cual)
+        from bot.comandos.base import separar
+        self.assertEqual(separar("!𝗽𝗲𝗿𝗳𝗶𝗹 𝓐𝓵𝓮𝔁"), ("perfil", ["𝓐𝓵𝓮𝔁"]))
+        self.assertIsNone(separar("hola"))
+
     def test_ayuda_de_un_comando(self):
         respuesta = responder("!ayuda trivia")
-        self.assertIn("◆ !trivia ── una pregunta de Minecraft", respuesta)
+        self.assertIn("◆ !𝘁𝗿𝗶𝘃𝗶𝗮 ── una pregunta de Minecraft", respuesta)
         self.assertIn("primer intento", respuesta)
         #con el ! delante y en mayúsculas también
         self.assertEqual(responder("!ayuda !TRIVIA"), respuesta)
         #un comando sin detalles enseña solo su línea
-        self.assertEqual(responder("!ayuda dado"), "[C]◆ !dado ── tiro un dado con la patita")
+        self.assertEqual(responder("!ayuda dado"), "[C]◆ !𝗱𝗮𝗱𝗼 ── tiro un dado con la patita")
 
     def test_la_ayuda_del_staff_solo_para_el_staff(self):
         self.assertEqual(responder("!ayuda sortear"), textos.AYUDA)
@@ -76,15 +87,15 @@ class TestComandos(unittest.TestCase):
     def test_cada_seccion_con_su_comando(self):
         juegos = responder("!ayuda-juegos")
         self.assertIn("[CB]୨ ᴊᴜᴇɢᴏꜱ ୧", juegos)
-        self.assertIn("[C]◆ !trivia ── una pregunta de Minecraft", juegos)
-        self.assertNotIn("!reglas", juegos)
+        self.assertIn("[C]◆ !𝘁𝗿𝗶𝘃𝗶𝗮 ── una pregunta de Minecraft", juegos)
+        self.assertNotIn("!reglas", unicodedata.normalize("NFKC", juegos))
         #también con espacio
         self.assertEqual(responder("!ayuda juegos"), juegos)
-        self.assertIn("!top-rep", responder("!ayuda-comunidad"))
+        self.assertIn("!top-rep", unicodedata.normalize("NFKC", responder("!ayuda-comunidad")))
 
     def test_la_seccion_del_staff_solo_para_el_staff(self):
         self.assertEqual(responder("!ayuda-staff"), textos.SOLO_STAFF)
-        self.assertIn("!borrados", responder("!ayuda-staff", es_staff=True))
+        self.assertIn("!borrados", unicodedata.normalize("NFKC", responder("!ayuda-staff", es_staff=True)))
         #sin ser staff, "!ayuda staff" explica el comando !staff (quién es el staff)
         self.assertIn("quién es el staff", responder("!ayuda staff"))
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, TypedDict
@@ -163,13 +164,17 @@ comando("rechazar")(lambda ctx: _contestar(ctx, False))
 
 
 def separar(texto: str | None) -> tuple[str, list[str]] | None:
-    """Separa "!perfil @Alex" en ("perfil", ["@Alex"]). None si no es un comando."""
-    if not texto or not texto.startswith(textos.PREFIJO):
+    """Separa "!perfil @Alex" en ("perfil", ["@Alex"]). None si no es un comando.
+
+    El nombre del comando se normaliza (NFKC): "!𝗱𝗶𝗮𝗿𝗶𝗼", copiado en negrita de la ayuda, o
+    "！diario" con la exclamación ancha de algunos teclados, valen como "!diario". El resto no
+    se toca (un nick con letras decoradas tiene que llegar tal cual)."""
+    if not texto or unicodedata.normalize("NFKC", texto[:1]) != textos.PREFIJO:
         return None
-    partes = texto[len(textos.PREFIJO):].split()
+    partes = texto[1:].split()
     if not partes:
         return None
-    return partes[0].lower(), partes[1:]
+    return unicodedata.normalize("NFKC", partes[0]).lower(), partes[1:]
 
 
 def responder(texto: str | None, ctx: Contexto) -> str | None:
