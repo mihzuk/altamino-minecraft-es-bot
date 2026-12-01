@@ -20,7 +20,7 @@ def tragaperras(rodillos: list[str], apuesta: int, premio: int, total: int) -> s
     else:
         resultado = "Esta vez no hay suerte"
     return bloque(
-        "[CB]⛏ ᴛʀᴀɢᴀᴘᴇʀʀᴀꜱ ⛏",
+        "[CB]୨ ᴛʀᴀɢᴀᴘᴇʀʀᴀꜱ ୧",
         f"[CB][ {' | '.join(rodillos)} ]",
         centrado(f"{resultado}. Ahora tienes {total}."),
     )
@@ -28,12 +28,12 @@ def tragaperras(rodillos: list[str], apuesta: int, premio: int, total: int) -> s
 
 def rasca(premio: int, total: int) -> str:
     resultado = f"¡Te han tocado {premio} esmeraldas!" if premio else "Nada... el cartón estaba vacío."
-    return bloque("[CB]⛏ ʀᴀꜱᴄᴀ ʏ ɢᴀɴᴀ ⛏", centrado(resultado), centrado(f"Ahora tienes {total}."))
+    return bloque("[CB]୨ ʀᴀꜱᴄᴀ ʏ ɢᴀɴᴀ ୧", centrado(resultado), centrado(f"Ahora tienes {total}."))
 
 
 def rueda(nombre: str, premio: int, total: int) -> str:
     return bloque(
-        "[CB]⛏ ʀᴜᴇᴅᴀ ᴅɪᴀʀɪᴀ ⛏",
+        "[CB]୨ ʀᴜᴇᴅᴀ ᴅɪᴀʀɪᴀ ୧",
         centrado(f"{nombre} gira la rueda... ¡{premio} esmeraldas!"),
         centrado(f"Ahora tienes {total}. Mañana, otra vuelta."),
     )
@@ -44,7 +44,7 @@ def blackjack_mano(jugador: list[str], valor_jugador: int, banca: list[str], val
     """Mientras se juega, de la banca solo se ve la primera carta."""
     banca_texto = " ".join(banca) if valor_banca is not None else f"{banca[0]} ?"
     return bloque(
-        f"[CB]⛏ ʙʟᴀᴄᴋᴊᴀᴄᴋ ⛏ · {apuesta} esmeraldas",
+        f"[CB]୨ ʙʟᴀᴄᴋᴊᴀᴄᴋ ୧ · {apuesta} esmeraldas",
         centrado(f"Tú: {' '.join(jugador)} ({valor_jugador})"),
         centrado(f"Bigotes: {banca_texto}" + (f" ({valor_banca})" if valor_banca is not None else "")),
         *([] if valor_banca is not None else ["[CI]Escribe pedir o plantarse"]),

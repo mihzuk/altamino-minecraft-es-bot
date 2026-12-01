@@ -23,7 +23,7 @@ def diario(esmeraldas: int, racha: int, total: int) -> str:
     else:
         racha_texto = "Vuelve mañana para empezar una racha"
     return bloque(
-        "[CB]⛏ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ⛏",
+        "[CB]୨ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ୧",
         SEPARADOR,
         f"[CB]{VIÑETA} +{esmeraldas} esmeraldas",
         f"[C]{VIÑETA} {racha_texto}",
@@ -39,7 +39,7 @@ ESPERA_ACCION = f"Aún estás descansando. Podrás {P}{{accion}} otra vez en {{c
 def accion_economia(frase: str, espera: str, herramienta: str | None = None) -> str:
     con = f" · con {herramienta}" if herramienta else ""
     return bloque(
-        centrado(f"⛏ {frase} ⛏"),
+        centrado(f"୨ {frase} ୧"),
         f"[CI]Véndelo con {P}vender · otra vez en {espera}{con}",
     )
 
@@ -63,7 +63,7 @@ VENDER_OK = "Vendido: {cosas}. Ganas {ganado} esmeraldas y ahora tienes {total}.
 
 
 VENDER_SIN_PRECIO = "{material} no se puede vender: sirve para craftear."
-MISION_COMPLETA = "[CB]⛏ ¡Misión cumplida! {mision}: +{premio} esmeraldas ⛏"
+MISION_COMPLETA = "[CB]୨ ¡Misión cumplida! {mision}: +{premio} esmeraldas ୧"
 
 
 def recetas(filas: list[tuple[str, str]]) -> str:

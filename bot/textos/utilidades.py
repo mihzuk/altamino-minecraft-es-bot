@@ -79,7 +79,7 @@ def lista_sugerencias(filas: list[tuple[int, str, str]]) -> str:
 def sugerencia_resuelta(numero: int, nombre: str, texto: str, aceptada: bool, nota: str) -> str:
     titulo = "¡Sugerencia aceptada!" if aceptada else "Sugerencia revisada"
     return bloque(
-        f"[CB]⛏ {titulo} ⛏",
+        f"[CB]୨ {titulo} ୧",
         centrado(f"{mencion(nombre)}, el staff ha mirado tu sugerencia #{numero}:"),
         f"[CI]«{texto}»",
         centrado("Respuesta: " + (nota or ("¡Adelante con ella!" if aceptada else "Esta vez no, ¡pero gracias!"))),

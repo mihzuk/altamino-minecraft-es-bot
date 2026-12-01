@@ -153,7 +153,7 @@ def recordatorios(filas: list[tuple[str, str]]) -> str:
 
 def recordatorio(nombre: str, texto: str) -> str:
     return bloque(
-        "[CB]⛏ ʀᴇᴄᴏʀᴅᴀᴛᴏʀɪᴏ ⛏",
+        "[CB]୨ ʀᴇᴄᴏʀᴅᴀᴛᴏʀɪᴏ ୧",
         centrado(f"{mencion(nombre)}, me pediste que te recordara:"),
         "[CB]" + texto,
         cierre(),
@@ -202,7 +202,7 @@ def _menciones(nombres: list[str]) -> str:
 def aviso_evento(nivel: int, numero: int, titulo: str, cuando: str, nombres: list[str]) -> str:
     cabeceras = {1: "Mañana hay evento", 2: "¡En una hora empieza!", 3: "¡Empieza ya!"}
     return bloque(
-        f"[CB]⛏ {versalitas(cabeceras[nivel])} ⛏",
+        f"[CB]୨ {versalitas(cabeceras[nivel])} ୧",
         f"[CB]{titulo}",
         centrado(cuando) if nivel < 3 else centrado("¡Todos al evento!"),
         *(["", centrado(_menciones(nombres))] if nombres else []),
@@ -212,7 +212,7 @@ def aviso_evento(nivel: int, numero: int, titulo: str, cuando: str, nombres: lis
 
 def evento_cancelado(titulo: str, nombres: list[str]) -> str:
     return bloque(
-        f"[CB]⛏ {versalitas('Evento cancelado')} ⛏",
+        f"[CB]୨ {versalitas('Evento cancelado')} ୧",
         f"[C]{titulo}",
         *([centrado(_menciones(nombres))] if nombres else []),
         centrado("Lo siento, otra vez será. Bigotes se queda con el pastel."),

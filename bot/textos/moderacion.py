@@ -62,7 +62,7 @@ def aviso_raid(cuantos: int, minutos: int, silenciados: int = 0, minutos_silenci
 
 #en el chat que se pone en solo lectura por un raid, y al abrirlo otra vez
 SILENCIO_RAID = bloque(
-    "[CB]⛏ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ⛏",
+    "[CB]୨ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ୧",
     "[C]Está entrando mucha gente nueva de golpe: cierro el chat",
     "[C]unos minutos por seguridad. ¡Ahora vuelvo! ᓚᘏᗢ",
 )

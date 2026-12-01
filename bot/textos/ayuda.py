@@ -8,6 +8,7 @@ from bot.dibujo.estilo import (
     centrado,
     encabezado,
     fila_menu,
+    seccion,
     seccion_menu,
 )
 from bot.textos.base import NOMBRE_BOT, P
@@ -348,6 +349,9 @@ DETALLES_AYUDA = {
               "cuántos juegan y su versión.",
     "novedades": f"{P}novedades aquí: aviso en este chat cuando sale una versión o snapshot de "
                  f"Minecraft. {P}novedades no lo quita.",
+    "ayuda": f"{P}ayuda es el índice. Cada sección se abre con su comando: "
+             + ", ".join(f"{P}ayuda-{clave}" for clave in SECCIONES_AYUDA)
+             + f" (o {P}ayuda juegos). {P}ayuda y un comando explica ese comando.",
     "unete": f"Invítame a un chat desde la app (también por privado) y entro solo. O escribe {P}unete "
              "y el enlace de un chat público en un chat donde ya esté. "
              f"Para que me vaya de un chat, el staff o su anfitrión escribe allí {P}salir.",
@@ -387,23 +391,26 @@ def tutorial(nombre: str, pasos: list[tuple[str, str, bool]], premio: str) -> st
     )
 
 
-TUTORIAL_PREMIO = ("[CB]⛏ ¡Primeros pasos completados! ⛏\n"
+TUTORIAL_PREMIO = ("[CB]୨ ¡Primeros pasos completados! ୧\n"
                    f"[C]Te llevas {{premio}} esmeraldas y el título «Aventurero de Bigotes» ({P}titulo). "
                    f"Ahora ya puedes con todo: mira el {P}ayuda.")
 TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por la colección de mobs ({P}explorar) y los {P}logros!"
 
 
 def _indice(staff: bool) -> str:
-    """!ayuda: el índice, con el comando de cada sección (y, delante, los primeros pasos)."""
-    filas = [(f"{P}empezar", "¿eres nuevo/a? empieza aquí"),
-             *((f"{P}ayuda-{clave}", de_que) for clave, (_, de_que, _) in SECCIONES_AYUDA.items())]
-    if staff:
-        filas.append((f"{P}ayuda-staff", SECCION_STAFF[1]))
+    """!ayuda: el índice. Corto, para que quepa en la pantalla sin "…ver todo": solo el nombre
+    de cada sección, tres por línea (se abren con !ayuda-juegos o !ayuda juegos)."""
+    claves = list(SECCIONES_AYUDA)
+    grupos = [claves[i:i + 3] for i in range(0, len(claves), 3)]
     return bloque(
         encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
-        LINEA_VACIA,
-        seccion_menu("Menú", filas),
-        _PIE_AYUDA,
+        f"[CB]¿Nuevo/a? {P}empezar",
+        seccion("Secciones"),
+        *(f"[C]{VIÑETA} {' · '.join(grupo)}" for grupo in grupos),
+        f"[CI]Ábrelas así: {P}ayuda-juegos",
+        f"[CI]Un comando: {P}ayuda trivia",
+        *([f"[CB]Staff: {P}ayuda-staff"] if staff else []),
+        CIERRE_MENU,
     )
 
 

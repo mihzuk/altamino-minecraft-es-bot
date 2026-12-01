@@ -144,7 +144,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         await client.call(evento("!ayuda", message_id="msg-1"))
         self.assertEqual(len(sub.enviados), 1)
-        self.assertEqual(sub.enviados[0]["mensaje"], textos.AYUDA)
+        self.assertEqual(sub.enviados[0]["mensaje"], v(textos.AYUDA))
         self.assertEqual(sub.enviados[0]["replyId"], "msg-1")
         self.assertEqual(sub.enviados[0]["chatId"], "chat-1")
 
@@ -153,7 +153,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!ayuda"))
         mensaje = sub.enviados[0]["mensaje"]
         self.assertNotIn("[C", mensaje)
-        self.assertIn("!ayuda-comunidad", mensaje)
+        self.assertIn("!ayuda-juegos", mensaje)
 
     async def test_ignora_texto_normal(self):
         client, sub = self.preparar()
@@ -264,7 +264,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("hola otra vez", nick="Alex", nivel=5))
         self.assertEqual(sub.enviados, [])
         await client.call(evento("¡subí!", nick="Alex", nivel=6))
-        self.assertEqual(sub.enviados[0]["mensaje"], textos.SUBIDA_NIVEL.format(nombre="Alex", nivel=6))
+        self.assertEqual(sub.enviados[0]["mensaje"], v(textos.SUBIDA_NIVEL.format(nombre="Alex", nivel=6)))
 
     async def test_sin_nivel_en_el_mensaje_lo_consulta_con_limite(self):
         client, sub = self.preparar()
@@ -280,8 +280,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.perfiles["uid-alex"] = {"level": 12, "reputation": 4380, "nickname": "Alex"}
         await client.call(evento("!perfil @Alex", menciones=["uid-alex"]))
         mensaje = sub.enviados[0]["mensaje"]
-        self.assertIn("ɴɪᴠᴇʟ — 12", mensaje)
-        self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 4.380", mensaje)
+        self.assertIn("ɴɪᴠᴇʟ — 𝟏𝟐", mensaje)
+        self.assertIn("ʀᴇᴘᴜᴛᴀᴄɪᴏɴ — 𝟒.𝟑𝟖𝟎", mensaje)
 
     async def test_borrados_para_el_staff(self):
         client, sub = self.preparar()
@@ -334,7 +334,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3}]
         await client.call(evento("!top"))
-        self.assertIn("1. Annn — 12 de reputación · nivel 3", sub.enviados[-1]["mensaje"])
+        self.assertIn("𝟏. Annn — 𝟏𝟐 de reputación · nivel 𝟑", sub.enviados[-1]["mensaje"])
 
     async def test_encuesta_se_cierra_sola(self):
         with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.01):
@@ -343,7 +343,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!votar 2", autor="uid-2", message_id="m-2"))
             await asyncio.sleep(0.05)
         self.assertIn("ʀᴇꜱᴜʟᴛᴀᴅᴏ ꜰɪɴᴀʟ", sub.enviados[-1]["mensaje"])
-        self.assertIn("[CB]▰▰▰▰▰▰▰▰ Desierto · 1 (100 %)", sub.enviados[-1]["mensaje"])
+        self.assertIn("[CB]▰▰▰▰▰▰▰▰ Desierto · 𝟏 (𝟏𝟎𝟎 %)", sub.enviados[-1]["mensaje"])
 
     async def test_cerrar_a_mano_cancela_el_cierre_automatico(self):
         with mock.patch("bot.amino.eventos.DURACION_ENCUESTA", 0.02):

@@ -12,27 +12,31 @@ Cómo funciona el formato de Amino (y de AltAmino):
   la biografía del perfil, y también blogs y wikis.
 - Las menciones necesitan marcas invisibles alrededor del nombre (ver mencion()).
 
-Estilo de Bigotes (Minecraft, elegido por el dueño el 2026-12-01), TODO CENTRADO:
-- Títulos en [CB] y versalitas entre picos: [CB]⛏ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ⛏
-- Barras de bloques como separador: ▰▰▰▰▰▰▰▰▰▰▰▰ (y barras de progreso ▰▰▰▱▱ con barra()).
-- Secciones subrayadas en [CU], viñetas ◆ y el cierre en cursiva con el gatito ᓚᘏᗢ.
-- vestir() centra cualquier mensaje justo antes de enviarlo: las líneas sin código pasan a [C]
-  y a los códigos sin C se les añade. Así hasta las respuestas de una línea salen centradas.
-Nada de flechas ni píxeles. Los comandos se escriben siempre en letra normal, para que se
-puedan copiar.
+Estilo de Bigotes: una MEZCLA de blog de Amino y Minecraft (elegida por el dueño el
+2026-12-01), TODO CENTRADO y CORTO:
+- Títulos de blog en [CB] y versalitas entre ୨ ୧: [CB]୨ ʀᴇᴄᴏᴍᴘᴇɴꜱᴀ ᴅɪᴀʀɪᴀ ୧
+- Separador de puntos de blog con bloques de Minecraft en medio: · · · ▰▰▰▰ · · ·
+- Secciones subrayadas en [CU], viñetas ◆, barras de progreso ▰▰▰▱▱ (barra()) y el cierre en
+  cursiva con el gatito ᓚᘏᗢ.
+- vestir() se aplica justo antes de enviar cualquier cosa: lo centra todo, quita los huecos que
+  sobran y destaca dentro de las frases los 「!comandos」 y los números en 𝐧𝐞𝐠𝐫𝐢𝐭𝐚.
+- partir() corta los mensajes que no caben en la pantalla del móvil (para que Amino no los
+  esconda con "…ver todo") en varios, por secciones.
+Nada de flechas ni píxeles. Los comandos se escriben en letra normal (el 「」 lo pone vestir),
+para que se puedan escribir igual.
 """
 
 import re
 import unicodedata
 
-#barra de bloques, el separador de todo
-BARRA = "▰▰▰▰▰▰▰▰▰▰▰▰"
+#separador: puntos de blog de Amino con bloques de Minecraft en medio
+BARRA = "· · · ▰▰▰▰ · · ·"
 MARCO_ARRIBA = f"[C]{BARRA}"
 MARCO_ABAJO = f"[C]{BARRA}"
 SEPARADOR = f"[C]{BARRA}"
 VIÑETA = "◆"
-#el pico que rodea los títulos
-PICO = "⛏"
+#lo que rodea los títulos, como en los blogs de Amino
+ABRE, CIERRA = "୨", "୧"
 #el gatito de Bigotes
 GATO = "ᓚᘏᗢ"
 
@@ -62,8 +66,8 @@ def versalitas(texto: str) -> str:
 
 
 def encabezado(titulo: str, subtitulo: str | None = None) -> str:
-    """El título entre picos, con un subtítulo opcional en cursiva y la barra de bloques debajo."""
-    lineas = [f"[CB]{PICO} {versalitas(titulo)} {PICO}"]
+    """El título entre ୨ ୧, con un subtítulo opcional en cursiva y el separador debajo."""
+    lineas = [f"[CB]{ABRE} {versalitas(titulo)} {CIERRA}"]
     if subtitulo:
         lineas.append(f"[CI]{subtitulo}")
     lineas.append(SEPARADOR)
@@ -102,13 +106,13 @@ def lista(filas: list[tuple[str, str]], etiquetas_versalitas: bool = False) -> s
 #piezas del menú de ayuda
 PUNTOS = SEPARADOR
 VIÑETA_MENU = VIÑETA
-CIERRE_MENU = f"[C]▰▰▰▰ {GATO} ▰▰▰▰"
+CIERRE_MENU = f"[C]· · · {ABRE} {GATO} {CIERRA} · · ·"
 LINEA_VACIA = "[C]"
 
 
 def titulo_seccion(texto: str) -> str:
-    """"Juegos" -> "[CB]⛏ ᴊᴜᴇɢᴏꜱ ⛏"."""
-    return f"[CB]{PICO} {versalitas(texto)} {PICO}"
+    """"Juegos" -> "[CB]୨ ᴊᴜᴇɢᴏꜱ ୧"."""
+    return f"[CB]{ABRE} {versalitas(texto)} {CIERRA}"
 
 
 def fila_menu(comando: str, descripcion: str) -> str:
@@ -149,20 +153,122 @@ def bloque(*partes: str) -> str:
 
 _CODIGO_LINEA = re.compile(r"^\[([CBIUS]+)\]")
 
+#lo que se destaca dentro de una frase (Amino solo pone en negrita líneas enteras):
+#los comandos entre 「」 (se escriben igual, sin los corchetes) y los números en negrita Unicode.
+#Los números pegados a ":", "/", "." o letras (horas, fechas, enlaces, IP) se quedan como están
+_COMANDO = re.compile(r"(?<![\w「/.])(![a-z0-9][\w-]*)", re.IGNORECASE)
+_NUMERO = re.compile(r"(?<![\w.,:/@!-])(\d+(?:[.,]\d+)*)(?![\w.:/%-]?\w)")
+_ENLACE = re.compile(r"(?:https?://|www\.|ndc://)\S+", re.IGNORECASE)
+_NEGRITA = str.maketrans("0123456789", "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗")
 
-def vestir(texto: str) -> str:
+#ancho de una línea en el móvil (en letras) y cuántas líneas caben antes de que Amino corte el
+#mensaje con "…ver todo"
+ANCHO_MOVIL = 32
+LINEAS_MAXIMAS = 18
+
+
+def destacar(linea: str) -> str:
+    """「!comandos」 y números en 𝐧𝐞𝐠𝐫𝐢𝐭𝐚 dentro de la línea (sin tocar los enlaces)."""
+    partes = []
+    ultimo = 0
+    for enlace in _ENLACE.finditer(linea):
+        partes.append(_destacar_trozo(linea[ultimo:enlace.start()]))
+        partes.append(enlace.group(0))
+        ultimo = enlace.end()
+    partes.append(_destacar_trozo(linea[ultimo:]))
+    return "".join(partes)
+
+
+def _destacar_trozo(trozo: str) -> str:
+    trozo = _COMANDO.sub(r"「\1」", trozo)
+    #los números que forman parte de un comando ya enmarcado no se tocan
+    piezas = re.split(r"(「[^」]*」)", trozo)
+    return "".join(p if p.startswith("「") else _NUMERO.sub(lambda m: m.group(1).translate(_NEGRITA), p)
+                   for p in piezas)
+
+
+def es_separador(linea: str) -> bool:
+    """Una línea que solo es adorno: el separador (· · · ▰▰▰▰ · · ·) o una barra de bloques."""
+    limpia = _CODIGOS.sub("", linea).replace(" ", "")
+    return bool(limpia) and set(limpia) <= set("·▰▱")
+
+
+def compactar(lineas: list[str]) -> list[str]:
+    """Quita los huecos que sobran: al principio y al final, los repetidos y los que van pegados
+    a una barra (la barra ya separa)."""
+    def vacia(linea: str) -> bool:
+        return _CODIGOS.sub("", linea).strip() == ""
+
+    salida: list[str] = []
+    for linea in lineas:
+        if vacia(linea) and (not salida or vacia(salida[-1]) or es_separador(salida[-1])):
+            continue
+        if es_separador(linea) and salida and vacia(salida[-1]):
+            salida.pop()
+        salida.append(linea)
+    while salida and vacia(salida[-1]):
+        salida.pop()
+    return salida
+
+
+def vestir(texto: str, destacando: bool = True) -> str:
     """Centra todo el mensaje: cada línea sin código pasa a [C] y a los códigos sin C se les
-    añade ([B] -> [CB]). Se aplica justo antes de enviar cualquier cosa."""
+    añade ([B] -> [CB]). Además quita los huecos que sobran y, si destacando, enmarca los
+    comandos y pone los números en negrita. Se aplica justo antes de enviar cualquier cosa."""
     lineas = []
-    for linea in texto.split("\n"):
+    for linea in compactar(texto.split("\n")):
         codigo = _CODIGO_LINEA.match(linea)
-        if codigo is None:
-            lineas.append(f"[C]{linea}")
-        elif "C" not in codigo.group(1):
-            lineas.append(f"[C{codigo.group(1)}]{linea[codigo.end():]}")
-        else:
-            lineas.append(linea)
+        resto = linea[codigo.end():] if codigo else linea
+        if destacando:
+            resto = destacar(resto)
+        letras = codigo.group(1) if codigo else ""
+        if "C" not in letras:
+            letras = "C" + letras
+        lineas.append(f"[{letras}]{resto}")
     return "\n".join(lineas)
+
+
+def lineas_en_pantalla(linea: str) -> int:
+    """Cuántas líneas ocupa en el móvil (las largas se parten en varias)."""
+    largo = len(_CODIGOS.sub("", linea))
+    return max(1, -(-largo // ANCHO_MOVIL))
+
+
+def partir(texto: str, maximo: int = LINEAS_MAXIMAS) -> list[str]:
+    """Parte un mensaje demasiado largo en varios, para que Amino no lo corte con "…ver todo".
+    Corta por las barras y los huecos (entre secciones); si una sección sola no cabe, por
+    líneas. maximo 0: no se parte."""
+    lineas = texto.split("\n")
+    if maximo <= 0 or sum(lineas_en_pantalla(linea) for linea in lineas) <= maximo:
+        return [texto]
+    #primero en secciones: cada barra o hueco cierra una
+    secciones: list[list[str]] = [[]]
+    for linea in lineas:
+        secciones[-1].append(linea)
+        if _CODIGOS.sub("", linea).strip() == "" or es_separador(linea):
+            secciones.append([])
+    mensajes: list[list[str]] = [[]]
+    for seccion_ in (s for s in secciones if s):
+        alto = sum(lineas_en_pantalla(linea) for linea in seccion_)
+        ocupado = sum(lineas_en_pantalla(linea) for linea in mensajes[-1])
+        #si no cabe la sección entera, va a un mensaje nuevo; salvo que el actual sea casi solo
+        #un título: entonces se rellena línea a línea (un título nunca va solo)
+        if mensajes[-1] and ocupado + alto > maximo and ocupado > maximo // 3:
+            mensajes.append([])
+        for linea in seccion_:
+            ocupado = sum(lineas_en_pantalla(x) for x in mensajes[-1])
+            if mensajes[-1] and ocupado + lineas_en_pantalla(linea) > maximo:
+                mensajes.append([])
+            mensajes[-1].append(linea)
+    resultado = []
+    for mensaje in mensajes:
+        limpio = compactar(mensaje)
+        #un separador al final de un trozo sobra (el siguiente mensaje ya separa)
+        while len(limpio) > 1 and es_separador(limpio[-1]):
+            limpio.pop()
+        if limpio:
+            resultado.append("\n".join(limpio))
+    return resultado
 
 
 def quitar_formato(texto: str) -> str:

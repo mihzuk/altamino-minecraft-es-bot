@@ -31,7 +31,7 @@ ETIQUETA_MASCOTA = "Mascota"
 TARJETA_DESDE = "Le conozco desde el {desde}"
 TARJETA_SIN_MENSAJES = "Aún no le he visto escribir por aquí"
 TARJETA_CASADO = "Casado/a con {pareja}"
-PIE_PERFIL = "[C]⛏ ꜰɪᴄʜᴀ ᴅᴇ {nombre} ⛏\n[CI]según mis bigotes"
+PIE_PERFIL = "[C]୨ ꜰɪᴄʜᴀ ᴅᴇ {nombre} ୧\n[CI]según mis bigotes"
 
 
 def perfil(nombre: str, filas: list[tuple[str, str]]) -> str:
@@ -44,7 +44,7 @@ def perfil(nombre: str, filas: list[tuple[str, str]]) -> str:
 
 #cuando Bigotes ve que alguien ha subido de nivel en AltAmino
 SUBIDA_NIVEL = bloque(
-    "[CB]⛏ ¡{nombre} ha subido al nivel {nivel}! ⛏",
+    "[CB]୨ ¡{nombre} ha subido al nivel {nivel}! ୧",
     centrado("¡Enhorabuena! Sigue así y llegarás lejos"),
     cierre(),
 )
@@ -172,7 +172,7 @@ TOP_FILA_CHECKIN = "{dias} días seguidos · nivel {nivel}"
 
 #tarjeta del ranking
 TITULO_TOP = "Top de la comunidad"
-PIE_TOP = "[C]⛏ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ⛏\n[CI]{subtitulo}"
+PIE_TOP = "[C]୨ ᴛᴏᴘ ᴅᴇ ʟᴀ ᴄᴏᴍᴜɴɪᴅᴀᴅ ୧\n[CI]{subtitulo}"
 TOP_FILA_TRIVIA = "{valor} aciertos"
 TOP_FILA_MENSAJES = "{valor} mensajes"
 TOP_FILA_COLECCION = "{valor} mobs"
@@ -259,7 +259,7 @@ GRACIAS_AL_BOT = "¡Miau! Me lo apunto en el corazón, pero los puntos son para 
 GRACIAS_REPETIDAS = "Ya le has dado las gracias hoy. Vuelve mañana."
 GRACIAS_LIMITE = "Hoy ya has dado las gracias {maximo} veces. Mañana podrás dar más."
 GRACIAS_OK = bloque(
-    "[CB]⛏ ¡{de} le da las gracias a {para}! ⛏",
+    "[CB]୨ ¡{de} le da las gracias a {para}! ୧",
     centrado("Ya tiene {total} {puntos} de agradecimiento"),
 )
 
@@ -276,33 +276,33 @@ UNETE_LLENO = (f"Ya estoy en {{maximo}} chats, no doy para más. El staff puede 
 UNETE_ERROR = "No he podido entrar en ese chat ahora mismo. Prueba en un rato."
 UNETE_OK = "¡Hecho! Ya estoy en «{titulo}». Allá voy, con los bigotes bien peinados."
 SALUDO_UNETE = bloque(
-    "[CB]⛏ ¡Hola a todos! ⛏",
+    "[CB]୨ ¡Hola a todos! ୧",
     centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
     centrado("Me ha traído {nombre}"),
     centrado(f"Escribe {P}ayuda para conocerme"),
 )
 #al entrar en un chat porque alguien le invitó desde la app (si no se sabe quién, sin esa línea)
 SALUDO_INVITADO = bloque(
-    "[CB]⛏ ¡Hola a todos! ⛏",
+    "[CB]୨ ¡Hola a todos! ୧",
     centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
     centrado("Gracias por invitarme, {nombre}"),
     centrado(f"Escribe {P}ayuda para conocerme"),
 )
 SALUDO_INVITADO_SIN_NOMBRE = bloque(
-    "[CB]⛏ ¡Hola a todos! ⛏",
+    "[CB]୨ ¡Hola a todos! ୧",
     centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
     centrado(f"Escribe {P}ayuda para conocerme"),
 )
 #cuando le invitan a un grupo privado
 SALUDO_GRUPO = bloque(
-    "[CB]⛏ ¡Hola, pandilla! ⛏",
+    "[CB]୨ ¡Hola, pandilla! ୧",
     centrado("{gracias}Soy " + NOMBRE_BOT + ", el gato de la comunidad"),
     centrado(f"Escribid {P}ayuda para ver lo que sé hacer. ᓚᘏᗢ"),
 )
 GRACIAS_GRUPO = "Gracias por invitarme, {nombre}. "
 #cuando alguien abre un chat privado con Bigotes
 SALUDO_PRIVADO = bloque(
-    "[CB]⛏ ¡Hola{nombre}! ⛏",
+    "[CB]୨ ¡Hola{nombre}! ୧",
     centrado("Aquí me tienes, solo para ti. ᓚᘏᗢ"),
     centrado(f"Escribe {P}ayuda para ver todo lo que sé hacer"),
 )
@@ -331,7 +331,7 @@ def lista_logros(nombre_de: str, filas: list[tuple[str, str, bool]]) -> str:
 
 def logro_desbloqueado(nombre_de: str, logro: str, descripcion: str) -> str:
     return bloque(
-        f"[CB]⛏ {versalitas('¡Logro desbloqueado!')} ⛏",
+        f"[CB]୨ {versalitas('¡Logro desbloqueado!')} ୧",
         centrado(f"{nombre_de} consigue «{logro}»"),
         f"[CI]{descripcion}",
     )

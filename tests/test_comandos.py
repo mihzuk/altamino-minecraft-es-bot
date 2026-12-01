@@ -106,14 +106,17 @@ class TestComandos(unittest.TestCase):
     def test_el_indice_lleva_a_cada_seccion(self):
         indice = responder("!ayuda")
         for clave in ("comunidad", "juegos", "eventos"):
-            self.assertIn(f"!ayuda-{clave}", indice)
+            self.assertIn(clave, indice)
+        self.assertIn("!ayuda-juegos", indice)
         #el staff ve además su sección
         self.assertNotIn("!ayuda-staff", indice)
         self.assertIn("!ayuda-staff", responder("!ayuda", es_staff=True))
+        #y cabe en un solo mensaje del móvil
+        self.assertEqual(len(estilo.partir(estilo.vestir(indice))), 1)
 
     def test_cada_seccion_con_su_comando(self):
         juegos = responder("!ayuda-juegos")
-        self.assertIn("[CB]⛏ ᴊᴜᴇɢᴏꜱ ⛏", juegos)
+        self.assertIn("[CB]୨ ᴊᴜᴇɢᴏꜱ ୧", juegos)
         self.assertIn("[C]◆ !trivia ── una pregunta de Minecraft", juegos)
         self.assertNotIn("!reglas", juegos)
         #también con espacio
@@ -131,7 +134,7 @@ class TestComandos(unittest.TestCase):
         self.assertIn("Bigotes delante", responder("!ayuda top-mensajes"))
 
     def test_titulo_de_seccion_con_varias_palabras(self):
-        self.assertEqual(estilo.titulo_seccion("Para todos"), "[CB]⛏ ᴘᴀʀᴀ ᴛᴏᴅᴏꜱ ⛏")
+        self.assertEqual(estilo.titulo_seccion("Para todos"), "[CB]୨ ᴘᴀʀᴀ ᴛᴏᴅᴏꜱ ୧")
 
 
 class TestEstilo(unittest.TestCase):
@@ -150,7 +153,7 @@ class TestEstilo(unittest.TestCase):
     def test_los_mensajes_largos_usan_formato(self):
         for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex", ["Respeta"], "", [], [])):
             #empiezan con el título entre picos y llevan la barra de bloques
-            self.assertTrue(texto.startswith(f"[CB]{estilo.PICO} "))
+            self.assertTrue(texto.startswith(f"[CB]{estilo.ABRE} "))
             self.assertIn(estilo.SEPARADOR, texto)
 
 
@@ -1601,7 +1604,7 @@ class TestMantenimiento(unittest.TestCase):
         avisados = [chat for chat, _ in self.falso.enviados]
         self.assertEqual(avisados, ["chat-general", "chat-grupo"])
         self.assertIn("nuevas funciones", self.falso.enviados[0][1])
-        self.assertTrue(self.falso.biografia.startswith("[CB]⛏ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ⛏\n[CI]nuevas funciones"))
+        self.assertTrue(self.falso.biografia.startswith("[CB]୨ ᴇɴ ᴍᴀɴᴛᴇɴɪᴍɪᴇɴᴛᴏ ୧\n[CI]nuevas funciones"))
         self.assertTrue(self.falso.biografia.endswith("¡Miau! Soy Bigotes"))
         self.assertEqual(self.apagado, [True])
 
@@ -2912,3 +2915,38 @@ class TestConfig(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLegibilidad(unittest.TestCase):
+    def test_destaca_comandos_y_numeros(self):
+        self.assertEqual(estilo.destacar("Escribe !diario y gana 120 esmeraldas"),
+                         "Escribe 「!diario」 y gana 𝟏𝟐𝟎 esmeraldas")
+        self.assertEqual(estilo.destacar("Tienes 1.000 (50 %)"), "Tienes 𝟏.𝟎𝟎𝟎 (𝟓𝟎 %)")
+        #los números de un comando no se tocan
+        self.assertEqual(estilo.destacar("!votar 2"), "「!votar」 𝟐")
+        self.assertEqual(estilo.destacar("!8ball pregunta"), "「!8ball」 pregunta")
+
+    def test_lo_que_no_se_toca(self):
+        for texto in ("¡Hola!", "a las 18:00", "el 5/12", "mc.ejemplo.com:25565", "https://a.com/x?id=12",
+                      "Steve123", "v1.20"):
+            self.assertEqual(estilo.destacar(texto), texto)
+
+    def test_compacta_los_huecos(self):
+        lineas = ["", "[CB]Título", "[C]", "", estilo.SEPARADOR, "[C]", "texto", "", ""]
+        self.assertEqual(estilo.compactar(lineas), ["[CB]Título", estilo.SEPARADOR, "texto"])
+
+    def test_parte_los_mensajes_largos(self):
+        corto = "\n".join(f"[C]línea {i}" for i in range(5))
+        self.assertEqual(estilo.partir(corto, 18), [corto])
+        largo = "\n".join([*(f"[C]línea {i}" for i in range(12)), estilo.SEPARADOR,
+                           *(f"[C]otra {i}" for i in range(12))])
+        trozos = estilo.partir(largo, 18)
+        self.assertEqual(len(trozos), 2)
+        #corta por la sección y no deja el separador colgando al final
+        self.assertTrue(trozos[1].startswith("[C]otra 0"))
+        self.assertFalse(estilo.es_separador(trozos[0].split("\n")[-1]))
+        #nada se pierde
+        self.assertEqual(sum(t.count("línea") + t.count("otra") for t in trozos), 24)
+        #las líneas largas cuentan como varias en el móvil
+        self.assertEqual(estilo.lineas_en_pantalla("[C]" + "x" * 70), 3)
+        self.assertEqual(estilo.partir(largo, 0), [largo])

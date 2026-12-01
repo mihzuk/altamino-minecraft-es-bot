@@ -30,6 +30,8 @@ class Ajuste:
 
 AJUSTES: dict[str, Ajuste] = {
     "formato": Ajuste("usar los códigos de formato de Amino ([C], [B]...)", "si-no", "si", "formato"),
+    "lineas-mensaje": Ajuste("cuántas líneas caben en un mensaje antes de que Amino lo corte con «…ver todo» "
+                             "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "18"),
     "tarjetas": Ajuste("responder a !perfil, !top y !ship con una tarjeta como imagen", "si-no", "si",
                        "tarjetas"),
     "bienvenida-muro": Ajuste("dar la bienvenida en el muro a quien entra en la comunidad", "si-no", "si",

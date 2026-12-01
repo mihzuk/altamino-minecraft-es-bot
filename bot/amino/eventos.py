@@ -79,6 +79,8 @@ INTERVALO_SEGUIR = 180
 INTERVALO_ASCENSOS = 300
 #anti-raid: pausa entre cerrar un chat y el siguiente
 PAUSA_SILENCIO = 0.5
+#pausa entre los trozos de un mensaje largo
+PAUSA_TROZOS = 0.4
 #"Bigotes está escribiendo...": el aviso de fin por el websocket, y cuántos segundos como mucho
 #se deja puesto si no llega a contestar
 FIN_ESCRIBIENDO = 306
@@ -150,10 +152,13 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     tiempo.usar_zona(ajustes.valor("zona-horaria"))
     limite_comandos = Limitador(ajustes.numero("espera"))
 
-    def dar_formato(texto: str) -> str:
-        """Todo lo que escribe Bigotes pasa por aquí: centrado con el estilo de Minecraft, o sin
-        códigos si el formato está apagado con !config formato no."""
-        return estilo.vestir(texto) if ajustes.si("formato") else estilo.quitar_formato(texto)
+    def dar_formato(texto: str, destacando: bool = True) -> str:
+        """Todo lo que escribe Bigotes pasa por aquí: centrado, compacto y con lo importante
+        destacado, o sin códigos si el formato está apagado con !config formato no."""
+        if ajustes.si("formato"):
+            return estilo.vestir(texto, destacando)
+        return estilo.quitar_formato(texto)
+
     limite_bienvenidas = Limitador(ESPERA_BIENVENIDA)
     limite_despedidas = Limitador(ESPERA_BIENVENIDA)
     limite_afk = Limitador(60)
@@ -711,20 +716,31 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         except Exception as error:
             log.debug("No pude dejar de escribir en %s: %s", chat_id, error)
 
-    async def enviar(sub_client, chat_id: str, texto: str, **opciones) -> None:
-        #todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio
-        texto = dar_formato(texto)
+    async def enviar(sub_client, chat_id: str, texto: str, destacando: bool = True, **opciones) -> None:
+        """Todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio. Si
+        no cabe en la pantalla del móvil, se manda en varios mensajes (por secciones): la cita
+        va en el primero y cada mención en el trozo donde sale su nombre."""
+        trozos = estilo.partir(dar_formato(texto, destacando), int(ajustes.numero("lineas-mensaje")))
+        menciones = opciones.pop("mentionUserIds", None)
         try:
-            await sub_client.send_message(chat_id, texto, **opciones)
+            for i, trozo in enumerate(trozos):
+                if i:
+                    opciones.pop("replyId", None)
+                    await asyncio.sleep(PAUSA_TROZOS)
+                suyas = menciones if len(trozos) == 1 or (menciones and estilo.INICIO_MENCION in trozo) else None
+                await sub_client.send_message(chat_id, trozo, mentionUserIds=suyas, **opciones)
         finally:
             await dejar_de_escribir(chat_id)
 
     async def enviar_imagen(sub_client, chat_id: str, texto: str, imagen: bytes,
                             reply_id: str | None = None, menciones: list[str] | None = None) -> None:
-        """Imagen y texto en un mismo mensaje."""
-        texto = dar_formato(texto)
+        """Imagen y texto en un mismo mensaje (si el texto es largo, lo que no cabe va detrás)."""
+        trozos = estilo.partir(dar_formato(texto), int(ajustes.numero("lineas-mensaje")))
         try:
-            await api.enviar_imagen(sub_client, sub_client.comId, chat_id, texto, imagen, reply_id, menciones)
+            await api.enviar_imagen(sub_client, sub_client.comId, chat_id, trozos[0], imagen, reply_id, menciones)
+            for trozo in trozos[1:]:
+                await asyncio.sleep(PAUSA_TROZOS)
+                await sub_client.send_message(chat_id, trozo)
         finally:
             await dejar_de_escribir(chat_id)
 
@@ -1080,7 +1096,8 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
         if separado[0] not in comandos.COMANDOS:
             texto_tag = tags.obtener(db, str(event.comId), separado[0])
             if texto_tag and limite_comandos.permitir(msg.chatId, autor.userId):
-                await enviar(event.sub_client, msg.chatId, texto_tag)
+                #lo que escribió el staff va tal cual (solo centrado)
+                await enviar(event.sub_client, msg.chatId, texto_tag, destacando=False)
             return
         #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
         limite_comandos.espera = ajustes.numero("espera")
