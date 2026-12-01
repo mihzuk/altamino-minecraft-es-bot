@@ -419,6 +419,16 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!perfil"))
         client.typing.assert_awaited_once_with("chat-1", 123)
 
+    async def test_check_in_una_vez_al_dia(self):
+        with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            await asyncio.sleep(0.05)
+        check_ins = [p for p in sub.peticiones if p[1] == "/x123/s/check-in"]
+        self.assertEqual(len(check_ins), 1)
+        self.assertEqual(check_ins[0][0], "POST")
+        self.assertIn("timezone", check_ins[0][2])
+
     async def test_se_marca_en_linea(self):
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01):
             client, sub = self.preparar(comunidad_id="123")

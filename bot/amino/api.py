@@ -72,6 +72,16 @@ async def poner_en_linea(sub_client, com_id, user_id: str, en_linea: bool = True
                   "timestamp": int(time.time() * 1000)})
 
 
+#check-in diario
+
+async def check_in(sub_client, com_id, minutos_zona: int) -> dict:
+    """El check-in del día en la comunidad, como el botón de la app. minutos_zona: la diferencia
+    de la hora de la comunidad con la UTC, en minutos (Colombia: -300). Devuelve la respuesta
+    tal cual (api:statuscode 0 si fue bien)."""
+    return await _pedir(sub_client, "POST", f"/x{com_id}/s/check-in",
+                        {"timezone": minutos_zona, "timestamp": int(time.time() * 1000)})
+
+
 #chats
 
 async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None) -> list[dict]:

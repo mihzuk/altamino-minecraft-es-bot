@@ -43,6 +43,8 @@ AJUSTES: dict[str, Ajuste] = {
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
     "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "
                             "curador o líder)", "si-no", "no"),
+    "check-in": Ajuste("que Bigotes haga el check-in diario en sus comunidades (sube de nivel como un miembro "
+                       "más)", "si-no", "si"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",
                  "si-no", "no"),

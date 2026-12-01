@@ -20,6 +20,7 @@ from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 from bot.sistemas import (
     afk,
     agenda,
+    checkin,
     cumpleanos,
     curiosidades,
     equipo,
@@ -348,6 +349,27 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             except Exception as error:
                 log.warning("No pude encender el «en línea» del perfil en %s: %s", com_id, error)
 
+    async def hacer_check_in() -> None:
+        """El check-in diario de Bigotes en cada comunidad (una vez al día; si falla, mañana)."""
+        if not ajustes.si("check-in"):
+            return
+        for com_id in list(comunidades):
+            if not checkin.toca(db, com_id):
+                continue
+            checkin.apuntar(db, com_id)
+            try:
+                respuesta = await api.check_in(client.get_community_client(int(com_id)), com_id,
+                                               checkin.minutos_zona())
+            except Exception as error:
+                log.warning("No pude hacer el check-in en %s: %s", com_id, error)
+                continue
+            bien, dias = checkin.resultado(respuesta)
+            if bien:
+                log.info("Check-in hecho en la comunidad %s%s", com_id, f" ({dias} días seguidos)" if dias else "")
+            else:
+                log.warning("AltAmino no aceptó el check-in en %s: %s", com_id,
+                            respuesta.get("api:message") or respuesta.get("api:statuscode"))
+
     async def poner_titulos() -> None:
         """Los títulos de AltAmino ganados (si Bigotes es staff y el ajuste está encendido)."""
         if ajustes.si("titulos-amino"):
@@ -437,7 +459,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             for revisar in (mantener_en_linea, revisar_sorteos, revisar_recordatorios, revisar_cumpleanos,
                             revisar_bienvenidas, revisar_versiones, revisar_agenda, revisar_muro,
                             publicar_resumen, revisar_retos, publicar_dato, revisar_partidas,
-                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos,
+                            revisar_encadenadas, revisar_adivinanzas, revisar_jefes, cerrar_temporadas, poner_titulos, hacer_check_in,
                             hacer_copia):
                 try:
                     await revisar()
