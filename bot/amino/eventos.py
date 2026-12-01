@@ -22,6 +22,7 @@ from bot.sistemas import (
     agenda,
     cumpleanos,
     curiosidades,
+    equipo,
     externo,
     logros,
     muro,
@@ -61,7 +62,10 @@ DURACION_ENCUESTA = encuestas_mod.DURACION
 #cada cuántos segundos se mira si algún sorteo ha terminado o toca algún recordatorio
 #(las pruebas lo acortan)
 INTERVALO_VIGILANCIA = 15
-#cada cuántos segundos se mira si ha entrado alguien nuevo en la comunidad
+#cada cuántos segundos se mira si ha entrado alguien nuevo en la comunidad (para la bienvenida
+#en el muro: AltAmino no avisa, así que hay que mirarlo a menudo para que llegue enseguida)
+INTERVALO_BIENVENIDAS = 30
+#cada cuántos segundos se miran los comentarios nuevos del muro de Bigotes
 INTERVALO_MIEMBROS = 300
 #a partir de qué hora (la del ordenador del bot) se felicitan los cumpleaños
 HORA_CUMPLEANOS = 10
@@ -235,10 +239,12 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             return
         ahora = time.time()
         for com_id in list(comunidades):
-            if ahora - ultima_revision_miembros.get(com_id, 0) < INTERVALO_MIEMBROS:
+            if ahora - ultima_revision_miembros.get(com_id, 0) < INTERVALO_BIENVENIDAS:
                 continue
             ultima_revision_miembros[com_id] = ahora
             sub_client = client.get_community_client(int(com_id))
+            #de paso, el staff queda consultado de antemano: así la bienvenida del chat no espera
+            await equipo.actual(sub_client, com_id)
             perfiles = await api.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
             for user_id, nick in bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora):
                 try:

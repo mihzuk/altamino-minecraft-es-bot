@@ -648,7 +648,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             return {"uid": uid, "nickname": nick, "createdTime": ahora}
 
         with mock.patch("bot.amino.eventos.INTERVALO_VIGILANCIA", 0.01), \
-             mock.patch("bot.amino.eventos.INTERVALO_MIEMBROS", 0):
+             mock.patch("bot.amino.eventos.INTERVALO_BIENVENIDAS", 0):
             client, sub = self.preparar()
             sub.recientes = [miembro("uid-viejo", "Viejo")]
             #un mensaje cualquiera: así el bot sabe en qué comunidad está
