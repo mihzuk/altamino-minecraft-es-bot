@@ -32,6 +32,21 @@ Las pruebas simulan mensajes del servidor, así que no necesitan conexión ni cr
 comparten (bases de datos en memoria, el contexto de un comando, AltAmino de mentira) está en
 `tests/ayudantes.py`.
 
+## Despliegue
+
+El bot en vivo se despliega desde la rama **`production`**, nunca desde `main`:
+
+```
+push a main ──► GitHub Actions: ruff + pruebas (Linux 3.11 y 3.13, Windows 3.13)
+                   ├── todo pasa ──► Actions avanza production a ese commit ──► se despliega
+                   └── algo falla ──► production no se toca: el bot sigue con la versión buena
+```
+
+- Nadie hace push a `production` a mano: la mueve el último paso del workflow («Pasar a
+  production»), y solo hacia delante. Está protegida contra force push y contra borrarla.
+- Para volver a una versión anterior, revierte el commit en `main` (`git revert`): pasa las
+  pruebas y llega a `production` como cualquier otro cambio.
+
 ## Estructura
 
 ```
