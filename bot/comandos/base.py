@@ -1,7 +1,11 @@
 """El registro de comandos, el contexto de cada mensaje y utilidades comunes."""
 
+from __future__ import annotations
+
 import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Protocol, TypedDict
 
 from bot import textos
 from bot.amino import fotos
@@ -18,6 +22,31 @@ from bot.nucleo import tiempo
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import escribir_duracion
+
+#solo para los tipos: el editor y las herramientas los ven, pero no se cargan al ejecutar
+if TYPE_CHECKING:
+    from altamino.clients._async.client import Client
+    from altamino.clients._async.sub_client import SubClient
+    from altamino.objects.resp import UserProfile
+
+    from bot.funciones.jefes.jefes import Actividad
+    from bot.funciones.mesa.partidas.adivina import GestorAdivina
+    from bot.funciones.utilidades.ia import IA
+
+
+class EnviarA(Protocol):
+    """Escribe en otro chat (la usa !unete para saludar al entrar, o el staff para avisos)."""
+
+    def __call__(self, chat_id: str, texto: str, menciones: list[str] | None = None) -> Awaitable[None]: ...
+
+
+class Respondido(TypedDict):
+    """El mensaje al que responde el comando."""
+
+    user_id: str | None
+    nickname: str | None
+    texto: str | None
+    message_id: str | None
 
 
 @dataclass
@@ -37,7 +66,7 @@ class Contexto:
     encendido_desde: float = 0.0
     comandos_respondidos: int = 0
     #perfil de AltAmino (nivel, reputación) de la persona que se consulta, si el comando lo pide
-    perfil_nativo: object | None = None
+    perfil_nativo: UserProfile | None = None
     #el chat donde se escribió el comando
     chat_id: str = ""
     #mensajes borrados recientes (solo en memoria) y partidas de trivia
@@ -45,7 +74,7 @@ class Contexto:
     trivia: GestorTrivia | None = None
     encuestas: GestorEncuestas | None = None
     #para los comandos que necesitan preguntar algo a AltAmino (como !top)
-    sub_client: object | None = None
+    sub_client: SubClient | None = None
     #si es True, !perfil y !top responden con una tarjeta como imagen
     tarjetas: bool = False
     #enlace de la foto de perfil de Bigotes en AltAmino, para firmar las tarjetas
@@ -53,30 +82,32 @@ class Contexto:
     #propuestas de matrimonio pendientes (solo en memoria)
     propuestas: GestorPropuestas | None = None
     #el cliente general de AltAmino (para leer enlaces) y una función para escribir en otro chat
-    cliente: object | None = None
-    enviar_a: object | None = None
+    cliente: Client | None = None
+    enviar_a: EnviarA | None = None
     #para apagar el bot (lo usa !mantenimiento)
-    apagar: object | None = None
+    apagar: Callable[[], None] | None = None
     #los ajustes que el staff cambia con !config
     ajustes: Ajustes | None = None
-    #el mensaje al que responde el comando, si responde a alguno: {"user_id", "nickname", "texto"}
-    respondido: dict | None = None
+    #el mensaje al que responde el comando, si responde a alguno
+    respondido: Respondido | None = None
     #las partidas de juegos de mesa y los ahorcados en marcha (solo en memoria)
     partidas: GestorPartidas | None = None
     ahorcados: GestorAhorcado | None = None
     blackjack: GestorBlackjack | None = None
     encadenadas: GestorEncadenada | None = None
     #la IA de Bigotes (para !bigotes)
-    ia: object | None = None
+    ia: IA | None = None
     #quién escribe en cada chat (para la vida de los jefes que invoca el staff)
-    actividad: object | None = None
+    actividad: Actividad | None = None
     #las partidas de "adivina el mob" (solo en memoria)
-    adivinanzas: object | None = None
+    adivinanzas: GestorAdivina | None = None
 
 
 @dataclass(frozen=True)
 class Comando:
-    accion: object
+    #la función del comando: recibe el contexto y devuelve el texto, una Respuesta o None (o
+    #una corrutina que lo devuelve)
+    accion: Callable[[Contexto], Any]
     solo_staff: bool = False
     #si es True, antes de responder se consulta en AltAmino el perfil de quien se mira
     perfil_nativo: bool = False
@@ -94,7 +125,7 @@ COMANDOS: dict[str, Comando] = {}
 #registra con @pendiente(prioridad) una función (ctx, acepta) que responde si esa persona tiene
 #algo suyo esperando respuesta, o devuelve None si no tiene nada. Si tiene varias cosas, contesta
 #primero a la de menor prioridad: (prioridad, función)
-PENDIENTES: list[tuple[int, object]] = []
+PENDIENTES: list[tuple[int, Callable[[Contexto, bool], Any]]] = []
 
 
 def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
@@ -119,7 +150,7 @@ def pendiente(prioridad: int):
     return registrar
 
 
-def _contestar(ctx: "Contexto", acepta: bool):
+def _contestar(ctx: Contexto, acepta: bool):
     for _, funcion in PENDIENTES:
         respuesta = funcion(ctx, acepta)
         if respuesta is not None:
