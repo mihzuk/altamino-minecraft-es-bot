@@ -167,7 +167,10 @@ class Mensajes(Moderacion):
         self.db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
         resumen.contar_mensaje(self.db, event.comId, autor.userId, autor.nickname)
         self.actividad.registrar(msg.chatId, autor.userId)
-        self.comunidades.add(str(event.comId))
+        if str(event.comId) not in self.comunidades:
+            #así quien monta su Bigotes ve el ID que poner en BOT_COMUNIDAD_ID
+            log.info("Trabajando en la comunidad %s", event.comId)
+            self.comunidades.add(str(event.comId))
         await self.revisar_nivel(event, autor)
         #lo recuerdo un rato por si lo borran (solo en memoria)
         self.registro_borrados.guardar(msg.chatId, msg.messageId,

@@ -4,11 +4,12 @@
   Bot Minecraft ES
 </h1>
 
-<p align="center">El bot de la comunidad <a href="https://altamino.top/c/MinecraftES">Minecraft ES</a> de <a href="https://altamino.top/">AltAmino</a>.</p>
+<p align="center">El bot de la comunidad <a href="https://altamino.top/c/MinecraftES">Minecraft ES</a> de <a href="https://altamino.top/">AltAmino</a>.<br>De código abierto: cualquier comunidad puede <a href="#monta-tu-propio-bigotes">montar el suyo</a>.</p>
 
 <p align="center">
   <a href="https://altamino.top/c/MinecraftES"><img src="https://img.shields.io/badge/%C3%BAnete%20a%20la%20comunidad-Minecraft%20ES-5fa53b?style=flat-square" alt="Únete Minecraft ES"></a>
   <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml"><img src="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Pruebas"></a>
+  <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/releases"><img src="https://img.shields.io/github/v/release/mihzuk/altamino-minecraft-es-bot?style=flat-square&label=versi%C3%B3n&color=5fa53b" alt="Versión"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="https://github.com/altamino/altamino.py"><img src="https://img.shields.io/badge/hecho%20con-altamino.py-8b5cf6?style=flat-square" alt="Hecho con altamino.py"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-5fa53b?style=flat-square" alt="Licencia MIT"></a>
@@ -17,7 +18,7 @@
 <p align="center">
   <a href="#conoce-a-bigotes">Bigotes</a> ·
   <a href="#tarjetas-de-ejemplo">Tarjetas</a> ·
-  <a href="#inicio-rápido">Inicio rápido</a> ·
+  <a href="#monta-tu-propio-bigotes">Monta tu Bigotes</a> ·
   <a href="#comandos">Comandos</a> ·
   <a href="#contribuir">Contribuir</a> ·
   <a href="#créditos">Créditos</a> ·
@@ -59,21 +60,77 @@ son ficticios; no son capturas de conversaciones reales.
   </tr>
 </table>
 
-## Inicio rápido
+## Monta tu propio Bigotes
 
-```powershell
+Bigotes es de código abierto: cualquier comunidad de AltAmino puede tener el suyo, gratis.
+
+### Lo que necesitas
+
+- [Python 3.11 o superior](https://www.python.org/downloads/) y [Git](https://git-scm.com/downloads)
+- Una cuenta de AltAmino **solo para el bot** (no uses la tuya), unida a tu comunidad
+
+### 1. Descargarlo e instalarlo
+
+```bash
 git clone https://github.com/mihzuk/altamino-minecraft-es-bot.git
 cd altamino-minecraft-es-bot
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate          # en Linux o macOS: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env
+```
+
+### 2. Darle la cuenta
+
+Copia `.env.example` como `.env` (`copy .env.example .env` en Windows, `cp` en Linux o macOS) y
+pon el correo y la contraseña de la cuenta del bot en `BOT_EMAIL` y `BOT_PASSWORD`. El `.env` es
+secreto: no se sube a ningún sitio.
+
+### 3. Encenderlo
+
+```bash
 python main.py
 ```
 
-Antes de arrancar, pon el correo y la contraseña de la cuenta del bot en `.env` (lo demás está explicado en [`.env.example`](.env.example)). Los ajustes del día a día se cambian desde el chat con `!config`.
+- La primera vez escribe un **Device ID**: guárdalo en el `.env` como `BOT_DEVICE_ID`, para que
+  AltAmino vea siempre el mismo dispositivo.
+- Cuando alguien le escriba, sale en la consola `Trabajando en la comunidad 123`. Pon ese número
+  en `BOT_COMUNIDAD_ID` si quieres que solo responda allí.
 
-Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a los chats donde debe responder.
+### 4. Prepararlo en la comunidad
+
+- **Invítalo a los chats** desde la app, como a cualquier miembro: entra solo.
+- **Hazlo curador** desde el menú de staff: acepta solo, y así puede borrar spam y poner títulos.
+  Para cerrar chats en un raid, hazlo también coanfitrión de esos chats.
+- Escribe `!config` en un chat: ahí se encienden y apagan sus funciones (moderación, likes,
+  bienvenidas, IA...). `!ayuda-staff` tiene el resto de herramientas del staff.
+
+### 5. Tenerlo encendido siempre
+
+El bot solo responde mientras `python main.py` está en marcha. Para que esté despierto a todas
+horas, súbelo a un hosting de Python (Bigotes vive en [Wispbyte](https://wispbyte.com), que tiene
+plan gratis), a un VPS o a un ordenador que no se apague. En el servidor, el `.env` se crea a mano
+igual que en el paso 2.
+
+### Hacerlo de tu comunidad
+
+Bigotes viene pensado para Minecraft, pero casi todo lo propio de Minecraft está en archivos JSON
+de [`bot/datos/`](bot/datos/) que se cambian sin tocar código: la trivia, los consejos, los
+datos curiosos, los retos, los dilemas y las palabras del ahorcado. Las normas se cambian desde el
+chat con `!regla`, y la forma de hablar de la IA está en
+[`bot/datos/personalidad.txt`](bot/datos/personalidad.txt).
+
+### Actualizarlo
+
+Las novedades de cada versión están en las [Releases](https://github.com/mihzuk/altamino-minecraft-es-bot/releases)
+y en el [CHANGELOG](CHANGELOG.md). En GitHub, **Watch → Custom → Releases** te avisa de cada una.
+Para actualizar:
+
+```bash
+git pull
+pip install -r requirements.txt
+```
+
+Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env` no se tocan.
 
 ## Comandos
 
