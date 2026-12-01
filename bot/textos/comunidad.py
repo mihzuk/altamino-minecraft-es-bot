@@ -281,7 +281,19 @@ SALUDO_UNETE = bloque(
     centrado("Me ha traído {nombre}"),
     centrado(f"Escribe {P}ayuda para conocerme"),
 )
-SALIR_NO = "Solo el staff o el anfitrión del chat pueden pedirme que me vaya."
+#al entrar en un chat porque alguien le invitó desde la app (si no se sabe quién, sin esa línea)
+SALUDO_INVITADO = bloque(
+    "[CB]✦ ¡Hola a todos! ✦",
+    centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
+    centrado("Gracias por invitarme, {nombre}"),
+    centrado(f"Escribe {P}ayuda para conocerme"),
+)
+SALUDO_INVITADO_SIN_NOMBRE = bloque(
+    "[CB]✦ ¡Hola a todos! ✦",
+    centrado("Soy " + NOMBRE_BOT + ", el gato guardián de la comunidad"),
+    centrado(f"Escribe {P}ayuda para conocerme"),
+)
+SALIR_NO ="Solo el staff o el anfitrión del chat pueden pedirme que me vaya."
 SALIR_ERROR = "No he podido salir del chat. Prueba otra vez en un rato."
 DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrarme. ᓚᘏᗢ"
 

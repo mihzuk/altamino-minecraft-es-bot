@@ -108,7 +108,7 @@ COMANDOS_LENTOS = {"bigotes", "wiki", "server", "novedades"}
 #se pueden construir encima (contestar al muro al momento, entrar al ser invitado...)
 AVISOS_A_DESCUBRIR = (
     wsEvent.on_comment, wsEvent.on_reply, wsEvent.on_user_membership, wsEvent.on_vote_up,
-    wsEvent.on_chat_invite, wsEvent.on_chat_tip, wsEvent.on_voice_chat_start, wsEvent.on_video_chat_start,
+    wsEvent.on_chat_tip, wsEvent.on_voice_chat_start, wsEvent.on_video_chat_start,
     wsEvent.on_screen_room_start, wsEvent.on_chat_pin_announcement, wsEvent.on_chat_title_changed,
     wsEvent.on_chat_add_cohost, wsEvent.on_join_request_received, wsEvent.on_strike_message,
 )
@@ -971,6 +971,30 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
 
     for _tipo in AVISOS_A_DESCUBRIR:
         client.event(_tipo)(apuntar_aviso(_tipo))
+
+    @client.event(wsEvent.on_chat_invite)
+    async def al_ser_invitado(event):
+        """Si alguien invita a Bigotes a un chat desde la app, entra solo y saluda (con las mismas
+        reglas que !unete: de su comunidad y sin pasar del máximo de chats; aquí también valen
+        los de grupo, porque quien invita ya está dentro)."""
+        aviso = event.payload
+        chat_id = aviso.chatId
+        if not chat_id or event.sub_client is None:
+            return
+        if config.comunidad_id and str(event.comId) != str(config.comunidad_id):
+            return
+        quien = aviso.nickname or aviso.author.nickname
+        fallo, titulo = await comandos.comunidad.entrar_en_chat(
+            event.sub_client, event.comId, chat_id, comandos.comunidad.TIPOS_INVITACION)
+        if fallo:
+            log.info("Invitación al chat «%s» sin aceptar: %s", titulo, fallo)
+            return
+        log.info("Me invitaron al chat «%s» y he entrado", titulo)
+        if quien:
+            saludo = textos.SALUDO_INVITADO.format(nombre=textos.nombre(quien))
+        else:
+            saludo = textos.SALUDO_INVITADO_SIN_NOMBRE
+        await enviar(event.sub_client, chat_id, saludo)
 
     @client.event(wsEvent.on_group_member_leave)
     async def al_salir_alguien(event):

@@ -88,7 +88,7 @@ Necesitas Python 3.11 o superior y una cuenta de AltAmino para el bot, unida a l
 | `!gracias` | `!gracias @alguien` le da un punto de agradecimiento (también vale `!rep`). Hasta 3 al día, a personas distintas. Salen en `!perfil` y en `!top-gracias` |
 | `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
 | `!top-rep` | Rankings de la comunidad: `!top-actividad`, `!top-dia`, `!top-check`, `!top-quiz`, `!top-mensajes` y `!top-gracias` |
-| `!unete` | `!unete` y el enlace de un chat público de la comunidad: Bigotes entra y saluda (como mucho en 20 chats) |
+| `!unete` | Lo más fácil: invita a Bigotes al chat desde la app y entra solo (chats públicos o de grupo). También vale `!unete` y el enlace de un chat público, escrito en un chat donde ya esté. Como mucho en 20 chats |
 
 ### Juegos
 

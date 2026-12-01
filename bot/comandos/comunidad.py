@@ -183,9 +183,30 @@ CHAT_PUBLICO = 2
 OBJETO_CHAT = 12
 
 
-async def _mis_chats(ctx: Contexto) -> list[str]:
-    """IDs de los chats donde está Bigotes."""
-    return [c["threadId"] for c in await api.chats_del_bot(ctx.sub_client, ctx.com_id)]
+#chats en los que entra si alguien le invita desde la app: públicos y de grupo (los privados no,
+#para que los mensajes privados no llenen el máximo de chats)
+CHAT_GRUPO = 1
+TIPOS_INVITACION = (CHAT_GRUPO, CHAT_PUBLICO)
+
+
+async def entrar_en_chat(sub_client, com_id, chat_id: str, tipos: tuple[int, ...]) -> tuple[str | None, str]:
+    """Bigotes entra en un chat de la comunidad si es de uno de esos tipos y no ha llegado al
+    máximo. Devuelve (None si entró o el texto de por qué no, el título del chat). Lo usan
+    !unete y las invitaciones de la app."""
+    try:
+        chat = await sub_client.get_chat(chat_id)
+        titulo = getattr(chat, "title", None) or "ese chat"
+        if getattr(chat, "type", None) not in tipos:
+            return textos.UNETE_NO_PUBLICO, titulo
+        mis_chats = [c["threadId"] for c in await api.chats_del_bot(sub_client, com_id)]
+        if chat_id in mis_chats:
+            return textos.UNETE_YA_ESTOY, titulo
+        if len(mis_chats) >= MAX_CHATS:
+            return textos.UNETE_LLENO.format(maximo=MAX_CHATS), titulo
+        await sub_client.join_chat(chat_id)
+    except Exception:
+        return textos.UNETE_ERROR, "ese chat"
+    return None, titulo
 
 
 @comando("unete")
@@ -206,19 +227,9 @@ async def _unete(ctx: Contexto) -> str:
     chat_id = info.objectId
     if chat_id == ctx.chat_id:
         return textos.UNETE_YA_ESTOY
-    try:
-        chat = await ctx.sub_client.get_chat(chat_id)
-        if getattr(chat, "type", None) != CHAT_PUBLICO:
-            return textos.UNETE_NO_PUBLICO
-        mis_chats = await _mis_chats(ctx)
-        if chat_id in mis_chats:
-            return textos.UNETE_YA_ESTOY
-        if len(mis_chats) >= MAX_CHATS:
-            return textos.UNETE_LLENO.format(maximo=MAX_CHATS)
-        await ctx.sub_client.join_chat(chat_id)
-    except Exception:
-        return textos.UNETE_ERROR
-    titulo = getattr(chat, "title", None) or "ese chat"
+    fallo, titulo = await entrar_en_chat(ctx.sub_client, ctx.com_id, chat_id, (CHAT_PUBLICO,))
+    if fallo:
+        return fallo
     if ctx.enviar_a is not None:
         try:
             await ctx.enviar_a(chat_id, textos.SALUDO_UNETE.format(nombre=textos.nombre(ctx.autor_nick)))

@@ -393,6 +393,65 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         self.assertTrue(any(e["mensaje"].startswith("⚔ Alex") for e in sub.enviados[antes:]))
 
+    def preparar_chats(self, sub, tipo=2, mis_chats=()):
+        """El chat al que invitan a Bigotes ("chat-nuevo") y los chats donde ya está."""
+        sub.unidos = []
+
+        async def get_chat(chat_id):
+            return mock.Mock(type=tipo, title="Construcciones")
+
+        async def join_chat(chat_id):
+            sub.unidos.append(chat_id)
+
+        sub.get_chat, sub.join_chat = get_chat, join_chat
+        original = sub.make_async_request
+
+        async def peticion(metodo, ruta, datos=None):
+            if "type=joined-me" in ruta:
+                sub.peticiones.append((metodo, ruta, datos))
+                return RespuestaJson({"threadList": [{"threadId": c, "type": 2} for c in mis_chats]})
+            return await original(metodo, ruta, datos)
+
+        sub.make_async_request = peticion
+
+    def invitacion(self, com_id=123, nick="Alex"):
+        payload = {"notifType": 21, "ndcId": com_id, "tid": "chat-nuevo"}
+        if nick:
+            payload["nickname"] = nick
+        return {"t": 10, "o": {"ndcId": com_id, "payload": payload}}
+
+    async def test_entra_al_ser_invitado(self):
+        client, sub = self.preparar()
+        self.preparar_chats(sub)
+        await client.call(self.invitacion())
+        self.assertEqual(sub.unidos, ["chat-nuevo"])
+        self.assertEqual(sub.enviados[-1]["chatId"], "chat-nuevo")
+        self.assertIn("Gracias por invitarme, Alex", sub.enviados[-1]["mensaje"])
+
+    async def test_invitacion_sin_saber_quien(self):
+        client, sub = self.preparar()
+        self.preparar_chats(sub, tipo=1)
+        await client.call(self.invitacion(nick=None))
+        self.assertEqual(sub.unidos, ["chat-nuevo"])
+        self.assertNotIn("invitarme", sub.enviados[-1]["mensaje"])
+
+    async def test_invitaciones_que_no_acepta(self):
+        #un chat privado
+        client, sub = self.preparar()
+        self.preparar_chats(sub, tipo=0)
+        await client.call(self.invitacion())
+        #ya está en el máximo de chats
+        client2, sub2 = self.preparar()
+        self.preparar_chats(sub2, mis_chats=[f"chat-{i}" for i in range(20)])
+        await client2.call(self.invitacion())
+        #de otra comunidad
+        client3, sub3 = self.preparar(comunidad_id="302")
+        self.preparar_chats(sub3)
+        await client3.call(self.invitacion(com_id=150))
+        for s in (sub, sub2, sub3):
+            self.assertEqual(s.unidos, [])
+            self.assertEqual(s.enviados, [])
+
     async def test_apunta_los_avisos_que_manda_altamino(self):
         client, sub = self.preparar()
         aviso = {"t": 10, "o": {"ndcId": 123, "payload": {"notifType": 3, "ndcId": 123}}}
