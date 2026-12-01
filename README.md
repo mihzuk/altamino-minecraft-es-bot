@@ -181,6 +181,21 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!desafio aquí` | Hace el reto semanal de construcción en ese chat (empieza en ese momento y luego cada lunes a las 10:00); `!desafio tema texto` cambia el tema de la semana y `!desafio no` lo quita |
 | `!dato aquí` | Publica un dato curioso de Minecraft en ese chat cada día a mediodía |
 
+### Moderación
+
+Viene **apagada**: cada comunidad enciende lo que quiera con `!config`. Por ahora Bigotes solo detecta y avisa; no borra mensajes ni sanciona.
+
+| Comando | Qué hace |
+|---|---|
+| `!reportar` | Cualquiera, respondiendo a un mensaje: `!reportar motivo` pasa el reporte al staff con el mensaje. La persona reportada no se entera |
+| `!modlog aquí` | (staff) Los reportes, los avisos del automod y el anti-raid llegan a ese chat. `!modlog no` lo quita |
+| `!reportes` | (staff) Los últimos reportes |
+| `!historial @alguien` | (staff) Lo que tiene apuntado: reportes y avisos del automod |
+| `!filtro` | (staff) `!filtro añadir palabra` o `!filtro quitar palabra`: las palabras prohibidas. Las detecta aunque las escriban con tildes, números (`h0l4`) o letras repetidas |
+| `!enlaces` | (staff) `!enlaces permitir youtube.com`: los sitios a los que se puede enlazar. AltAmino, Amino y los de Minecraft se permiten siempre |
+
+El **automod** se enciende con `!config automod si` y cada filtro va por separado: `automod-palabras`, `automod-enlaces`, `automod-flood` (muchos mensajes seguidos o el mismo repetido), `automod-menciones` y `automod-mayusculas`. Con `automod-recordar`, además le recuerda la norma a quien escribió. Nunca mira al staff, y de lo mismo avisa como mucho una vez cada 5 minutos por persona. El **anti-raid** (`!config anti-raid si`) avisa si entra mucha gente nueva en 10 minutos (`anti-raid-limite`, 8 por defecto).
+
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 
 Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.

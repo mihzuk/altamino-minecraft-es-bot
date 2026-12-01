@@ -498,6 +498,53 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!perfil"))
         client.typing.assert_awaited_once_with("chat-1", 123)
 
+    def preparar_automod(self, recordar=False):
+        client, sub = self.preparar(espera=0)
+        sub.get_chat = mock.AsyncMock(return_value=mock.Mock(title="General"))
+        self.db.guardar_ajuste("config:automod", "si")
+        self.db.guardar_ajuste("config:automod-recordar", "si" if recordar else "no")
+        self.db.guardar_ajuste("modlog_chat:123", "chat-staff")
+        self.db.ejecutar("INSERT INTO filtro_palabras (com_id, palabra) VALUES ('123', 'tonto')")
+        return client, sub
+
+    async def test_automod_apagado_por_defecto(self):
+        client, sub = self.preparar(espera=0)
+        self.db.guardar_ajuste("modlog_chat:123", "chat-staff")
+        self.db.ejecutar("INSERT INTO filtro_palabras (com_id, palabra) VALUES ('123', 'tonto')")
+        await client.call(evento("eres un tonto", rol=0))
+        self.assertEqual([e for e in sub.enviados if e["chatId"] == "chat-staff"], [])
+
+    async def test_automod_avisa_al_staff(self):
+        client, sub = self.preparar_automod()
+        await client.call(evento("eres un t0nt0", rol=0, nick="Alex", autor="uid-alex"))
+        avisos = [e for e in sub.enviados if e["chatId"] == "chat-staff"]
+        self.assertEqual(len(avisos), 1)
+        for parte in ("ᴀᴜᴛᴏᴍᴏᴅ", "Alex", "En: General", "Palabra prohibida: tonto", "eres un t0nt0"):
+            self.assertIn(parte, avisos[0]["mensaje"])
+        #queda en el historial, y no se repite el aviso enseguida
+        self.assertEqual(self.db.fila("SELECT COUNT(*) AS n FROM moderacion WHERE user_id = 'uid-alex'")["n"], 1)
+        await client.call(evento("tonto otra vez", rol=0, nick="Alex", autor="uid-alex"))
+        self.assertEqual(len([e for e in sub.enviados if e["chatId"] == "chat-staff"]), 1)
+        #sin recordar la norma en el chat (está apagado)
+        self.assertEqual([e for e in sub.enviados if e["chatId"] == "chat-1"], [])
+
+    async def test_automod_recuerda_la_norma(self):
+        client, sub = self.preparar_automod(recordar=True)
+        await client.call(evento("tonto", rol=0, nick="Alex", message_id="m-1"))
+        recordatorio = [e for e in sub.enviados if e["chatId"] == "chat-1"]
+        self.assertEqual(len(recordatorio), 1)
+        self.assertEqual(recordatorio[0]["replyId"], "m-1")
+        self.assertIn("Alex, cuida el vocabulario", recordatorio[0]["mensaje"])
+
+    async def test_automod_no_mira_al_staff(self):
+        client, sub = self.preparar_automod()
+        #con el rol en el mensaje
+        await client.call(evento("tonto", rol=101))
+        #sin rol en el mensaje: se mira en su perfil antes de avisar
+        sub.roles["uid-lider"] = 100
+        await client.call(evento("tonto", autor="uid-lider"))
+        self.assertEqual([e for e in sub.enviados if e["chatId"] == "chat-staff"], [])
+
     async def test_deja_de_escribir_al_contestar(self):
         client, sub = self.preparar(espera=0, tarjetas=True)
         client.typing = mock.AsyncMock()

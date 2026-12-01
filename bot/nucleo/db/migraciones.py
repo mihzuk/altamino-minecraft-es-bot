@@ -534,4 +534,32 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, user_id)
     );
     """,
+    #33: moderación. El registro de todo (reportes, avisos del automod, acciones del staff), las
+    #palabras prohibidas y los sitios a los que se puede enlazar
+    """
+    CREATE TABLE moderacion (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        nickname TEXT,
+        tipo TEXT NOT NULL,
+        motivo TEXT NOT NULL DEFAULT '',
+        texto TEXT,
+        por_id TEXT,
+        por_nick TEXT,
+        chat_id TEXT,
+        cuando INTEGER NOT NULL
+    );
+    CREATE INDEX moderacion_persona ON moderacion (com_id, user_id);
+    CREATE TABLE filtro_palabras (
+        com_id TEXT NOT NULL,
+        palabra TEXT NOT NULL,
+        PRIMARY KEY (com_id, palabra)
+    );
+    CREATE TABLE enlaces_permitidos (
+        com_id TEXT NOT NULL,
+        dominio TEXT NOT NULL,
+        PRIMARY KEY (com_id, dominio)
+    );
+    """,
 ]

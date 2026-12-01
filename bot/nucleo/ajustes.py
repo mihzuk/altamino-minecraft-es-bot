@@ -48,6 +48,18 @@ AJUSTES: dict[str, Ajuste] = {
     "seguir": Ajuste("que Bigotes siga a todos los miembros de la comunidad y a cada uno que entre (poco a "
                      "poco)", "si-no", "si"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
+    #moderación: todo apagado de entrada; cada comunidad enciende lo que quiera
+    "automod": Ajuste("vigilar los mensajes y avisar al staff de lo que no cumple las normas (los filtros de "
+                      "abajo; el aviso llega al chat de !modlog)", "si-no", "no"),
+    "automod-palabras": Ajuste("automod: palabras prohibidas (la lista se cambia con !filtro)", "si-no", "si"),
+    "automod-enlaces": Ajuste("automod: enlaces a sitios que no están en !enlaces", "si-no", "no"),
+    "automod-flood": Ajuste("automod: muchos mensajes seguidos o el mismo mensaje repetido", "si-no", "si"),
+    "automod-menciones": Ajuste("automod: mencionar a mucha gente en un mensaje", "si-no", "si"),
+    "automod-mayusculas": Ajuste("automod: mensajes largos escritos casi todo en mayúsculas", "si-no", "no"),
+    "automod-recordar": Ajuste("automod: además de avisar al staff, recordarle la norma a quien escribió (en "
+                               "el chat, respondiendo a su mensaje)", "si-no", "no"),
+    "anti-raid": Ajuste("avisar al staff si entra mucha gente nueva en poco tiempo", "si-no", "no"),
+    "anti-raid-limite": Ajuste("anti-raid: cuántas personas nuevas en 10 minutos son demasiadas", "numero", "8"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (hace falta BOT_IA_CLAVE en el .env)",
                  "si-no", "no"),
     "ia-limite": Ajuste("preguntas a la IA por persona y día", "numero", "15"),

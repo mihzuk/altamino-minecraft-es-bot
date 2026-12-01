@@ -38,6 +38,7 @@ from bot.sistemas import clanes as clanes_mod
 from bot.sistemas import encuestas as encuestas_mod
 from bot.sistemas import ia as ia_mod
 from bot.sistemas import jefes as jefes_mod
+from bot.sistemas import moderacion as moderacion_mod
 from bot.sistemas import retos as retos_mod
 from bot.sistemas import seguir as seguir_mod
 from bot.sistemas import sorteos as sorteos_mod
@@ -159,6 +160,10 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     adivinanzas = GestorAdivina()
     #quién escribe en cada chat, para saber cuándo hay ambiente para un jefe
     actividad = jefes_mod.Actividad()
+    #moderación: el flood de cada persona, los avisos ya dados y la gente nueva (solo en memoria)
+    vigilancia_flood = moderacion_mod.Flood()
+    avisos_automod = moderacion_mod.Avisados()
+    vigilancia_raid = moderacion_mod.Raid()
     cerebro = IA(config.ia_clave, config.ia_url)
 
     async def revisar_sorteos() -> None:
@@ -262,8 +267,10 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
     ultima_revision_miembros: dict[str, float] = {}
 
     async def revisar_bienvenidas() -> None:
-        """Da la bienvenida en el muro a quien ha entrado en la comunidad desde la última vez."""
-        if not ajustes.si("bienvenida-muro"):
+        """Da la bienvenida en el muro a quien ha entrado en la comunidad desde la última vez. De
+        paso cuenta la gente nueva para el anti-raid."""
+        dar_bienvenida, anti_raid = ajustes.si("bienvenida-muro"), ajustes.si("anti-raid")
+        if not dar_bienvenida and not anti_raid:
             return
         ahora = time.time()
         for com_id in list(comunidades):
@@ -274,7 +281,16 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             #de paso, el staff queda consultado de antemano: así la bienvenida del chat no espera
             await equipo.actual(sub_client, com_id)
             perfiles = await api.miembros(sub_client, com_id, "recent", bienvenidas_mod.CANTIDAD)
-            for user_id, nick in bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora):
+            nuevos = 0
+            if db.comunidad_vista(com_id):
+                nuevos = len(db.miembros_no_vistos(
+                    com_id, [p.get("uid") for p in perfiles if p.get("uid") and p.get("uid") != client.userId]))
+            saludar = bienvenidas_mod.a_quien_saludar(db, com_id, perfiles, client.userId, ahora)
+            if anti_raid:
+                await revisar_raid(sub_client, com_id, nuevos)
+            if not dar_bienvenida:
+                continue
+            for user_id, nick in saludar:
                 try:
                     texto = await bienvenidas_mod.mensaje(db, ajustes, sub_client, com_id, nick, en_muro=True)
                     if not ajustes.si("formato"):
@@ -283,6 +299,20 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
                     log.info("Bienvenida en el muro de %s", textos.nombre(nick))
                 except Exception as error:
                     log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
+
+    async def revisar_raid(sub_client, com_id, nuevos: int) -> None:
+        """Si entra demasiada gente nueva en poco tiempo, avisa al staff."""
+        cuantos = vigilancia_raid.contar(com_id, nuevos, int(ajustes.numero("anti-raid-limite")))
+        if cuantos is None:
+            return
+        log.warning("Anti-raid: %s personas nuevas en %s", cuantos, com_id)
+        moderacion_mod.apuntar(db, com_id, "-", None, moderacion_mod.RAID, f"{cuantos} personas nuevas")
+        modlog = moderacion_mod.chat_modlog(db, com_id)
+        if modlog:
+            try:
+                await enviar(sub_client, modlog, textos.aviso_raid(cuantos, moderacion_mod.RAID_VENTANA // 60))
+            except Exception as error:
+                log.warning("No pude avisar al staff del anti-raid: %s", error)
 
     async def publicar_resumen() -> None:
         """Cada domingo por la tarde, el resumen de la semana en los chats elegidos."""
@@ -740,6 +770,56 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             return True
         return repetido(event.message.messageId)
 
+    async def revisar_automod(event, msg, autor) -> None:
+        """El automod: si el mensaje parece saltarse alguna norma, avisa al staff en el chat de
+        !modlog (y, si está encendido, se lo recuerda a quien escribió). No borra nada."""
+        if not ajustes.si("automod") or es_staff(autor, config):
+            return
+        com_id = str(event.comId)
+        activos = {f for f in moderacion_mod.FILTROS if ajustes.si(f"automod-{f}")}
+        faltas = moderacion_mod.revisar(
+            msg.content or "", len(msg.mentionUserIds or []), activos,
+            moderacion_mod.palabras_prohibidas(db, com_id) if moderacion_mod.PALABRAS in activos else [],
+            moderacion_mod.sitios_permitidos(db, com_id) if moderacion_mod.ENLACES in activos else [])
+        if moderacion_mod.FLOOD in activos:
+            flood = vigilancia_flood.revisar(msg.chatId, autor.userId, msg.content or "")
+            if flood is not None:
+                faltas.append(flood)
+        #de lo mismo, como mucho un aviso cada pocos minutos por persona
+        faltas = [f for f in faltas if avisos_automod.permitir(com_id, autor.userId, f.filtro)]
+        if not faltas:
+            return
+        #el mensaje no siempre trae el rol: antes de avisar, se mira si es staff
+        if autor.role is None:
+            perfil = await consultar_perfil(event.sub_client, autor.userId)
+            if perfil is not None and es_staff(perfil, config):
+                return
+        nombre = textos.nombre(autor.nickname)
+        for falta in faltas:
+            moderacion_mod.apuntar(db, com_id, autor.userId, autor.nickname, moderacion_mod.AUTOMOD,
+                                   textos.NOMBRES_FILTRO.get(falta.filtro, falta.filtro)
+                                   + (f": {falta.detalle}" if falta.detalle else ""),
+                                   msg.content, chat_id=msg.chatId)
+        log.info("Automod: %s en %s (%s)", nombre, msg.chatId, ", ".join(f.filtro for f in faltas))
+        modlog = moderacion_mod.chat_modlog(db, com_id)
+        if modlog:
+            try:
+                chat = await event.sub_client.get_chat(msg.chatId)
+                titulo = getattr(chat, "title", None) or "un chat privado"
+            except Exception:
+                titulo = "un chat"
+            try:
+                await enviar(event.sub_client, modlog, textos.aviso_automod(
+                    nombre, titulo, [(f.filtro, f.detalle) for f in faltas], msg.content))
+            except Exception as error:
+                log.warning("No pude avisar al staff del automod: %s", error)
+        if ajustes.si("automod-recordar"):
+            try:
+                await enviar(event.sub_client, msg.chatId,
+                             textos.RECORDATORIOS[faltas[0].filtro].format(nombre=nombre), replyId=msg.messageId)
+            except Exception as error:
+                log.warning("No pude recordarle la norma a %s: %s", nombre, error)
+
     def respondido_de(msg) -> dict | None:
         """El mensaje al que responde este, si responde a alguno."""
         respondido = msg.replyMessage if isinstance(msg.replyMessage, dict) else None
@@ -747,7 +827,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             return None
         autor = respondido.get("author") or {}
         return {"user_id": autor.get("uid") or respondido.get("uid"), "nickname": autor.get("nickname"),
-                "texto": respondido.get("content")}
+                "texto": respondido.get("content"), "message_id": respondido.get("messageId")}
 
     async def anunciar_logros(event, chat_id: str, autor) -> None:
         """Si con este mensaje (o el comando que pedía) alguien ha conseguido un logro, se anuncia."""
@@ -825,6 +905,7 @@ def registrar(client, config: Config, db: BaseDeDatos, apagar=None) -> None:
             fotos.precargar(getattr(autor, "icon", None))
             asyncio.create_task(precargar_foto_bot(event.sub_client, event.comId))
 
+        await revisar_automod(event, msg, autor)
         await revisar_afk(event, msg, autor, comandos.separar(msg.content))
 
         #¿es la respuesta a una trivia en marcha?
