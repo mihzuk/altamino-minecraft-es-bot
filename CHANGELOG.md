@@ -2,6 +2,13 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.2.2](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.1...v1.2.2) (2026-12-02)
+
+
+### Arreglos
+
+* permitir publicar manualmente imagen de versión ([#19](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/19)) ([844bdfa](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/844bdfa3a6286c951e0c485b2662e8e0beb1665d))
+
 ## [1.2.1](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.0...v1.2.1) (2026-12-02)
 
 
