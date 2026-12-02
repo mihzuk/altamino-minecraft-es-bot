@@ -211,6 +211,16 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!ayuda", comId=999))
         self.assertEqual(len(sub.enviados), 1)
 
+    async def test_en_una_comunidad_de_sonic_habla_de_anillos(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!config tema sonic", rol=100))
+        await client.call(evento("!diario"))
+        mensaje = sub.enviados[-1]["mensaje"]
+        self.assertIn("anillos", mensaje)
+        self.assertNotIn("esmeralda", mensaje.lower())
+        await client.call(evento("!nether 800 64 -240"))
+        self.assertIn("no está en esta comunidad", sub.enviados[-1]["mensaje"])
+
     async def test_varias_comunidades_cada_una_con_sus_ajustes(self):
         client, sub = self.preparar(comunidad_id="123,456", espera=0)
 

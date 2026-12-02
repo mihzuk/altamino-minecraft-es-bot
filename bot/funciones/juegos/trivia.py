@@ -6,6 +6,7 @@ import re
 import time
 import unicodedata
 from dataclasses import dataclass, field
+from functools import cache
 
 from bot import datos
 
@@ -69,12 +70,25 @@ def _formas(opcion: str) -> set[str]:
     return {_sin_relleno(_normalizar(p)) for p in partes} - {""}
 LETRAS = "abcd"
 
-#las preguntas están en bot/datos/trivia.json: (pregunta, respuesta correcta, incorrectas)
-PREGUNTAS = [(p["pregunta"], p["correcta"], p["incorrectas"]) for p in datos.cargar("trivia")["preguntas"]]
-#las mismas, por categoría (mobs, bloques, mundo, redstone, crafteo, historia, general)
-CATEGORIAS: dict[str, list[tuple]] = {}
-for _p in datos.cargar("trivia")["preguntas"]:
-    CATEGORIAS.setdefault(_p["categoria"], []).append((_p["pregunta"], _p["correcta"], _p["incorrectas"]))
+@cache
+def preguntas(carpeta: str | None = None) -> list[tuple]:
+    """Las preguntas de un tema (bot/datos/<tema>/trivia.json, o la de Minecraft):
+    (pregunta, respuesta correcta, incorrectas)."""
+    return [(p["pregunta"], p["correcta"], p["incorrectas"]) for p in datos.cargar("trivia", carpeta)["preguntas"]]
+
+
+@cache
+def categorias(carpeta: str | None = None) -> dict[str, list[tuple]]:
+    """Las mismas, por categoría (en Minecraft: mobs, bloques, mundo, redstone, crafteo...)."""
+    por_categoria: dict[str, list[tuple]] = {}
+    for p in datos.cargar("trivia", carpeta)["preguntas"]:
+        por_categoria.setdefault(p["categoria"], []).append((p["pregunta"], p["correcta"], p["incorrectas"]))
+    return por_categoria
+
+
+#las de Minecraft, como siempre
+PREGUNTAS = preguntas()
+CATEGORIAS = categorias()
 
 
 @dataclass
@@ -104,11 +118,13 @@ class GestorTrivia:
     def activa(self, chat_id: str) -> Partida | None:
         return self._activas.get(chat_id)
 
-    def empezar(self, chat_id: str, categoria: str | None = None) -> Partida | None:
-        """Empieza una partida en el chat (de una categoría, si se dice). None si ya había una."""
+    def empezar(self, chat_id: str, categoria: str | None = None, carpeta: str | None = None) -> Partida | None:
+        """Empieza una partida en el chat (de una categoría, si se dice; con las preguntas del
+        tema de la comunidad). None si ya había una."""
         if chat_id in self._activas:
             return None
-        pregunta, correcta, incorrectas = self._azar.choice((CATEGORIAS.get(categoria) if categoria else None) or PREGUNTAS)
+        de_la_categoria = categorias(carpeta).get(categoria) if categoria else None
+        pregunta, correcta, incorrectas = self._azar.choice(de_la_categoria or preguntas(carpeta))
         opciones = [correcta, *incorrectas]
         self._azar.shuffle(opciones)
         partida = Partida(pregunta, opciones, correcta, self._reloj())

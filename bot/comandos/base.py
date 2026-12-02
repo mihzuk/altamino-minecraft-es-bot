@@ -22,6 +22,7 @@ from bot.funciones.roleplay.matrimonio import GestorPropuestas
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
+from bot.nucleo.temas import MINECRAFT, Tema
 from bot.nucleo.tiempo import escribir_duracion
 
 #solo para los tipos: el editor y las herramientas los ven, pero no se cargan al ejecutar
@@ -89,6 +90,8 @@ class Contexto:
     apagar: Callable[[], None] | None = None
     #los ajustes que el staff cambia con !config
     ajustes: Ajustes | None = None
+    #de qué va esta comunidad (Minecraft, Sonic...): moneda, datos y comandos que hay
+    tema: Tema = MINECRAFT
     #el mensaje al que responde el comando, si responde a alguno
     respondido: Respondido | None = None
     #las partidas de juegos de mesa y los ahorcados en marcha (solo en memoria)
@@ -187,9 +190,12 @@ def responder(texto: str | None, ctx: Contexto) -> str | None:
     if separado is None:
         return None
     nombre, args = separado
+    nombre = ctx.tema.comando(nombre)
     cmd = COMANDOS.get(nombre)
     if cmd is None:
         return None
+    if not ctx.tema.tiene(nombre):
+        return textos.NO_EN_ESTA_COMUNIDAD
     if cmd.solo_staff and not ctx.es_staff:
         return textos.SOLO_STAFF
     ctx.args = args

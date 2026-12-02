@@ -192,7 +192,7 @@ def _ahorcado(ctx: Contexto) -> str | None:
     activa = ctx.ahorcados.activa(ctx.chat_id)
     if activa is not None:
         return textos.ahorcado(activa.oculta, activa.vidas, activa.fallos, textos.AHORCADO_EN_MARCHA)
-    nueva = ctx.ahorcados.empezar(ctx.chat_id)
+    nueva = ctx.ahorcados.empezar(ctx.chat_id, ctx.tema.carpeta)
     return textos.ahorcado(nueva.oculta, nueva.vidas, nueva.fallos)
 
 

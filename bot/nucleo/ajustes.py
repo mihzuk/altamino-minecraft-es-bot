@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from bot.nucleo.config import Config
+from bot.nucleo.temas import BASE, TEMAS
 
 #prefijo de las claves en la tabla de ajustes
 CLAVE = "config:"
@@ -25,7 +26,7 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace", "zona" o "texto"
+    #"si-no", "numero", "enlace", "zona", "texto" o "tema"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
@@ -45,7 +46,7 @@ def grupo_de(clave: str) -> str:
         return "Moderación"
     if clave.startswith("ia"):
         return "IA"
-    if clave in ("bienvenida-muro", "responder-muro", "despedida", "normas"):
+    if clave in ("tema", "bienvenida-muro", "responder-muro", "despedida", "normas"):
         return "Comunidad"
     return "Bigotes"
 
@@ -63,6 +64,8 @@ AJUSTES: dict[str, Ajuste] = {
                      "espera_comandos"),
     "zona-horaria": Ajuste("la hora de la comunidad (cumpleaños, !diario, misiones)", "zona",
                            "America/Bogota", "zona_horaria"),
+    "tema": Ajuste("de qué va la comunidad: " + " o ".join(TEMAS) + " (cambia la moneda, la trivia, los "
+                   "datos y los comandos que hay)", "tema", BASE),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
     "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "
@@ -135,6 +138,8 @@ def validar(clave: str, valor: str) -> str | None:
         return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
     if ajuste.tipo == "texto":
         return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
+    if ajuste.tipo == "tema":
+        return valor.lower() if valor.lower() in TEMAS else None
     if ajuste.tipo == "zona":
         try:
             ZoneInfo(valor)

@@ -96,13 +96,15 @@ class IA:
             self._memoria.pop(chat_id, None)
         return self._memoria.setdefault(chat_id, deque(maxlen=MEMORIA_MENSAJES))
 
-    async def preguntar(self, chat_id: str, nick: str | None, pregunta: str, modelo: str) -> str:
-        """La respuesta de Bigotes. Lanza ErrorIA si el servicio falla."""
+    async def preguntar(self, chat_id: str, nick: str | None, pregunta: str, modelo: str,
+                        personalidad: str | None = None) -> str:
+        """La respuesta de Bigotes, con la personalidad del tema de la comunidad (si no se da,
+        la de siempre). Lanza ErrorIA si el servicio falla."""
         historial = self._historial(chat_id)
         mensaje = {"role": "user", "content": f"{nick or 'Alguien'}: {pregunta}"}
         cuerpo = {
             "model": modelo,
-            "messages": [{"role": "system", "content": self.personalidad}, *historial, mensaje],
+            "messages": [{"role": "system", "content": personalidad or self.personalidad}, *historial, mensaje],
             "max_completion_tokens": 600,
             "temperature": 0.8,
         }

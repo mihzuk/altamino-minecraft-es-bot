@@ -395,4 +395,4 @@ def _dato(ctx: Contexto) -> str:
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion in ("aqui", "aquí", "no"):
         return _staff_aqui(ctx, curiosidades.poner_chat, textos.DATO_AQUI, textos.DATO_QUITADO)
-    return textos.dato(curiosidades.al_azar())
+    return textos.dato(curiosidades.al_azar(carpeta=ctx.tema.carpeta))

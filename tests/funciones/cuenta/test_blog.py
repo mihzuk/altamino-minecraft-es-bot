@@ -4,6 +4,7 @@ import altamino
 from altamino.utils import exceptions
 
 from bot.amino import eventos
+from bot.funciones.ayuda import textos as textos_ayuda
 from bot.funciones.cuenta import blog
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
@@ -55,16 +56,16 @@ class PruebasTexto(unittest.TestCase):
 
     def test_tiene_todas_las_secciones_de_la_ayuda_y_las_novedades(self):
         texto = blog.contenido(NORMAS, "1.2.0", CHANGELOG)
-        for titulo, _, _filas in blog.SECCIONES_AYUDA.values():
+        for titulo, _, _filas in textos_ayuda.SECCIONES_AYUDA.values():
             self.assertIn(blog.estilo.titulo_seccion(titulo), texto)
         self.assertIn("El ahorcado acepta tildes", texto)
         self.assertNotIn("versión anterior", texto)
 
     def test_explica_cada_comando_y_el_staff(self):
         texto = blog.contenido(NORMAS, "1.2.0", CHANGELOG)
-        self.assertIn(blog.estilo.titulo_seccion(blog.SECCION_STAFF[0]), texto)
+        self.assertIn(blog.estilo.titulo_seccion(textos_ayuda.SECCION_STAFF[0]), texto)
         #la explicación larga de !ayuda filtro, con el formato de siempre
-        detalle = blog.estilo.vestir(blog.DETALLES_AYUDA["filtro"])
+        detalle = blog.estilo.vestir(textos_ayuda.DETALLES_AYUDA["filtro"])
         self.assertIn(detalle, texto)
         for titulo in ("Moderación automática", "Lo que hago solo", "Tus datos", "Código abierto"):
             self.assertIn(blog.estilo.titulo_seccion(titulo), texto)

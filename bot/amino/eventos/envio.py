@@ -9,6 +9,7 @@ from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.estado import Estado
 from bot.dibujo import estilo
+from bot.nucleo import temas
 
 log = logging.getLogger("bot")
 
@@ -18,8 +19,11 @@ class Envio(Estado):
 
     def dar_formato(self, texto: str, destacando: bool = True, com_id=None) -> str:
         """Todo lo que escribe Bigotes pasa por aquí: centrado, compacto y con lo importante
-        destacado, o sin códigos si esa comunidad lo apagó con !config formato no."""
-        if self.ajustes.de(com_id).si("formato"):
+        destacado, o sin códigos si esa comunidad lo apagó con !config formato no. Antes, la
+        moneda y las palabras del tema de esa comunidad (esmeraldas -> anillos en Sonic)."""
+        ajustes = self.ajustes.de(com_id)
+        texto = temas.de(ajustes).adaptar(texto)
+        if ajustes.si("formato"):
             return estilo.vestir(texto, destacando)
         return estilo.quitar_formato(texto)
 

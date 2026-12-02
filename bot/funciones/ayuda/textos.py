@@ -11,6 +11,7 @@ from bot.dibujo.estilo import (
     seccion,
     seccion_menu,
 )
+from bot.nucleo.temas import MINECRAFT, Tema
 from bot.textos.base import NOMBRE_BOT, P
 
 #la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
@@ -395,13 +396,25 @@ def tutorial(nombre: str, pasos: list[tuple[str, str, bool]], premio: str) -> st
 TUTORIAL_PREMIO = ("[CB]୨ ¡Primeros pasos completados! ୧\n"
                    f"[C]Te llevas {{premio}} esmeraldas y el título «Aventurero de Bigotes» ({P}titulo). "
                    f"Ahora ya puedes con todo: mira el {P}ayuda.")
-TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por la colección de mobs ({P}explorar) y los {P}logros!"
+TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por los {P}logros y todo lo que hay en {P}ayuda!"
 
 
-def _indice(staff: bool) -> str:
+def secciones_de(tema: Tema = MINECRAFT) -> dict[str, tuple[str, str, list[tuple[str, str]]]]:
+    """Las secciones de !ayuda que hay en una comunidad, con solo los comandos de su tema."""
+    return {clave: (titulo, de_que_va, [fila for fila in filas if tema.tiene(fila[0])])
+            for clave, (titulo, de_que_va, filas) in SECCIONES_AYUDA.items()
+            if clave not in tema.sin_secciones}
+
+
+def seccion_staff(tema: Tema = MINECRAFT) -> tuple[str, str, list[tuple[str, str]]]:
+    titulo, de_que_va, filas = SECCION_STAFF
+    return titulo, de_que_va, [fila for fila in filas if tema.tiene(fila[0])]
+
+
+def indice(staff: bool, tema: Tema = MINECRAFT) -> str:
     """!ayuda: el índice. Corto, para que quepa en la pantalla sin "…ver todo": solo el nombre
     de cada sección, tres por línea (se abren con !ayuda-juegos o !ayuda juegos)."""
-    claves = list(SECCIONES_AYUDA)
+    claves = list(secciones_de(tema))
     grupos = [claves[i:i + 3] for i in range(0, len(claves), 3)]
     return bloque(
         encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
@@ -415,8 +428,8 @@ def _indice(staff: bool) -> str:
     )
 
 
-AYUDA = _indice(staff=False)
-AYUDA_CON_STAFF = _indice(staff=True)
+AYUDA = indice(staff=False)
+AYUDA_CON_STAFF = indice(staff=True)
 
 
 def ayuda_seccion(titulo: str, filas: list[tuple[str, str]]) -> str:

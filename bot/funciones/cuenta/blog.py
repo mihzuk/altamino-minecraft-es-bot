@@ -15,7 +15,12 @@ import re
 from pathlib import Path
 
 from bot.dibujo import estilo
-from bot.funciones.ayuda.textos import DETALLES_AYUDA, SECCION_STAFF, SECCIONES_AYUDA
+from bot.funciones.ayuda.textos import (
+    DETALLES_AYUDA,
+    seccion_staff,
+    secciones_de,
+)
+from bot.nucleo.temas import MINECRAFT, Tema
 from bot.textos.base import P
 from bot.version import VERSION
 
@@ -28,6 +33,7 @@ MAX_NOVEDADES = 6
 #palabras con las que se reconoce el blog de normas entre los destacados
 PALABRAS_NORMAS = ("norma", "regla")
 
+
 def sub(titulo: str) -> str:
     """Un subtítulo subrayado encima de un párrafo: "[CU]Título" y el párrafo debajo."""
     return f"[CU]{titulo}\n"
@@ -39,10 +45,15 @@ PRESENTACION = [
     "¡Miau! Soy Bigotes, el gato guardián de esta comunidad. Doy la bienvenida a quien llega, "
     "recuerdo las normas, reparto consejos de Minecraft y, como buen gato, mantengo a los creepers "
     "bien lejos.",
-    "También tengo trivia, juegos para dos, esmeraldas, una granja, mobs que coleccionar, jefes que "
-    "derrotar entre todos, clanes, eventos y retos de construcción. Aquí está todo lo que sé hacer, "
-    "explicado paso a paso.",
+    "Aquí está todo lo que sé hacer en esta comunidad, explicado paso a paso.",
 ]
+#lo que tiene cada tema, para la presentación (lo demás del blog sale solo de !ayuda)
+LO_QUE_TENGO = {
+    "minecraft": "También tengo trivia, juegos para dos, esmeraldas, una granja, mobs que coleccionar, "
+                 "jefes que derrotar entre todos, clanes, eventos y retos de construcción.",
+    "sonic": "También tengo trivia de Sonic, juegos para dos, anillos, casino, clanes, temporadas, "
+             "encuestas, sorteos y eventos.",
+}
 PARA_EMPEZAR = [
     sub("El menú") +
     f"Escribe {P}ayuda en cualquier chat donde esté y te enseño el menú. Si quieres saber más de un "
@@ -176,12 +187,16 @@ def novedades(changelog: str | None = None) -> tuple[str | None, list[str]]:
     return version, lineas
 
 
-def contenido(normas: str | None, version: str = VERSION, changelog: str | None = None) -> str:
-    """El texto entero del blog, ya con el formato de Amino."""
+def contenido(normas: str | None, version: str = VERSION, changelog: str | None = None,
+              tema: Tema = MINECRAFT) -> str:
+    """El texto entero del blog, ya con el formato de Amino y el tema de la comunidad: solo los
+    comandos que hay allí, y su moneda."""
     partes = [
         estilo.encabezado("Bigotes", "el gato guardián de la comunidad"),
         "",
-        *PRESENTACION,
+        PRESENTACION[0],
+        LO_QUE_TENGO.get(tema.clave, ""),
+        *PRESENTACION[1:],
         "",
     ]
     if normas:
@@ -191,9 +206,9 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     partes += [_parte(INDICE), ""]
 
     explicados: set[str] = set()
-    for titulo, de_que_va, filas in SECCIONES_AYUDA.values():
+    for titulo, de_que_va, filas in secciones_de(tema).values():
         partes += _comandos(titulo, de_que_va, filas, explicados)
-    partes += _comandos(*SECCION_STAFF, explicados, nota=NOTA_STAFF)
+    partes += _comandos(*seccion_staff(tema), explicados, nota=NOTA_STAFF)
 
     partes += _apartado("Moderación automática", MODERACION)
     partes += _apartado("Lo que hago solo", LO_QUE_HAGO_SOLO)
@@ -213,7 +228,8 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     partes += [enlace("CÓMO MONTARLO", GUIA), enlace("GITHUB", REPOSITORIO), ""]
     partes += _apartado("Créditos", CREDITOS)
     partes += [f"[C]Versión {version}", estilo.cierre()]
-    return estilo.vestir("\n".join(partes))
+    #la moneda y las palabras de la comunidad (anillos en Sonic), antes de las negritas
+    return estilo.vestir(tema.adaptar("\n".join(partes)))
 
 
 def _parte(parrafos: list[str]) -> str:

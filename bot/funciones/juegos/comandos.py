@@ -15,12 +15,13 @@ from bot.comandos.base import (
 from bot.dibujo.tarjetas import DatosShip, tarjeta_ship
 from bot.funciones.eventos.encuestas import DURACION as DURACION_ENCUESTA
 from bot.funciones.juegos import azar, coordenadas, externo
-from bot.funciones.juegos.trivia import CATEGORIAS, LETRAS, TIEMPO
+from bot.funciones.juegos import trivia as trivia_mod
+from bot.funciones.juegos.trivia import LETRAS, TIEMPO
 
 
 @comando("consejo")
 def _consejo(ctx: Contexto) -> str:
-    return textos.TITULO_CONSEJO + "\n" + random.choice(textos.CONSEJOS)
+    return textos.TITULO_CONSEJO + "\n" + random.choice(datos.cargar("consejos", ctx.tema.carpeta)["consejos"])
 
 
 @comando("dado")
@@ -37,11 +38,12 @@ def _creeper(ctx: Contexto) -> str:
 def _trivia(ctx: Contexto) -> str | None:
     #!trivia mobs: una pregunta de esa categoría
     categoria = ctx.args[0].lower() if ctx.args else None
-    if categoria is not None and categoria not in CATEGORIAS:
-        return textos.TRIVIA_CATEGORIAS.format(categorias=", ".join(sorted(c for c in CATEGORIAS if c != "general")))
+    del_tema = trivia_mod.categorias(ctx.tema.carpeta)
+    if categoria is not None and categoria not in del_tema:
+        return textos.TRIVIA_CATEGORIAS.format(categorias=", ".join(sorted(c for c in del_tema if c != "general")))
     if ctx.trivia is None:
         return None
-    partida = ctx.trivia.empezar(ctx.chat_id, categoria)
+    partida = ctx.trivia.empezar(ctx.chat_id, categoria, ctx.tema.carpeta)
     if partida is None:
         return textos.TRIVIA_EN_MARCHA
     opciones = [(LETRAS[i].upper(), texto) for i, texto in enumerate(partida.opciones)]
@@ -159,7 +161,7 @@ def _que_prefieres(ctx: Contexto) -> str | None:
     """Un dilema de Minecraft como encuesta de dos opciones (se vota con !votar 1 o 2)."""
     if ctx.encuestas is None:
         return None
-    opciones = random.choice(datos.cargar("dilemas")["dilemas"])
+    opciones = random.choice(datos.cargar("dilemas", ctx.tema.carpeta)["dilemas"])
     encuesta = ctx.encuestas.crear(ctx.chat_id, "¿Qué prefieres?", opciones, ctx.autor_id)
     if encuesta is None:
         return textos.ENCUESTA_EN_MARCHA

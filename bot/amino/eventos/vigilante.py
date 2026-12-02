@@ -16,7 +16,7 @@ from bot.funciones.eventos import sorteos as sorteos_mod
 from bot.funciones.jefes import jefes as jefes_mod
 from bot.funciones.juegos import externo
 from bot.funciones.temporada import temporada
-from bot.nucleo import copias, tiempo
+from bot.nucleo import copias, temas, tiempo
 
 log = logging.getLogger("bot")
 
@@ -156,7 +156,8 @@ class Vigilante(Miembros, Cuenta):
         for com_id, chat_id in curiosidades.toca_publicar(self.db):
             try:
                 await self.enviar(self.client.get_community_client(int(com_id)), chat_id,
-                             textos.dato(curiosidades.del_dia(), del_dia=True))
+                             textos.dato(curiosidades.del_dia(carpeta=temas.de(self.ajustes.de(com_id)).carpeta),
+                                        del_dia=True))
             except Exception as error:
                 log.error("No pude publicar el dato del día: %s", error)
 

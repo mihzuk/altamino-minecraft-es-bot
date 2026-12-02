@@ -2,9 +2,10 @@
 
 import logging
 
-from bot import textos
+from bot import datos, textos
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de
 from bot.funciones.utilidades import afk, citas, ia, sugerencias, tags
+from bot.nucleo import temas
 
 log = logging.getLogger(__name__)
 
@@ -23,7 +24,9 @@ async def charlar(db, ajustes, cerebro, com_id: str, chat_id: str, autor_id: str
     if ia.usos_totales_hoy(db, com_id) >= ia.LIMITE_GLOBAL:
         return textos.IA_LIMITE_GLOBAL
     try:
-        respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"))
+        tema = temas.de(ajustes)
+        personalidad = datos.texto("personalidad.txt", tema.carpeta).strip() if tema.carpeta else None
+        respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"), personalidad)
     except ia.ErrorIA as error:
         log.warning("La IA no contestó: %s", error)
         return textos.IA_SATURADA if error.tipo == "limite" else textos.IA_FALLO

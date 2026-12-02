@@ -11,6 +11,7 @@ from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
 from bot.funciones.cuenta import ascensos, blog, checkin, likes, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
+from bot.nucleo import temas
 
 log = logging.getLogger("bot")
 
@@ -129,7 +130,9 @@ class Cuenta(Envio):
             except Exception as error:
                 log.debug("No pude leer los destacados de %s: %s", com_id, error)
                 destacados = []
-            texto = blog.contenido(blog.enlace_normas(self.ajustes.de(com_id).valor("normas"), destacados, com_id))
+            ajustes = self.ajustes.de(com_id)
+            texto = blog.contenido(blog.enlace_normas(ajustes.valor("normas"), destacados, com_id),
+                                   tema=temas.de(ajustes))
             toca = blog.que_toca(self.db, com_id, texto)
             blog_id, _ = blog.guardado(self.db, com_id)
             if toca == "editar" and blog_id:
@@ -236,7 +239,7 @@ class Cuenta(Envio):
             comentarios = await api.comentarios_del_muro(sub_client, com_id, self.client.userId)
             for comentario in muro.a_cuales_contestar(self.db, com_id, comentarios, self.client.userId):
                 nick = (comentario.get("author") or {}).get("nickname")
-                texto = muro.respuesta(textos.nombre(nick))
+                texto = muro.respuesta(textos.nombre(nick), carpeta=temas.de(self.ajustes.de(com_id)).carpeta)
                 texto = self.dar_formato(texto, com_id=com_id)
                 try:
                     await api.comentar_en_muro(sub_client, com_id, self.client.userId, texto, comentario["commentId"])

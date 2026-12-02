@@ -15,6 +15,7 @@ from bot.funciones.eventos import resumen
 from bot.funciones.temporada import temporada
 from bot.funciones.utilidades import afk, tags
 from bot.funciones.utilidades import ia as ia_mod
+from bot.nucleo import temas
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 
 log = logging.getLogger("bot")
@@ -157,6 +158,8 @@ class Mensajes(Moderacion):
                 return
             await self.atender_mencion(event, msg, autor)
             return
+        #los alias del tema de esta comunidad (!anillos es !esmeraldas en Sonic)
+        separado = (temas.de(self.ajustes.de(event.comId)).comando(separado[0]), separado[1])
         if separado[0] not in comandos.COMANDOS:
             await self.atender_tag(event, msg, autor, separado[0])
             return
@@ -317,6 +320,7 @@ class Mensajes(Moderacion):
             sub_client=event.sub_client,
             tarjetas=self.ajustes.de(event.comId).si("tarjetas"),
             ajustes=self.ajustes.de(event.comId),
+            tema=temas.de(self.ajustes.de(event.comId)),
             propuestas=self.propuestas,
             partidas=self.partidas,
             ahorcados=self.ahorcados,

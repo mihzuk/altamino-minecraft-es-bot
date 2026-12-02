@@ -74,8 +74,9 @@ class GestorAhorcado:
             return None
         return partida
 
-    def empezar(self, chat_id: str) -> Ahorcado:
-        palabra = _sin_tildes(self._azar.choice(datos.cargar("palabras")["ahorcado"]))
+    def empezar(self, chat_id: str, carpeta: str | None = None) -> Ahorcado:
+        """Un ahorcado nuevo con una palabra del tema de la comunidad."""
+        palabra = _sin_tildes(self._azar.choice(datos.cargar("palabras", carpeta)["ahorcado"]))
         partida = Ahorcado(palabra)
         self._partidas[chat_id] = partida
         return partida
