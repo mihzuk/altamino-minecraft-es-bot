@@ -307,6 +307,8 @@ def _config(ctx: Contexto) -> str:
     #la zona horaria se aplica en el momento
     if clave == "zona-horaria":
         tiempo.usar_zona(ctx.ajustes.valor(clave))
+    if clave == "prefijo":
+        return textos.config_ok(clave, nuevo, si_no) + "\n" + textos.PREFIJO_CAMBIADO.format(prefijo=nuevo)
     return textos.config_ok(clave, nuevo, si_no)
 
 

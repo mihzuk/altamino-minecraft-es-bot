@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from bot.nucleo import prefijos
 from bot.nucleo.config import Config
 from bot.nucleo.temas import GENERICO, TEMAS
 
@@ -26,7 +27,7 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace", "zona", "texto" o "tema"
+    #"si-no", "numero", "enlace", "zona", "texto", "tema" o "prefijo"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
@@ -57,6 +58,9 @@ def grupo_de(clave: str) -> str:
 
 
 AJUSTES: dict[str, Ajuste] = {
+    "prefijo": Ajuste("con qué empiezan los comandos de Bigotes aquí; cámbialo si otro bot ya usa ! (vale "
+                      "uno de " + " ".join(prefijos.SIMBOLOS) + ", o una letra y uno, como b!)", "prefijo",
+                      prefijos.INTERNO),
     "formato": Ajuste("usar los códigos de formato de Amino ([C], [B]...)", "si-no", "si", "formato"),
     "lineas-mensaje": Ajuste("cuántas líneas caben en un mensaje antes de que Amino lo corte con «…ver todo» "
                              "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "29"),
@@ -148,6 +152,8 @@ def validar(clave: str, valor: str) -> str | None:
         return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
     if ajuste.tipo == "texto":
         return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
+    if ajuste.tipo == "prefijo":
+        return prefijos.valido(valor)
     if ajuste.tipo == "tema":
         return valor.lower() if valor.lower() in TEMAS else None
     if ajuste.tipo == "zona":

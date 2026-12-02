@@ -16,7 +16,7 @@ from bot.funciones.staff import apagados
 from bot.funciones.temporada import temporada
 from bot.funciones.utilidades import afk, tags
 from bot.funciones.utilidades import ia as ia_mod
-from bot.nucleo import temas
+from bot.nucleo import prefijos, temas
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 
 log = logging.getLogger("bot")
@@ -154,7 +154,10 @@ class Mensajes(Moderacion):
         autor = msg.author
         await self.contar(event, msg, autor)
         await self.revisar_automod(event, msg, autor)
-        separado = comandos.separar(msg.content)
+        #el comando con el prefijo de la comunidad (!config prefijo) pasa a «!»; con otro, es de
+        #otro bot y no es para Bigotes (pero cuenta igual para la trivia o el ahorcado)
+        contenido = prefijos.a_interno(msg.content, self.ajustes.de(event.comId).valor("prefijo"))
+        separado = comandos.separar(contenido)
         await self.revisar_afk(event, msg, autor, separado)
         if await self.atender_trivia(event, msg, autor):
             return
@@ -168,7 +171,7 @@ class Mensajes(Moderacion):
         if separado[0] not in comandos.COMANDOS:
             await self.atender_tag(event, msg, autor, separado[0])
             return
-        await self.atender_comando(event, msg, autor, separado)
+        await self.atender_comando(event, msg, autor, separado, contenido)
 
     async def contar(self, event, msg, autor) -> None:
         """Todo mensaje cuenta, sea lo que sea: estadísticas, actividad, nivel y registro de borrados."""
@@ -236,6 +239,12 @@ class Mensajes(Moderacion):
 
     async def atender_mencion(self, event, msg, autor) -> None:
         """Si mencionan a Bigotes (y su IA está encendida), contesta. Gasta el anti-spam."""
+        #«@Bigotes prefijo»: con qué empiezan sus comandos aquí, aunque el staff lo haya cambiado
+        if self.client.userId in (msg.mentionUserIds or []) and "prefijo" in (msg.content or "").lower():
+            prefijo = self.ajustes.de(event.comId).valor("prefijo")
+            await self.enviar(event.sub_client, msg.chatId, textos.PREFIJO_AQUI.format(prefijo=prefijo),
+                              replyId=msg.messageId)
+            return
         if self.client.userId in (msg.mentionUserIds or []) and self.ajustes.de(event.comId).si("ia") and msg.content:
             self.limite_comandos.espera = self.ajustes.numero("espera")
             if not self.limite_comandos.permitir(msg.chatId, autor.userId):
@@ -256,7 +265,7 @@ class Mensajes(Moderacion):
             #lo que escribió el staff va tal cual (solo centrado)
             await self.enviar(event.sub_client, msg.chatId, texto_tag, destacando=False)
 
-    async def atender_comando(self, event, msg, autor, separado) -> None:
+    async def atender_comando(self, event, msg, autor, separado, contenido: str | None = None) -> None:
         """Un comando: anti-spam, quién es staff, el contexto y la respuesta."""
         #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
         self.limite_comandos.espera = self.ajustes.numero("espera")
@@ -283,7 +292,7 @@ class Mensajes(Moderacion):
         if con_tarjeta:
             ctx.foto_bot = await self.foto_del_bot(event.sub_client, event.comId)
         #"!perfil Alex": el nick sin mención se busca y cuenta como si se le hubiera mencionado
-        contenido = msg.content
+        contenido = contenido or msg.content
         if cmd.persona and not ctx.menciones:
             encontrado = await personas.resolver(self.db, event.sub_client, event.comId, contenido)
             if encontrado is not None:

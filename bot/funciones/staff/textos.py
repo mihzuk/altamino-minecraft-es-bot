@@ -268,6 +268,11 @@ def chats_limpiados(dias: int, titulos: list[str]) -> str:
     )
 
 
+#al cambiar el prefijo: que se sepa cómo se usa ahora (y cómo recuperarlo)
+PREFIJO_CAMBIADO = ("[C]Desde ahora mis comandos aquí empiezan por {prefijo}: {prefijo}ayuda, {prefijo}config...\n"
+                    "[CI]Si alguien lo olvida, que me mencione con la palabra prefijo y se lo digo.")
+
+
 #!comandos: lo que el staff apaga en su comunidad
 def comandos_estado(secciones: list[tuple[str, str, bool]], sueltos: list[str]) -> str:
     """secciones: (clave, título, si está encendida); sueltos: comandos apagados uno a uno."""
