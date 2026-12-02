@@ -13,7 +13,7 @@ fijan quién gana en cada caso, para poder reorganizar el código sin cambiar lo
 """
 
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 from bot.dibujo.estilo import mencion
 from bot.funciones.comunidad import equipo, ranking

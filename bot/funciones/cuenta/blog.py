@@ -39,10 +39,13 @@ def sub(titulo: str) -> str:
 
 #los textos fijos del blog, con la voz de Bigotes. Los comandos salen solos de !ayuda: aquí solo
 #va lo que no es un comando
-PRESENTACION = [
+_PRESENTACION_INICIAL = (
     "¡Miau! Soy Bigotes, el gato guardián de esta comunidad. Doy la bienvenida a quien llega, "
     "recuerdo las normas, reparto consejos de Minecraft y, como buen gato, mantengo a los creepers "
-    "bien lejos.",
+    "bien lejos."
+)
+PRESENTACION = [
+    _PRESENTACION_INICIAL,
     "Aquí está todo lo que sé hacer en esta comunidad, explicado paso a paso.",
 ]
 #entre las dos frases va la presentación del tema de la comunidad (su tema.json)

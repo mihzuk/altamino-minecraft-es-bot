@@ -2,8 +2,8 @@
 
 import random
 import unittest
+import unittest.mock as mock
 from datetime import date
-from unittest import mock
 
 from bot import comandos, textos
 from bot.funciones.coleccion import coleccion

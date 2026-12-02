@@ -2,6 +2,7 @@
 chat."""
 
 import asyncio
+import logging
 import time
 import unicodedata
 
@@ -23,6 +24,8 @@ from bot.funciones.staff import apagados, estadisticas, mantenimiento
 from bot.funciones.staff import chats as chats_mod
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
+
+log = logging.getLogger(__name__)
 
 
 @comando("monedas", solo_staff=True)
@@ -171,8 +174,8 @@ async def _chats_salir(ctx: Contexto):
         if ctx.enviar_a is not None:
             try:
                 await ctx.enviar_a(chat_id, textos.DESPEDIDA_SALIR)
-            except Exception:
-                pass
+            except Exception as error:
+                log.debug("No pude enviar el aviso antes de salir del chat: %s", error)
         try:
             await ctx.sub_client.leave_chat(chat_id)
             hechos.append(titulo)
@@ -220,8 +223,8 @@ async def _salir(ctx: Contexto):
     if ctx.enviar_a is not None:
         try:
             await ctx.enviar_a(ctx.chat_id, textos.DESPEDIDA_SALIR)
-        except Exception:
-            pass
+        except Exception as error:
+            log.debug("No pude enviar el aviso antes de salir del chat actual: %s", error)
     try:
         await ctx.sub_client.leave_chat(ctx.chat_id)
     except Exception:

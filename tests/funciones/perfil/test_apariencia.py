@@ -6,8 +6,8 @@ import os
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock as mock
 from types import SimpleNamespace
-from unittest import mock
 
 from PIL import Image
 

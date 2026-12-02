@@ -122,7 +122,7 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
     if datos.marco in marcos.MARCOS:
         marcos.foto_con_marco(lienzo, foto, x_foto, y_foto, datos.marco)
     else:
-        foto_en_casilla(lienzo, foto, x_foto, y_foto, 6, datos.tema)
+        foto_en_casilla(lienzo, foto, x_foto, y_foto, 6, datos.tema, visuales.panel)
     if datos.favorito:
         #como un objeto en la mano: una casilla pequeña sobre la esquina de abajo de la foto
         lado, pixel = 76, 8
@@ -182,7 +182,7 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
             dibujo.text((x_valor, y0 + y_etiqueta), etiqueta, font=fuente_etiqueta, fill=TEXTO_GRIS,
                         anchor="ls")
 
-    firma(lienzo, logo, 34, datos.tema)
+    firma(lienzo, logo, 34, datos.tema, visuales.panel)
     return a_jpeg(lienzo)
 
 
@@ -231,7 +231,7 @@ def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes |
         tam_foto = 60
         x_foto = margen + 104
         foto_en_casilla(lienzo, foto_cuadrada(fila.foto, nombre, tam_foto), x_foto,
-                        int(centro_y - tam_foto / 2), 4, tema)
+                        int(centro_y - tam_foto / 2), 4, tema, visuales.panel)
 
         #el número y su unidad, a la derecha
         fuente_valor = fuente_redonda(900, 40)
@@ -252,7 +252,7 @@ def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes |
         dibujo.text((x_nombre, centro_y), recortar(dibujo, nombre, fuente_nombre, espacio),
                     font=fuente_nombre, fill=TEXTO_OSCURO, anchor="lm")
 
-    firma(lienzo, logo, 32, tema)
+    firma(lienzo, logo, 32, tema, visuales.panel)
     return a_jpeg(lienzo)
 
 
@@ -288,7 +288,8 @@ def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
     nombres = (nombre_dibujable(datos.nombre_a), nombre_dibujable(datos.nombre_b))
     for x, foto, nombre in ((margen + 8, datos.foto_a, nombres[0]),
                             (ancho - margen - 8 - tam_foto, datos.foto_b, nombres[1])):
-        foto_en_casilla(lienzo, foto_cuadrada(foto, nombre, tam_foto), x, y_foto, 6, datos.tema)
+        foto_en_casilla(lienzo, foto_cuadrada(foto, nombre, tam_foto), x, y_foto, 6, datos.tema,
+                        visuales.panel)
 
     #en medio, el corazón y el porcentaje
     centro = ancho // 2
@@ -322,5 +323,5 @@ def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
                 recortar(dibujo, datos.frase, fuente_frase, caja[2] - caja[0] - 56),
                 font=fuente_frase, fill=TEXTO_GRIS, anchor="ms")
 
-    firma(lienzo, logo, 34, datos.tema)
+    firma(lienzo, logo, 34, datos.tema, visuales.panel)
     return a_jpeg(lienzo)

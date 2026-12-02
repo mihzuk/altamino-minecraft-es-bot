@@ -107,5 +107,5 @@ def tarjeta_jefe(datos: DatosJefe, logo: bytes | None = None) -> bytes:
         dibujo.text(((caja[0] + caja[2]) / 2, (caja[1] + caja[3]) / 2), datos.pie, font=fuente_pie,
                     fill=TEXTO_OSCURO, anchor="mm")
 
-    firma(lienzo, logo, 30, datos.tema)
+    firma(lienzo, logo, 30, datos.tema, visuales.panel)
     return a_jpeg(lienzo)

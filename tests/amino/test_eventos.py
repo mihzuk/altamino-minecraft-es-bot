@@ -8,8 +8,8 @@ import base64
 import itertools
 import time
 import unittest
+import unittest.mock as mock
 from datetime import UTC, datetime
-from unittest import mock
 
 from altamino.utils import exceptions
 
@@ -44,6 +44,7 @@ INFORME = textos.ESTADO.split("\n")[0]
 
 class SubClientFalso(SubClientDeMentira):
     def __init__(self):
+        super().__init__()
         self.enviados = []
         #roles que devuelve get_user_info, por si el mensaje no trae el rol
         self.roles = {}

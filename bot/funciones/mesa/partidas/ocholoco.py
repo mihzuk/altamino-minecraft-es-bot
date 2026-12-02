@@ -9,6 +9,7 @@ picas. Para el 8 se añade el palo que se elige: 8p c (8 de picas, y ahora se ju
 
 import random
 import re
+from dataclasses import dataclass
 
 from bot.funciones.mesa.partidas.base import Jugada, Partida
 
@@ -21,6 +22,25 @@ _PALO_POR_NOMBRE = {"picas": "p", "corazones": "c", "diamantes": "d", "treboles"
 _CARTA = re.compile(r"^(10|[2-9]|[ajqk])\s*(\S+?)(?:\s+(\S+))?$")
 ROBAR = {"robar", "roba", "robo"}
 PASAR = {"pasar", "paso", "pasa"}
+
+
+@dataclass(frozen=True)
+class Robar:
+    """El jugador roba una carta."""
+
+
+@dataclass(frozen=True)
+class Pasar:
+    """El jugador pasa porque no puede jugar."""
+
+
+@dataclass(frozen=True)
+class PonerCarta:
+    carta: tuple[str, str]
+    palo_elegido: str | None
+
+
+Movimiento = Robar | Pasar | PonerCarta
 
 
 def carta_texto(carta: tuple[str, str]) -> str:
@@ -66,23 +86,23 @@ class OchoLoco(Partida):
     def puede_poner(self, jugador: int) -> bool:
         return any(self.vale(c) for c in self.manos[jugador])
 
-    def leer(self, texto: str):
+    def leer(self, texto: str) -> Movimiento | None:
         texto = " ".join(texto.strip().lower().split())
         if texto in ROBAR:
-            return ("robar",)
+            return Robar()
         if texto in PASAR:
-            return ("pasar",)
+            return Pasar()
         leida = leer_carta(texto)
-        return ("poner", *leida) if leida else None
+        return PonerCarta(*leida) if leida else None
 
-    def aplicar(self, movimiento) -> Jugada:
+    def aplicar(self, movimiento: Movimiento) -> Jugada:
         yo = self.turno
-        if movimiento[0] == "robar":
+        if isinstance(movimiento, Robar):
             if not self.mazo:
                 return Jugada(False, "Ya no quedan cartas: escribe pasar.")
             self.manos[yo].append(self.mazo.pop())
             return Jugada(True, repite=True)
-        if movimiento[0] == "pasar":
+        if isinstance(movimiento, Pasar):
             if self.puede_poner(yo):
                 return Jugada(False, "Tienes alguna carta que puedes poner: no puedes pasar.")
             if self.mazo:
@@ -95,7 +115,7 @@ class OchoLoco(Partida):
                     return Jugada(True, terminada=True)
                 return Jugada(True, terminada=True, ganador=self.jugadores[cuantas.index(min(cuantas))])
             return Jugada(True)
-        _, carta, elegido = movimiento
+        carta, elegido = movimiento.carta, movimiento.palo_elegido
         if carta not in self.manos[yo]:
             return Jugada(False, f"No tienes el {carta_texto(carta)}.")
         if not self.vale(carta):
@@ -105,7 +125,11 @@ class OchoLoco(Partida):
             return Jugada(False, "Con el 8 elige palo: 8p c (picas, corazones, diamantes o tréboles).")
         self.manos[yo].remove(carta)
         self.mesa = carta
-        self.palo = elegido if carta[0] == "8" else carta[1]
+        if carta[0] == "8":
+            assert elegido is not None
+            self.palo = elegido
+        else:
+            self.palo = carta[1]
         self.pases_seguidos = 0
         if not self.manos[yo]:
             return Jugada(True, terminada=True, ganador=self.jugadores[yo])

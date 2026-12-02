@@ -2,8 +2,8 @@
 
 import asyncio
 import unittest
+import unittest.mock as mock
 from datetime import date
-from unittest import mock
 
 from altamino.api._async.users import GlobalUsersModule
 

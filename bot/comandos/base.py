@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import unicodedata
 from collections.abc import Awaitable, Callable
@@ -25,6 +26,8 @@ from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.temas import MINECRAFT, Tema
 from bot.nucleo.tiempo import escribir_duracion
+
+log = logging.getLogger(__name__)
 
 #solo para los tipos: el editor y las herramientas los ven, pero no se cargan al ejecutar
 if TYPE_CHECKING:
@@ -300,8 +303,8 @@ async def nick_y_foto(ctx: Contexto, user_id: str) -> tuple[str | None, str | No
             perfil = await ctx.sub_client.get_user_info(user_id)
             nick = getattr(perfil, "nickname", None) or nick
             foto = getattr(perfil, "icon", None)
-        except Exception:
-            pass
+        except Exception as error:
+            log.debug("No pude consultar el perfil para la tarjeta del ranking: %s", error)
     return nick, foto
 
 

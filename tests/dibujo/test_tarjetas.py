@@ -2,8 +2,8 @@
 
 import asyncio
 import unittest
+import unittest.mock as mock
 from types import SimpleNamespace
-from unittest import mock
 
 from PIL import Image
 

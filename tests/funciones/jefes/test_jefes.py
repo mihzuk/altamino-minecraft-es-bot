@@ -3,7 +3,7 @@
 import asyncio
 import random
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 from bot import comandos, textos
 from bot.dibujo import escenas

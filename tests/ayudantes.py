@@ -64,6 +64,7 @@ class SubClientRanking(SubClientDeMentira):
     """Imita al servidor de AltAmino respondiendo al ranking y al historial de un chat."""
 
     def __init__(self, usuarios=None, falla=False):
+        super().__init__()
         self.rutas = []
         self.req = self
         self._usuarios = usuarios or []
@@ -112,6 +113,7 @@ class ClienteChatsFalso(SubClientDeMentira):
     """Lo mínimo de AltAmino para !unete y !salir: enlaces, chats y entrar o salir."""
 
     def __init__(self):
+        super().__init__()
         #enlace -> (tipo de objeto, id, comunidad)
         self.enlaces = {"https://altamino/chat-publico": (12, "chat-pub", "123"),
                         "https://altamino/chat-privado": (12, "chat-priv", "123"),
@@ -159,6 +161,7 @@ class AltAminoMantenimientoFalso(SubClientDeMentira):
     """Lo mínimo para el mantenimiento: lista de chats, biografía y mensajes."""
 
     def __init__(self):
+        super().__init__()
         self.req = self
         self.biografia = "¡Miau! Soy Bigotes"
         #chats del bot: (id, tipo); el privado (tipo 0) no recibe avisos

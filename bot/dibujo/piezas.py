@@ -10,6 +10,7 @@ import io
 import os
 import random
 import unicodedata
+from collections.abc import Callable
 from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -278,31 +279,32 @@ def foto_cuadrada(foto: bytes | None, nombre: str, tamano: int) -> Image.Image:
 
 
 def foto_en_casilla(lienzo: Image.Image, foto: Image.Image, x: int, y: int, borde: int = 4,
-                    tema: str = "minecraft") -> None:
+                    tema: str = "minecraft", panel_tematico: Callable[..., None] | None = None) -> None:
     """La foto con el marco visual de la comunidad."""
     caja = (x - borde, y - borde, x + foto.width + borde - 1, y + foto.height + borde - 1)
     if tema == "minecraft":
         panel(ImageDraw.Draw(lienzo), caja, CASILLA, borde)
     else:
-        from bot.dibujo.visuales import panel as panel_tematico
-
+        if panel_tematico is None:
+            raise ValueError("panel_tematico es obligatorio para marcos fuera de Minecraft")
         panel_tematico(ImageDraw.Draw(lienzo), caja, tema, borde=borde)
     lienzo.paste(foto, (x, y))
 
 
 def logo_bigotes(lienzo: Image.Image, logo: bytes | None, x: int, y: int, tamano: int,
-                 tema: str = "minecraft") -> None:
+                 tema: str = "minecraft", panel_tematico: Callable[..., None] | None = None) -> None:
     """La foto de perfil de Bigotes en AltAmino; si no se pudo descargar, el gatito dibujado."""
     imagen = abrir(logo)
     if imagen is not None:
         foto_en_casilla(lienzo, ImageOps.fit(imagen, (tamano, tamano), Image.Resampling.LANCZOS),
-                         x, y, 3, tema)
+                         x, y, 3, tema, panel_tematico)
         return
     pixel = max(tamano // 16, 1)
     dibujar_icono(lienzo, GATO, x, y + (tamano - 13 * pixel) // 2, pixel)
 
 
-def firma(lienzo: Image.Image, logo: bytes | None, margen: int, tema: str = "minecraft") -> None:
+def firma(lienzo: Image.Image, logo: bytes | None, margen: int, tema: str = "minecraft",
+          panel_tematico: Callable[..., None] | None = None) -> None:
     """Bigotes pequeño y su nombre abajo a la derecha (igual en todas las comunidades)."""
     dibujo = ImageDraw.Draw(lienzo)
     fuente = fuente_pixel(500, 24)
@@ -311,7 +313,7 @@ def firma(lienzo: Image.Image, logo: bytes | None, margen: int, tema: str = "min
     y = lienzo.height - margen
     x_texto = lienzo.width - margen - ancho
     texto_con_sombra(dibujo, (x_texto, y), texto, fuente, desplazamiento=2, anchor="lm")
-    logo_bigotes(lienzo, logo, int(x_texto - 50), int(y - 18), 36, tema)
+    logo_bigotes(lienzo, logo, int(x_texto - 50), int(y - 18), 36, tema, panel_tematico)
 
 
 #se dibuja a 1000 px de ancho y se reduce a 800 al guardar: en el móvil se ve igual y la
