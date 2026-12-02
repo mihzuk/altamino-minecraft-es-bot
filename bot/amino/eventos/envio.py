@@ -9,7 +9,7 @@ from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.estado import Estado
 from bot.dibujo import estilo
-from bot.nucleo import temas
+from bot.nucleo import prefijos, temas
 
 log = logging.getLogger("bot")
 
@@ -23,9 +23,9 @@ class Envio(Estado):
         moneda y las palabras del tema de esa comunidad (esmeraldas -> anillos en Sonic)."""
         ajustes = self.ajustes.de(com_id)
         texto = temas.de(ajustes).adaptar(texto)
-        if ajustes.si("formato"):
-            return estilo.vestir(texto, destacando)
-        return estilo.quitar_formato(texto)
+        texto = estilo.vestir(texto, destacando) if ajustes.si("formato") else estilo.quitar_formato(texto)
+        #y los comandos con el prefijo de la comunidad (!config prefijo): «.ayuda» en vez de «!ayuda»
+        return prefijos.a_la_comunidad(texto, ajustes.valor("prefijo"))
 
     async def escribiendo(self, com_id, chat_id: str) -> None:
         """Que en el chat se vea "Bigotes está escribiendo..." mientras prepara algo que tarda.

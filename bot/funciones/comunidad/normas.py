@@ -55,6 +55,28 @@ def quitar(db, com_id, numero: int, carpeta: str | None = None) -> str | None:
     return quitada
 
 
+def editar(db, com_id, numero: int, texto: str, carpeta: str | None = None) -> str | None:
+    """Cambia el texto de la norma número `numero`. Devuelve el texto de antes, o None si no
+    existe o el nuevo no vale."""
+    texto = " ".join(texto.split())
+    normas = lista(db, com_id, carpeta)
+    if not 1 <= numero <= len(normas) or not texto or len(texto) > MAX_LARGO:
+        return None
+    antes, normas[numero - 1] = normas[numero - 1], texto
+    _guardar(db, com_id, normas)
+    return antes
+
+
+def mover(db, com_id, desde: int, hasta: int, carpeta: str | None = None) -> bool:
+    """Lleva la norma `desde` al puesto `hasta` (las demás se corren). False si algún número no existe."""
+    normas = lista(db, com_id, carpeta)
+    if not (1 <= desde <= len(normas) and 1 <= hasta <= len(normas)):
+        return False
+    normas.insert(hasta - 1, normas.pop(desde - 1))
+    _guardar(db, com_id, normas)
+    return True
+
+
 def restaurar(db, com_id) -> None:
     """Vuelve a las normas del tema de la comunidad."""
     db.guardar_ajuste(_clave(com_id), None)

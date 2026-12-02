@@ -20,3 +20,35 @@ def _leer() -> str:
 
 
 VERSION = _leer()
+
+
+def commit(raiz: Path | None = None) -> str | None:
+    """El commit que está corriendo (los 7 primeros caracteres), leído de .git sin llamar a git.
+    None si no hay .git (por ejemplo en la imagen Docker)."""
+    git = (raiz or _PYPROJECT.parent) / ".git"
+    try:
+        cabeza = (git / "HEAD").read_text(encoding="utf-8").strip()
+        if not cabeza.startswith("ref: "):
+            return cabeza[:7] or None
+        rama = cabeza.removeprefix("ref: ")
+        suelta = git / rama
+        if suelta.exists():
+            return suelta.read_text(encoding="utf-8").strip()[:7] or None
+        #las ramas empaquetadas (git gc) están todas en packed-refs
+        for linea in (git / "packed-refs").read_text(encoding="utf-8").splitlines():
+            if linea.endswith(" " + rama):
+                return linea[:7]
+    except OSError:
+        return None
+    return None
+
+
+def visible() -> str:
+    """«1.1.0 (2b87e54)»: la versión y el commit, para !estado."""
+    hash_ = commit()
+    return VERSION + (f" ({hash_})" if hash_ else "")
+
+
+def descripcion() -> str:
+    """«Bigotes 1.1.0 (2b87e54)»: para la consola al arrancar, y así se ve qué código corre."""
+    return f"Bigotes {visible()}"

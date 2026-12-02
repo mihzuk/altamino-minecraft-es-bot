@@ -11,6 +11,7 @@ from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
 from bot.funciones.cuenta import ascensos, blog, checkin, likes, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
+from bot.funciones.staff import apagados
 from bot.nucleo import temas
 
 log = logging.getLogger("bot")
@@ -132,7 +133,8 @@ class Cuenta(Envio):
                 destacados = []
             ajustes = self.ajustes.de(com_id)
             texto = blog.contenido(blog.enlace_normas(ajustes.valor("normas"), destacados, com_id),
-                                   tema=temas.de(ajustes))
+                                   tema=temas.de(ajustes), apagados=apagados.de(self.db, com_id),
+                                   prefijo=ajustes.valor("prefijo"))
             toca = blog.que_toca(self.db, com_id, texto)
             blog_id, _ = blog.guardado(self.db, com_id)
             if toca == "editar" and blog_id:

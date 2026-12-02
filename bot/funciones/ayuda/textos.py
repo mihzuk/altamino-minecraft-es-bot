@@ -35,10 +35,10 @@ SECCIONES_AYUDA = {
         (f"{P}clanes", "la clasificación de clanes"),
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
-        (f"{P}trivia", "una pregunta de Minecraft"),
+        (f"{P}trivia", "preguntas del tema de la comunidad"),
         (f"{P}juegos", "ajedrez, damas, dominó, ocho loco..."),
         (f"{P}reto", "3raya @alguien: reta a alguien"),
-        (f"{P}ahorcado", "palabras de Minecraft"),
+        (f"{P}ahorcado", "adivina palabras del tema"),
         (f"{P}encadenada", "cada palabra empieza por la última letra"),
         (f"{P}queprefieres", "un dilema para votar"),
         (f"{P}top-trivia", "los que más aciertan"),
@@ -49,7 +49,7 @@ SECCIONES_AYUDA = {
         (f"{P}wiki", "algo: lo busco en la wiki"),
         (f"{P}nether", "x y z: dónde poner el portal"),
         (f"{P}dado", "tiro un dado con la patita"),
-        (f"{P}consejo", "un consejo de minero"),
+        (f"{P}consejo", "un consejo curioso"),
         (f"{P}creeper", "...ssssss"),
     ]),
     "roleplay": ("Roleplay", "abrazos, regalos y más", [
@@ -150,7 +150,7 @@ SECCIONES_AYUDA = {
         (f"{P}entregar", "enlace: tu construcción"),
         (f"{P}entregas", "las de esta semana"),
         (f"{P}votarreto", "2: vota una (fin de semana)"),
-        (f"{P}dato", "un dato curioso de Minecraft"),
+        (f"{P}dato", "un dato curioso del tema"),
     ]),
 }
 #solo para líderes y curadores
@@ -171,7 +171,10 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
     (f"{P}jefe", "aquí o invocar: los jefes"),
     (f"{P}config", "mis ajustes"),
-    (f"{P}regla", "añadir o quitar normas"),
+    (f"{P}regla", "añadir, editar o quitar normas"),
+    (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
+    (f"{P}despedida", "el texto de despedida"),
+    (f"{P}comandos", "apagar o encender secciones y comandos"),
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
     (f"{P}sugerencias", "las pendientes (o aquí)"),
     (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
@@ -181,6 +184,17 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "bienvenida": f"{P}bienvenida (staff) enseña cómo está. {P}bienvenida chat y el texto cambia la del chat, "
+                  f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}} y {{staff}}, y "
+                  f"varias líneas. {P}bienvenida probar te la enseña y {P}bienvenida restaurar vuelve a la de "
+                  f"siempre. Se apaga con {P}config bienvenida-chat no.",
+    "comandos": f"{P}comandos (staff) enseña qué secciones están encendidas. {P}comandos apagar casino "
+                f"apaga una sección entera y {P}comandos apagar ruleta, un comando suelto: no salen en "
+                f"{P}ayuda ni se pueden usar en esta comunidad. {P}comandos encender casino lo vuelve a "
+                "encender. Los comandos del staff no se apagan.",
+    "despedida": f"{P}despedida texto ¡Hasta pronto, {{usuario}}! (staff) cambia la despedida del chat. "
+                 f"{P}despedida probar la enseña y {P}despedida restaurar vuelve a la de siempre. Se enciende "
+                 f"con {P}config despedida si.",
     "modlog": f"{P}modlog aquí (staff): los avisos del automod y del anti-raid llegan a este chat. "
               f"{P}modlog no lo quita. El automod se enciende con {P}config automod si, y cada filtro por "
               "separado (automod-palabras, automod-enlaces, automod-flood, automod-menciones, "
@@ -197,7 +211,7 @@ DETALLES_AYUDA = {
             f"tu blog o foto; el fin de semana se vota con {P}votarreto y el número ({P}entregas las muestra). "
             "Quien gane se lleva 300 esmeraldas y el título «Arquitecto de la semana», y todo el que "
             f"participe gana 25. Staff: {P}desafio aquí, {P}desafio no y {P}desafio tema texto.",
-    "dato": f"Un dato curioso de Minecraft. Con {P}dato aquí (staff), uno cada día a mediodía en ese chat.",
+    "dato": f"Un dato curioso del tema de la comunidad. Con {P}dato aquí (staff), uno cada día a mediodía en ese chat.",
     "wiki": f"{P}wiki ajolote busca en la Minecraft Wiki en español y te da el resumen con el enlace.",
     "nether": f"{P}nether 800 64 -240 pasa coordenadas de la Superficie al Nether (se divide entre 8). "
               f"{P}superficie hace lo contrario. La altura es opcional.",
@@ -261,11 +275,13 @@ DETALLES_AYUDA = {
     "voy": f"{P}voy 3 te apunta al evento 3; {P}voy solo, al próximo de este chat. {P}novoy para borrarte.",
     "evento": f"{P}evento 5/12 18:00 Torneo de construcción crea un evento en este chat (con la hora de "
               f"la comunidad). {P}evento borrar 3 lo cancela y avisa a los apuntados.",
-    "regla": f"{P}regla añadir texto pone una norma nueva, {P}regla quitar 2 quita la segunda y "
+    "regla": f"{P}regla añadir texto pone una norma nueva, {P}regla editar 2 texto cambia la segunda, "
+             f"{P}regla mover 3 1 sube la tercera al primer puesto, {P}regla quitar 2 quita la segunda y "
              f"{P}regla restaurar vuelve a las de siempre. Salen en {P}reglas y en la bienvenida. El "
              f"enlace al blog de normas se pone con {P}config normas.",
-    "config": f"{P}config enseña los ajustes. {P}config tarjetas no cambia uno y {P}config tarjetas "
-              "quitar lo deja como estaba.",
+    "config": f"{P}config enseña los apartados y {P}config moderacion (o comunidad, bigotes, ia) los ajustes "
+              f"de uno. {P}config tarjetas cuenta para qué sirve, {P}config tarjetas no lo cambia y "
+              f"{P}config tarjetas quitar lo deja como estaba. Cada comunidad tiene los suyos.",
     "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
                      "en mi biografía y me apago. Al encenderme otra vez, aviso de que he vuelto.",
     "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",

@@ -6,6 +6,7 @@ import logging
 import altamino
 from altamino.utils import exceptions
 
+from bot import version
 from bot.amino import eventos
 from bot.funciones.staff import mantenimiento
 from bot.nucleo.ajustes import Ajustes
@@ -43,6 +44,8 @@ async def iniciar_sesion(client, config: Config) -> None:
 async def main() -> None:
     #así se ven en consola los errores del bot y los avisos de reconexión de altamino
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    #qué versión y qué commit arrancan: así se ve si el servidor tiene el código nuevo
+    logging.info("Arrancando %s", version.descripcion())
 
     config = Config.desde_entorno()
     if not config.email or not config.password:

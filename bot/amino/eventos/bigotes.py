@@ -31,7 +31,7 @@ from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.funciones.moderacion.borrados import RegistroBorrados
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
 from bot.funciones.utilidades.ia import IA
-from bot.nucleo import temas, tiempo
+from bot.nucleo import prefijos, temas, tiempo
 from bot.nucleo.ajustes import Ajustes, pasar_a_comunidad
 from bot.nucleo.antispam import Limitador
 
@@ -45,6 +45,7 @@ class Bigotes(Vigilante):
         self.config = config
         self.db = db
         self.apagar = apagar
+        self.colisiones_prefijo = prefijos.DetectorColision()
         #los ajustes de !config: los de cada comunidad con self.ajustes.de(com_id). Los que el
         #staff puso antes de haber varias comunidades pasan a la principal (la primera del .env)
         self.ajustes = Ajustes(self.db, self.config)

@@ -15,6 +15,7 @@ from bot.funciones.eventos import retos as retos_mod
 from bot.funciones.eventos import sorteos as sorteos_mod
 from bot.funciones.jefes import jefes as jefes_mod
 from bot.funciones.juegos import externo
+from bot.funciones.staff import apagados
 from bot.funciones.temporada import temporada
 from bot.nucleo import copias, temas, tiempo
 
@@ -120,6 +121,8 @@ class Vigilante(Miembros, Cuenta):
     async def publicar_resumen(self) -> None:
         """Cada domingo por la tarde, el resumen de la semana en los chats elegidos."""
         for com_id, chat_id in resumen.toca_publicar(self.db):
+            if "resumen" in apagados.de(self.db, com_id):
+                continue
             try:
                 sub_client = self.client.get_community_client(int(com_id))
                 foto = await self.foto_del_bot(sub_client, com_id) if self.ajustes.de(com_id).si("tarjetas") else None
@@ -138,7 +141,8 @@ class Vigilante(Miembros, Cuenta):
 
     async def revisar_retos(self) -> None:
         """Cada lunes: los resultados del reto de la semana pasada y el tema del nuevo."""
-        for resultados, nuevo in retos_mod.toca(self.db, carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta):
+        for resultados, nuevo in retos_mod.toca(self.db, carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta,
+                                                encendido=lambda com_id: "desafio" not in apagados.de(self.db, com_id)):
             sub_client = self.client.get_community_client(int(nuevo.com_id))
             for resultado in resultados:
                 try:
@@ -154,6 +158,8 @@ class Vigilante(Miembros, Cuenta):
     async def publicar_dato(self) -> None:
         """Cada día a mediodía, el dato curioso en los chats elegidos."""
         for com_id, chat_id in curiosidades.toca_publicar(self.db):
+            if "dato" in apagados.de(self.db, com_id):
+                continue
             try:
                 await self.enviar(self.client.get_community_client(int(com_id)), chat_id,
                              textos.dato(curiosidades.del_dia(carpeta=temas.de(self.ajustes.de(com_id)).carpeta),
@@ -212,7 +218,8 @@ class Vigilante(Miembros, Cuenta):
     async def revisar_jefes(self) -> None:
         """Los jefes: los que aparecen solos, el resumen de los golpes y los que se escapan."""
         for suceso in jefes_mod.revisar(self.db, self.actividad, c.INTERVALO_VIGILANCIA,
-                                        carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta):
+                                        carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta,
+                                        encendido=lambda com_id: "jefe" not in apagados.de(self.db, com_id)):
             combate = suceso.combate
             try:
                 sub_client = self.client.get_community_client(int(combate.com_id))

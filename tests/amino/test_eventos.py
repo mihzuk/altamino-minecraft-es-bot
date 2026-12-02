@@ -249,6 +249,46 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!nether 800 64 -240"))
         self.assertIn("no está en esta comunidad", sub.enviados[-1]["mensaje"])
 
+    async def test_otro_prefijo_si_hay_otro_bot(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!config prefijo .", rol=100))
+        self.assertIn(".ayuda", sub.enviados[-1]["mensaje"])
+        #«!» ya es del otro bot: Bigotes no contesta
+        antes = len(sub.enviados)
+        await client.call(evento("!ayuda"))
+        self.assertEqual(len(sub.enviados), antes)
+        #con su prefijo sí, y sus textos ya lo usan
+        await client.call(evento(".ayuda"))
+        ayuda = sub.enviados[-1]["mensaje"]
+        self.assertIn(".𝗲𝗺𝗽𝗲𝘇𝗮𝗿", ayuda)
+        self.assertNotIn("!𝗲𝗺𝗽𝗲𝘇𝗮𝗿", ayuda)
+        #si alguien lo olvida, se lo pregunta mencionándole
+        await client.call(evento("@Bigotes ¿cuál era tu prefijo?", menciones=[UID_BOT]))
+        self.assertIn("«.»", sub.enviados[-1]["mensaje"])
+        #y se puede volver al de siempre
+        await client.call(evento(".config prefijo quitar", rol=100))
+        await client.call(evento("!dado"))
+        self.assertNotIn("No conozco", sub.enviados[-1]["mensaje"])
+
+    async def test_bienvenida_del_chat_y_avisos_apagados(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!config bienvenida-chat no", rol=100))
+        antes = len(sub.enviados)
+        await client.call(evento(tipo=101, nick="Alex"))
+        self.assertEqual(len(sub.enviados), antes)
+        #con texto propio
+        await client.call(evento("!config bienvenida-chat si", rol=100))
+        await client.call(evento("!bienvenida chat ¡Bienvenido, {usuario}!", rol=100))
+        await client.call(evento(tipo=101, nick="Alex"))
+        self.assertIn("¡Bienvenido,", sub.enviados[-1]["mensaje"])
+        self.assertIn("Alex", sub.enviados[-1]["mensaje"])
+        #sin aviso al subir de nivel
+        await client.call(evento("!config avisos-nivel no", rol=100))
+        await client.call(evento("hola", nivel=3))
+        antes = len(sub.enviados)
+        await client.call(evento("hola", nivel=4))
+        self.assertEqual(len(sub.enviados), antes)
+
     async def test_varias_comunidades_cada_una_con_sus_ajustes(self):
         client, sub = self.preparar(comunidad_id="123,456", espera=0)
 

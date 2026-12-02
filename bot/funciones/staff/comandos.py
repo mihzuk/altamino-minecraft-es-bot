@@ -3,8 +3,9 @@ chat."""
 
 import asyncio
 import time
+import unicodedata
 
-from bot import textos
+from bot import textos, version
 from bot.amino import api
 from bot.comandos.base import (
     Contexto,
@@ -12,15 +13,16 @@ from bot.comandos.base import (
     duracion,
     miles,
 )
+from bot.funciones.ayuda import secciones
+from bot.funciones.ayuda.textos import SECCIONES_AYUDA
 from bot.funciones.comunidad import normas
 from bot.funciones.comunidad.comandos import MAX_CHATS
 from bot.funciones.cuenta import checkin
 from bot.funciones.moderacion.borrados import MENSAJES_HISTORIAL
+from bot.funciones.staff import apagados, estadisticas, mantenimiento
 from bot.funciones.staff import chats as chats_mod
-from bot.funciones.staff import estadisticas, mantenimiento
 from bot.nucleo import tiempo
-from bot.nucleo.ajustes import AJUSTES, OCULTOS, grupo_de
-from bot.version import VERSION
+from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
 
 
 @comando("monedas", solo_staff=True)
@@ -51,7 +53,7 @@ def _estadisticas(ctx: Contexto) -> str:
 @comando("estado", solo_staff=True)
 def _estado(ctx: Contexto) -> str:
     return textos.ESTADO.format(
-        version=VERSION,
+        version=version.visible(),
         tiempo=duracion(time.time() - ctx.encendido_desde),
         comandos=ctx.comandos_respondidos,
         usuarios=ctx.db.contar_usuarios(ctx.com_id),
@@ -264,18 +266,29 @@ async def _mantenimiento(ctx: Contexto):
     return None
 
 
+def _sin_tildes(texto: str) -> str:
+    """«moderación» como «moderacion»."""
+    return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+
+
 @comando("config", solo_staff=True)
 def _config(ctx: Contexto) -> str:
-    """!config: los ajustes. !config clave valor: cambiar uno. !config clave quitar: volver al de antes."""
+    """!config: el menú de apartados. !config moderacion: los de un apartado. !config clave: cómo
+    está uno. !config clave valor: cambiarlo. !config clave quitar: volver al de antes."""
     if ctx.ajustes is None:
         return textos.CONFIG_ERROR
+    grupos: dict[str, list] = {titulo: [] for titulo in GRUPOS.values()}
+    for clave, ajuste in AJUSTES.items():
+        if clave not in OCULTOS:
+            grupos[grupo_de(clave)].append((clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
     if not ctx.args:
-        grupos: dict[str, list] = {}
-        for clave, ajuste in AJUSTES.items():
-            if clave not in OCULTOS:
-                grupos.setdefault(grupo_de(clave), []).append(
-                    (clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
-        return textos.config_lista(list(grupos.items()))
+        return textos.config_indice([
+            (clave, titulo, len(grupos[titulo]), sum(1 for _, valor, si_no in grupos[titulo] if si_no and valor == "si"))
+            for clave, titulo in GRUPOS.items()])
+    clave = _sin_tildes(ctx.args[0].lower())
+    #!config moderacion: el submenú (con una sola palabra; !config ia si cambia el ajuste ia)
+    if clave in GRUPOS and len(ctx.args) == 1:
+        return textos.config_lista([(GRUPOS[clave], grupos[GRUPOS[clave]])])
     clave = ctx.args[0].lower()
     if clave not in AJUSTES:
         return textos.CONFIG_NO_EXISTE.format(clave=clave)
@@ -293,12 +306,14 @@ def _config(ctx: Contexto) -> str:
     #la zona horaria se aplica en el momento
     if clave == "zona-horaria":
         tiempo.usar_zona(ctx.ajustes.valor(clave))
+    if clave == "prefijo":
+        return textos.config_ok(clave, nuevo, si_no) + "\n" + textos.PREFIJO_CAMBIADO.format(prefijo=nuevo)
     return textos.config_ok(clave, nuevo, si_no)
 
 
 @comando("regla", solo_staff=True)
 def _regla(ctx: Contexto) -> str:
-    """!regla añadir texto, !regla quitar 2 o !regla restaurar."""
+    """!regla añadir texto, !regla editar 2 texto, !regla mover 3 1, !regla quitar 2 o !regla restaurar."""
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion in ("añadir", "anadir", "poner", "nueva"):
         if not normas.anadir(ctx.db, ctx.com_id, " ".join(ctx.args[1:]), ctx.tema.carpeta):
@@ -309,7 +324,44 @@ def _regla(ctx: Contexto) -> str:
             return textos.REGLA_FORMATO
         quitada = normas.quitar(ctx.db, ctx.com_id, int(ctx.args[1]), ctx.tema.carpeta)
         return textos.REGLA_QUITADA.format(texto=quitada) if quitada else textos.REGLA_NO_EXISTE
+    if opcion in ("editar", "cambiar"):
+        if len(ctx.args) < 3 or not ctx.args[1].isdigit():
+            return textos.REGLA_FORMATO
+        nuevo = " ".join(ctx.args[2:])
+        if normas.editar(ctx.db, ctx.com_id, int(ctx.args[1]), nuevo, ctx.tema.carpeta) is None:
+            return textos.REGLA_NO_EDITADA
+        return textos.REGLA_EDITADA.format(numero=ctx.args[1], texto=" ".join(nuevo.split()))
+    if opcion == "mover":
+        if len(ctx.args) < 3 or not (ctx.args[1].isdigit() and ctx.args[2].isdigit()):
+            return textos.REGLA_FORMATO
+        if not normas.mover(ctx.db, ctx.com_id, int(ctx.args[1]), int(ctx.args[2]), ctx.tema.carpeta):
+            return textos.REGLA_NO_EXISTE
+        return textos.REGLA_MOVIDA.format(desde=ctx.args[1], hasta=ctx.args[2])
     if opcion == "restaurar":
         normas.restaurar(ctx.db, ctx.com_id)
         return textos.REGLAS_RESTAURADAS
     return textos.REGLA_FORMATO
+
+
+@comando("comandos", solo_staff=True)
+def _comandos(ctx: Contexto) -> str:
+    """!comandos: lo que está encendido. !comandos apagar casino / !comandos encender casino (una
+    sección de !ayuda o un comando suelto)."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("apagar", "encender") and len(ctx.args) >= 2:
+        nombre = ctx.tema.comando(apagados.normalizar(ctx.args[1]))
+        encender = opcion == "encender"
+        if not apagados.cambiar(ctx.db, ctx.com_id, nombre, encender):
+            return textos.COMANDOS_NO_SE_PUEDE.format(nombre=nombre)
+        if encender:
+            #encender un comando de una sección apagada no basta
+            guardados = set(apagados.guardados(ctx.db, ctx.com_id))
+            for clave in SECCIONES_AYUDA:
+                if clave in guardados and nombre in apagados.comandos_de(clave):
+                    return textos.COMANDOS_EN_SECCION.format(nombre=nombre, seccion=clave)
+            return textos.COMANDOS_ENCENDIDO.format(nombre=nombre)
+        return textos.COMANDOS_APAGADO.format(nombre=nombre)
+    apagados_ahora = apagados.guardados(ctx.db, ctx.com_id)
+    del_tema = secciones.secciones_de(ctx.tema)
+    filas = [(clave, titulo, clave not in apagados_ahora) for clave, (titulo, _, _) in del_tema.items()]
+    return textos.comandos_estado(filas, [n for n in apagados_ahora if n not in SECCIONES_AYUDA])

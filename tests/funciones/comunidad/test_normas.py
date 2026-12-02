@@ -20,6 +20,25 @@ class TestNormasYStaff(unittest.TestCase):
         equipo.olvidar()
         self.db = nueva_db()
 
+    def test_editar_y_mover(self):
+        originales = normas.lista(self.db, "123")
+        self.assertIn("ahora dice: Sé amable con todos",
+                      responder("!regla editar 2 Sé   amable con todos", db=self.db, es_staff=True))
+        self.assertEqual(normas.lista(self.db, "123")[1], "Sé amable con todos")
+        self.assertEqual(normas.lista(self.db, "123")[0], originales[0])
+        self.assertEqual(responder("!regla editar 99 algo", db=self.db, es_staff=True), textos.REGLA_NO_EDITADA)
+        self.assertEqual(responder("!regla editar 1 " + "x" * 201, db=self.db, es_staff=True),
+                         textos.REGLA_NO_EDITADA)
+        #la segunda pasa a ser la primera, y la primera baja a la segunda
+        self.assertEqual(responder("!regla mover 2 1", db=self.db, es_staff=True),
+                         textos.REGLA_MOVIDA.format(desde="2", hasta="1"))
+        self.assertEqual(normas.lista(self.db, "123")[:2], ["Sé amable con todos", originales[0]])
+        self.assertEqual(len(normas.lista(self.db, "123")), len(originales))
+        self.assertEqual(responder("!regla mover 1 99", db=self.db, es_staff=True), textos.REGLA_NO_EXISTE)
+        self.assertEqual(responder("!regla mover uno dos", db=self.db, es_staff=True), textos.REGLA_FORMATO)
+        self.assertEqual(responder("!regla editar 1 x", db=self.db), textos.SOLO_STAFF)
+        self.assertIn("!regla mover 3 1", responder("!regla", db=self.db, es_staff=True))
+
     def test_normas_editables(self):
         originales = normas.lista(self.db, "123")
         self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db), textos.SOLO_STAFF)

@@ -1,11 +1,13 @@
 """Herramientas del staff: estado, borrados, novedades, mantenimiento y !config."""
 
 from bot.dibujo.estilo import (
+    CIERRE_MENU,
     VIÑETA,
     bloque,
     centrado,
     cierre,
     encabezado,
+    fila_menu,
     lista,
     seccion,
 )
@@ -106,9 +108,23 @@ def valor_visible(valor: str | None, si_no: bool) -> str:
     return valor or SIN_PONER
 
 
+def config_indice(grupos: list[tuple[str, str, int, int]]) -> str:
+    """!config: el menú de apartados, para que quepa en una pantalla. grupos: (clave del
+    apartado, título, cuántos ajustes tiene, cuántos de sí/no están encendidos)."""
+    return bloque(
+        encabezado("Ajustes de Bigotes", "cada comunidad tiene los suyos"),
+        *(fila_menu(f"{P}config {clave}", f"{titulo}: {total} ajustes, {encendidos} encendidos")
+          for clave, titulo, total, encendidos in grupos),
+        "",
+        f"[CI]Uno solo: {P}config tema",
+        f"[CI]Cambiarlo: {P}config despedida si",
+        CIERRE_MENU,
+    )
+
+
 def config_lista(grupos: list[tuple[str, list[tuple[str, str | None, bool]]]]) -> str:
-    """!config: los ajustes por apartados, uno por línea (para qué sirve cada uno lo dice
-    !config y su nombre). grupos: (apartado, [(clave, valor, si es si/no)])."""
+    """!config moderacion: los ajustes de un apartado, uno por línea (para qué sirve cada uno lo
+    dice !config y su nombre). grupos: (apartado, [(clave, valor, si es si/no)])."""
     lineas = [encabezado("Ajustes de Bigotes")]
     for titulo, filas in grupos:
         lineas.append(seccion(titulo))
@@ -250,3 +266,34 @@ def chats_limpiados(dias: int, titulos: list[str]) -> str:
         f"{dias} días o más:",
         *[f"{VIÑETA} {t}" for t in titulos],
     )
+
+
+#al cambiar el prefijo: que se sepa cómo se usa ahora (y cómo recuperarlo)
+PREFIJO_CAMBIADO = ("[C]Desde ahora mis comandos aquí empiezan por {prefijo}: {prefijo}ayuda, {prefijo}config...\n"
+                    "[CI]Si alguien lo olvida, que me mencione con la palabra prefijo y se lo digo.")
+PREFIJO_AUTOMATICO = ("[C]Parece que hay otro bot con mi prefijo: una cuenta respondió a comandos de varias "
+                      "personas. Cambio al prefijo {prefijo}: {prefijo}ayuda, {prefijo}config.\n"
+                      "[CI]Si no era otro bot, el staff puede recuperar el prefijo anterior con "
+                      "{prefijo}config prefijo quitar.")
+
+
+#!comandos: lo que el staff apaga en su comunidad
+def comandos_estado(secciones: list[tuple[str, str, bool]], sueltos: list[str]) -> str:
+    """secciones: (clave, título, si está encendida); sueltos: comandos apagados uno a uno."""
+    return bloque(
+        encabezado("Comandos de la comunidad", "lo que hay encendido aquí"),
+        *(f"[C]{'✅' if encendida else '❌'} {clave} ── {titulo}" for clave, titulo, encendida in secciones),
+        *([seccion("Apagados uno a uno"), centrado(", ".join(f"{P}{n}" for n in sueltos))] if sueltos else []),
+        "",
+        f"[CI]Apagar: {P}comandos apagar casino (o uno: {P}comandos apagar ruleta)",
+        f"[CI]Encender: {P}comandos encender casino",
+    )
+
+
+COMANDOS_APAGADO = (f"[CB]Hecho ◆ {{nombre}}: ❌ apagado\n[C]Ya no sale en {P}ayuda ni se puede usar aquí. "
+                    f"Se enciende con {P}comandos encender {{nombre}}")
+COMANDOS_ENCENDIDO = "[CB]Hecho ◆ {nombre}: ✅ encendido"
+COMANDOS_NO_SE_PUEDE = (f"No puedo apagar «{{nombre}}»: solo las secciones de {P}ayuda (casino, juegos...) y sus "
+                        "comandos. Los del staff siempre están, para que siempre se pueda volver a encender todo.")
+COMANDOS_EN_SECCION = (f"{P}{{nombre}} está en la sección {{seccion}}, que está apagada. Enciéndela con "
+                       f"{P}comandos encender {{seccion}}.")

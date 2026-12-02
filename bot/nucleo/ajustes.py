@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from bot.nucleo import prefijos
 from bot.nucleo.config import Config
 from bot.nucleo.temas import GENERICO, TEMAS
 
@@ -26,7 +27,7 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace", "zona", "texto" o "tema"
+    #"si-no", "numero", "enlace", "zona", "texto", "tema" o "prefijo"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
@@ -40,23 +41,38 @@ OCULTOS = {"ia-modelo"}
 GLOBALES = {"zona-horaria", "espera", "ia-modelo"}
 
 
+#los apartados de !config, en el orden en que salen: el submenú se abre con !config comunidad
+GRUPOS = {"comunidad": "Comunidad", "bigotes": "Bigotes", "moderacion": "Moderación", "ia": "IA"}
+
+
 def grupo_de(clave: str) -> str:
     """El apartado de !config donde sale cada ajuste."""
     if clave.startswith(("automod", "anti-raid")):
-        return "Moderación"
+        return GRUPOS["moderacion"]
     if clave.startswith("ia"):
-        return "IA"
-    if clave in ("tema", "bienvenida-muro", "responder-muro", "despedida", "normas"):
-        return "Comunidad"
-    return "Bigotes"
+        return GRUPOS["ia"]
+    if clave in ("tema", "bienvenida-chat", "bienvenida-muro", "responder-muro", "despedida", "normas",
+                 "avisos-nivel", "avisos-logros"):
+        return GRUPOS["comunidad"]
+    return GRUPOS["bigotes"]
 
 
 AJUSTES: dict[str, Ajuste] = {
+    "prefijo": Ajuste("con qué empiezan los comandos de Bigotes aquí; vale uno de "
+                      + " ".join(prefijos.SIMBOLOS)
+                      + ", o una letra y uno, como b!. Si no lo cambias y otra cuenta responde a "
+                      "comandos recientes de dos personas, pruebo automáticamente otro prefijo",
+                      "prefijo", prefijos.INTERNO),
     "formato": Ajuste("usar los códigos de formato de Amino ([C], [B]...)", "si-no", "si", "formato"),
     "lineas-mensaje": Ajuste("cuántas líneas caben en un mensaje antes de que Amino lo corte con «…ver todo» "
                              "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "29"),
     "tarjetas": Ajuste("responder a !perfil, !top y !ship con una tarjeta como imagen", "si-no", "si",
                        "tarjetas"),
+    "bienvenida-chat": Ajuste("dar la bienvenida en el chat a quien entra (el texto se cambia con "
+                              "!bienvenida)", "si-no", "si"),
+    "avisos-nivel": Ajuste("anunciar en el chat cuando alguien sube de nivel en AltAmino", "si-no", "si"),
+    "avisos-logros": Ajuste("anunciar los logros y los premios del pase de temporada al conseguirlos (se "
+                            "cobran igual)", "si-no", "si"),
     "bienvenida-muro": Ajuste("dar la bienvenida en el muro a quien entra en la comunidad", "si-no", "si",
                               "bienvenida_muro"),
     "despedida": Ajuste("despedirse en el chat cuando alguien se va", "si-no", "no", "despedida"),
@@ -138,6 +154,8 @@ def validar(clave: str, valor: str) -> str | None:
         return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
     if ajuste.tipo == "texto":
         return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
+    if ajuste.tipo == "prefijo":
+        return prefijos.valido(valor)
     if ajuste.tipo == "tema":
         return valor.lower() if valor.lower() in TEMAS else None
     if ajuste.tipo == "zona":

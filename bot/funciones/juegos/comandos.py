@@ -47,7 +47,7 @@ def _trivia(ctx: Contexto) -> str | None:
     if partida is None:
         return textos.TRIVIA_EN_MARCHA
     opciones = [(LETRAS[i].upper(), texto) for i, texto in enumerate(partida.opciones)]
-    return textos.trivia_pregunta(partida.pregunta, opciones, TIEMPO)
+    return textos.trivia_pregunta(partida.pregunta, opciones, TIEMPO, ctx.tema.nombre)
 
 
 #juegos rápidos

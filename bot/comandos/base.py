@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -92,6 +93,11 @@ class Contexto:
     ajustes: Ajustes | None = None
     #de qué va esta comunidad (Minecraft, Sonic...): moneda, datos y comandos que hay
     tema: Tema = MINECRAFT
+    #lo que el staff ha apagado en esta comunidad (!comandos apagar casino): secciones y comandos
+    apagados: frozenset[str] = frozenset()
+    #el mensaje tal cual lo escribieron, con sus saltos de línea (args los pierde): para los
+    #comandos que guardan un texto largo, como !bienvenida o !tag crear. Ver tras_palabras
+    texto: str = ""
     #el mensaje al que responde el comando, si responde a alguno
     respondido: Respondido | None = None
     #las partidas de juegos de mesa y los ahorcados en marcha (solo en memoria)
@@ -217,10 +223,22 @@ def responder(texto: str | None, ctx: Contexto) -> str | None:
         return None
     if not disponible(nombre, ctx.tema):
         return textos.NO_EN_ESTA_COMUNIDAD
+    if nombre in ctx.apagados:
+        return textos.APAGADO
     if cmd.solo_staff and not ctx.es_staff:
         return textos.SOLO_STAFF
     ctx.args = args
+    ctx.texto = texto or ""
     return cmd.accion(ctx)
+
+
+def tras_palabras(texto: str, palabras: int) -> str:
+    """Lo que va después del comando y de unas cuantas palabras, tal cual (con sus saltos de
+    línea): tras_palabras("!bienvenida chat ¡Hola!\nQué tal", 1) es "¡Hola!\nQué tal"."""
+    trozos = list(re.finditer(r"\S+", texto))
+    if len(trozos) <= palabras + 1:
+        return ""
+    return texto[trozos[palabras].end():].strip()
 
 
 def fecha(segundos: int) -> str:

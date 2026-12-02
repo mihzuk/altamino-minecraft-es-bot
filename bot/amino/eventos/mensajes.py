@@ -12,10 +12,11 @@ from bot.amino.eventos.moderacion import Moderacion
 from bot.comandos.base import Respondido
 from bot.funciones.comunidad import logros, personas
 from bot.funciones.eventos import resumen
+from bot.funciones.staff import apagados
 from bot.funciones.temporada import temporada
 from bot.funciones.utilidades import afk, tags
 from bot.funciones.utilidades import ia as ia_mod
-from bot.nucleo import temas
+from bot.nucleo import prefijos, temas
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 
 log = logging.getLogger("bot")
@@ -39,7 +40,7 @@ class Mensajes(Moderacion):
             return
         anterior = self.db.actualizar_nivel(event.comId, autor.userId, nivel)
         #la primera vez que veo a alguien solo apunto su nivel, no lo anuncio
-        if anterior is not None and nivel > anterior:
+        if anterior is not None and nivel > anterior and self.ajustes.de(event.comId).si("avisos-nivel"):
             nombre = textos.nombre(autor.nickname)
             await self.enviar(event.sub_client, event.message.chatId,
                               textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel), autor=(autor.userId, autor.nickname))
@@ -81,13 +82,17 @@ class Mensajes(Moderacion):
 
     async def anunciar_logros(self, event, chat_id: str, autor) -> None:
         """Si con este mensaje (o el comando que pedía) alguien ha conseguido un logro, se anuncia."""
+        #se consiguen y se cobran siempre; el aviso en el chat, si la comunidad lo quiere
+        avisar = self.ajustes.de(event.comId).si("avisos-logros")
         try:
             for logro in logros.revisar(self.db, str(event.comId), autor.userId):
-                await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
-                    textos.nombre(autor.nickname), logro.nombre, logro.descripcion), autor=(autor.userId, autor.nickname))
+                if avisar:
+                    await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
+                        textos.nombre(autor.nickname), logro.nombre, logro.descripcion),
+                        autor=(autor.userId, autor.nickname))
             #igual con los premios del pase de temporada
             cobrados = temporada.cobrar_pase(self.db, str(event.comId), autor.userId, autor.nickname)
-            for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados):
+            for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados) if avisar else []:
                 await self.enviar(event.sub_client, chat_id, mensaje, autor=(autor.userId, autor.nickname))
         except Exception as error:
             log.warning("No pude revisar los logros de %s: %s", autor.userId, error)
@@ -149,7 +154,24 @@ class Mensajes(Moderacion):
         autor = msg.author
         await self.contar(event, msg, autor)
         await self.revisar_automod(event, msg, autor)
-        separado = comandos.separar(msg.content)
+        ajustes = self.ajustes.de(event.comId)
+        prefijo = ajustes.valor("prefijo")
+        if (not ajustes.cambiado("prefijo") and self.colisiones_prefijo.respuesta_a_comando(
+                event.comId, msg.chatId, msg.messageId, autor.userId, self.client.userId,
+                msg.replyMessage, time.time())):
+            nuevo = prefijos.siguiente(prefijo)
+            ajustes.poner("prefijo", nuevo)
+            await self.enviar(event.sub_client, msg.chatId,
+                              textos.PREFIJO_AUTOMATICO.format(prefijo=nuevo))
+            log.info("Posible choque de prefijo en %s; Bigotes cambia a %s", event.comId, nuevo)
+            return
+        #el comando con el prefijo de la comunidad (!config prefijo) pasa a «!»; con otro, es de
+        #otro bot y no es para Bigotes (pero cuenta igual para la trivia o el ahorcado)
+        contenido = prefijos.a_interno(msg.content, prefijo)
+        separado = comandos.separar(contenido)
+        if separado is not None:
+            self.colisiones_prefijo.registrar(event.comId, msg.chatId, msg.messageId, autor.userId,
+                                              msg.content, prefijo, time.time())
         await self.revisar_afk(event, msg, autor, separado)
         if await self.atender_trivia(event, msg, autor):
             return
@@ -163,7 +185,7 @@ class Mensajes(Moderacion):
         if separado[0] not in comandos.COMANDOS:
             await self.atender_tag(event, msg, autor, separado[0])
             return
-        await self.atender_comando(event, msg, autor, separado)
+        await self.atender_comando(event, msg, autor, separado, contenido)
 
     async def contar(self, event, msg, autor) -> None:
         """Todo mensaje cuenta, sea lo que sea: estadísticas, actividad, nivel y registro de borrados."""
@@ -231,6 +253,12 @@ class Mensajes(Moderacion):
 
     async def atender_mencion(self, event, msg, autor) -> None:
         """Si mencionan a Bigotes (y su IA está encendida), contesta. Gasta el anti-spam."""
+        #«@Bigotes prefijo»: con qué empiezan sus comandos aquí, aunque el staff lo haya cambiado
+        if self.client.userId in (msg.mentionUserIds or []) and "prefijo" in (msg.content or "").lower():
+            prefijo = self.ajustes.de(event.comId).valor("prefijo")
+            await self.enviar(event.sub_client, msg.chatId, textos.PREFIJO_AQUI.format(prefijo=prefijo),
+                              replyId=msg.messageId)
+            return
         if self.client.userId in (msg.mentionUserIds or []) and self.ajustes.de(event.comId).si("ia") and msg.content:
             self.limite_comandos.espera = self.ajustes.numero("espera")
             if not self.limite_comandos.permitir(msg.chatId, autor.userId):
@@ -251,7 +279,7 @@ class Mensajes(Moderacion):
             #lo que escribió el staff va tal cual (solo centrado)
             await self.enviar(event.sub_client, msg.chatId, texto_tag, destacando=False)
 
-    async def atender_comando(self, event, msg, autor, separado) -> None:
+    async def atender_comando(self, event, msg, autor, separado, contenido: str | None = None) -> None:
         """Un comando: anti-spam, quién es staff, el contexto y la respuesta."""
         #anti-spam: si el usuario acaba de usar un comando en este chat, no le contesto
         self.limite_comandos.espera = self.ajustes.numero("espera")
@@ -278,7 +306,7 @@ class Mensajes(Moderacion):
         if con_tarjeta:
             ctx.foto_bot = await self.foto_del_bot(event.sub_client, event.comId)
         #"!perfil Alex": el nick sin mención se busca y cuenta como si se le hubiera mencionado
-        contenido = msg.content
+        contenido = contenido or msg.content
         if cmd.persona and not ctx.menciones:
             encontrado = await personas.resolver(self.db, event.sub_client, event.comId, contenido)
             if encontrado is not None:
@@ -321,6 +349,7 @@ class Mensajes(Moderacion):
             tarjetas=self.ajustes.de(event.comId).si("tarjetas"),
             ajustes=self.ajustes.de(event.comId),
             tema=temas.de(self.ajustes.de(event.comId)),
+            apagados=apagados.de(self.db, event.comId),
             propuestas=self.propuestas,
             partidas=self.partidas,
             ahorcados=self.ahorcados,

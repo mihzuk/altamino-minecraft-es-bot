@@ -17,6 +17,7 @@ from pathlib import Path
 from bot.dibujo import estilo
 from bot.funciones.ayuda.secciones import seccion_staff, secciones_de
 from bot.funciones.ayuda.textos import DETALLES_AYUDA
+from bot.nucleo import prefijos
 from bot.nucleo.temas import MINECRAFT, Tema
 from bot.textos.base import P
 from bot.version import VERSION
@@ -179,7 +180,7 @@ def novedades(changelog: str | None = None) -> tuple[str | None, list[str]]:
 
 
 def contenido(normas: str | None, version: str = VERSION, changelog: str | None = None,
-              tema: Tema = MINECRAFT) -> str:
+              tema: Tema = MINECRAFT, apagados: frozenset[str] = frozenset(), prefijo: str = "!") -> str:
     """El texto entero del blog, ya con el formato de Amino y el tema de la comunidad: solo los
     comandos que hay allí, y su moneda."""
     partes = [
@@ -197,7 +198,7 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     partes += [_parte(INDICE), ""]
 
     explicados: set[str] = set()
-    for titulo, de_que_va, filas in secciones_de(tema).values():
+    for titulo, de_que_va, filas in secciones_de(tema, apagados).values():
         partes += _comandos(titulo, de_que_va, filas, explicados)
     partes += _comandos(*seccion_staff(tema), explicados, nota=NOTA_STAFF)
 
@@ -220,7 +221,7 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     partes += _apartado("Créditos", CREDITOS)
     partes += [f"[C]Versión {version}", estilo.cierre()]
     #la moneda y las palabras de la comunidad (anillos en Sonic), antes de las negritas
-    return estilo.vestir(tema.adaptar("\n".join(partes)))
+    return prefijos.a_la_comunidad(estilo.vestir(tema.adaptar("\n".join(partes))), prefijo)
 
 
 def _parte(parrafos: list[str]) -> str:

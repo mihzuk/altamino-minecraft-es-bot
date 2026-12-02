@@ -29,9 +29,10 @@ CREEPER = "¿Un creeper? ¡Fffff! Conmigo cerca no se atreve a acercarse. ¡Miau
 TRIVIA_EN_MARCHA = "Ya hay una pregunta en marcha en este chat. ¡Responde esa primero!"
 
 
-def trivia_pregunta(pregunta: str, opciones: list[tuple[str, str]], segundos: int) -> str:
+def trivia_pregunta(pregunta: str, opciones: list[tuple[str, str]], segundos: int, tema: str) -> str:
+    titulo = "Trivia general" if tema.casefold() == "genérico" else f"Trivia de {tema}"
     return bloque(
-        encabezado("Trivia de Minecraft", "responde con la letra o con la respuesta"),
+        encabezado(titulo, "responde con la letra o con la respuesta"),
         "",
         "[B]" + pregunta,
         *(f"{VIÑETA} {letra}) {texto}" for letra, texto in opciones),
