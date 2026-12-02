@@ -7,8 +7,16 @@ Todo lo que cambia en Bigotes, versión a versión.
 
 ### Novedades
 
-* Las tarjetas de perfil, rankings, `!ship`, colección y jefes siguen el tema de la comunidad (Minecraft, Sonic o genérico) ([8ab2497](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/8ab2497975b7075a4ed6cb9a416ca014a58ab9bd)).
-* Menos espera en los comandos: las consultas de nivel con AltAmino ya no bloquean la respuesta y el indicador de escritura corre en paralelo con las consultas existentes.
+* Las imágenes generadas respetan el tema de cada comunidad: Minecraft conserva su estilo de bloques e inventario, Sonic usa sus fondos y elementos arcade, y el tema genérico presenta un diseño neutral. Esto incluye las tarjetas de `!perfil`, los rankings, el resumen semanal, `!ship`, la colección y los jefes. Los fondos elegidos para un perfil se conservan ([8ab2497](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/8ab2497975b7075a4ed6cb9a416ca014a58ab9bd)).
+
+### Rendimiento
+
+* Si el evento no incluye el nivel de AltAmino, Bigotes lo consulta en segundo plano para que esa petición de red no retrase el comando.
+* La señal de escritura del bot empieza mientras se ejecutan las consultas que el comando ya necesita, reduciendo la espera percibida en respuestas como `!perfil`.
+
+### Diagnóstico
+
+* El registro de depuración indica el comando procesado, la comunidad y el tiempo transcurrido en milisegundos para ayudar a localizar demoras.
 
 ## [1.1.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.0.0...v1.1.0) (2026-12-02)
 
