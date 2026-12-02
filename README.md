@@ -246,15 +246,17 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 
 | Comando | Qué hace |
 |---|---|
-| `!estado` | Muestra cómo está funcionando el bot |
+| `!estado` | Muestra cómo está funcionando el bot y qué versión y commit corren (también sale en la consola al arrancar) |
 | `!borrados` | Muestra los mensajes borrados de la última hora en ese chat |
 | `!sorteo 30m premio` | Abre un sorteo; `!sortear` lo termina antes |
 | `!novedades aquí` | Avisa en ese chat cuando sale una versión o snapshot de Minecraft |
 | `!salir` | Hace que Bigotes salga del chat; también puede pedírselo su anfitrión |
 | `!chats` | La lista numerada de chats de Bigotes (públicos y grupos privados). `!chats salir 3` le saca de ese chat, despidiéndose antes (o de varios: `!chats salir 3 5`). `!chats salir privados` le saca de todos los privados, de dos y de grupo, menos los de quien esté jugando al dominó o al ocho loco. `!chats limpiar 30` le saca de los públicos sin mensajes desde hace 30 días o más (nunca del chat donde se escribe ni de los que tienen algo puesto con «aquí») |
 | `!mantenimiento motivo` | Avisa en sus chats, guarda un aviso en su biografía y apaga el bot. Al volver, restaura la biografía y avisa que regresó |
-| `!config` | Muestra y cambia los ajustes de Bigotes sin tocar el servidor: tarjetas, formato, largo de los mensajes (`lineas-mensaje`: si un mensaje no cabe en la pantalla del móvil, lo manda en varios), bienvenida en el muro, respuestas en el muro, seguir a los miembros, despedida, espera entre comandos, zona horaria, enlace a las normas y la IA (encendida y preguntas por persona al día) |
-| `!regla` | `!regla añadir texto`, `!regla quitar 2` o `!regla restaurar`: cambia las normas que salen en `!reglas` y en la bienvenida |
+| `!config` | Los ajustes de Bigotes en esa comunidad, sin tocar el servidor. `!config` enseña los apartados y `!config comunidad`, `bigotes`, `moderacion` o `ia` los de uno, con ✅/❌. `!config tema` explica uno, `!config despedida si` lo cambia y `!config despedida quitar` lo deja como estaba. Entre ellos: el tema, el **prefijo** de los comandos (si otro bot ya usa `!`, `!config prefijo .`), las bienvenidas, la despedida, los avisos de nivel y de logros, las tarjetas, el largo de los mensajes, la zona horaria, el enlace a las normas, la moderación y la IA |
+| `!regla` | `!regla añadir texto`, `!regla editar 2 texto`, `!regla mover 3 1`, `!regla quitar 2` o `!regla restaurar`: las normas que salen en `!reglas` y en la bienvenida |
+| `!bienvenida` | El texto de bienvenida del chat (`!bienvenida chat …`) y del muro (`!bienvenida muro …`), con `{usuario}`, `{normas}` y `{staff}` y varias líneas. `!bienvenida probar` la enseña y `!bienvenida restaurar` vuelve a la de siempre. `!despedida texto …` hace lo mismo con la despedida |
+| `!comandos` | Qué secciones están encendidas. `!comandos apagar casino` apaga una sección entera y `!comandos apagar ruleta`, un comando suelto: no sale en `!ayuda` ni se puede usar en esa comunidad, y lo automático (jefes, reto, dato del día, resumen) deja de salir. `!comandos encender casino` lo vuelve a encender. Los del staff no se apagan |
 | `!evento 5/12 18:00 título` | Crea un evento en ese chat (con la hora de la comunidad); `!evento borrar 3` lo cancela y avisa a los apuntados |
 | `!sugerencias aquí` | Las sugerencias nuevas llegan a ese chat; `!sugerencia aceptar 3` o `rechazar 3` (con una nota) responde a quien la hizo |
 | `!resumen aquí` | Publica el resumen de la semana en ese chat cada domingo por la tarde |
