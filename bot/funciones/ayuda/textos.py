@@ -174,6 +174,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}regla", "añadir, editar o quitar normas"),
     (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
     (f"{P}despedida", "el texto de despedida"),
+    (f"{P}comandos", "apagar o encender secciones y comandos"),
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
     (f"{P}sugerencias", "las pendientes (o aquí)"),
     (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
@@ -187,6 +188,10 @@ DETALLES_AYUDA = {
                   f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}} y {{staff}}, y "
                   f"varias líneas. {P}bienvenida probar te la enseña y {P}bienvenida restaurar vuelve a la de "
                   f"siempre. Se apaga con {P}config bienvenida-chat no.",
+    "comandos": f"{P}comandos (staff) enseña qué secciones están encendidas. {P}comandos apagar casino "
+                f"apaga una sección entera y {P}comandos apagar ruleta, un comando suelto: no salen en "
+                f"{P}ayuda ni se pueden usar en esta comunidad. {P}comandos encender casino lo vuelve a "
+                "encender. Los comandos del staff no se apagan.",
     "despedida": f"{P}despedida texto ¡Hasta pronto, {{usuario}}! (staff) cambia la despedida del chat. "
                  f"{P}despedida probar la enseña y {P}despedida restaurar vuelve a la de siempre. Se enciende "
                  f"con {P}config despedida si.",

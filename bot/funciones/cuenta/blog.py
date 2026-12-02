@@ -179,7 +179,7 @@ def novedades(changelog: str | None = None) -> tuple[str | None, list[str]]:
 
 
 def contenido(normas: str | None, version: str = VERSION, changelog: str | None = None,
-              tema: Tema = MINECRAFT) -> str:
+              tema: Tema = MINECRAFT, apagados: frozenset[str] = frozenset()) -> str:
     """El texto entero del blog, ya con el formato de Amino y el tema de la comunidad: solo los
     comandos que hay allí, y su moneda."""
     partes = [
@@ -197,7 +197,7 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     partes += [_parte(INDICE), ""]
 
     explicados: set[str] = set()
-    for titulo, de_que_va, filas in secciones_de(tema).values():
+    for titulo, de_que_va, filas in secciones_de(tema, apagados).values():
         partes += _comandos(titulo, de_que_va, filas, explicados)
     partes += _comandos(*seccion_staff(tema), explicados, nota=NOTA_STAFF)
 

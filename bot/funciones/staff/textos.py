@@ -266,3 +266,25 @@ def chats_limpiados(dias: int, titulos: list[str]) -> str:
         f"{dias} días o más:",
         *[f"{VIÑETA} {t}" for t in titulos],
     )
+
+
+#!comandos: lo que el staff apaga en su comunidad
+def comandos_estado(secciones: list[tuple[str, str, bool]], sueltos: list[str]) -> str:
+    """secciones: (clave, título, si está encendida); sueltos: comandos apagados uno a uno."""
+    return bloque(
+        encabezado("Comandos de la comunidad", "lo que hay encendido aquí"),
+        *(f"[C]{'✅' if encendida else '❌'} {clave} ── {titulo}" for clave, titulo, encendida in secciones),
+        *([seccion("Apagados uno a uno"), centrado(", ".join(f"{P}{n}" for n in sueltos))] if sueltos else []),
+        "",
+        f"[CI]Apagar: {P}comandos apagar casino (o uno: {P}comandos apagar ruleta)",
+        f"[CI]Encender: {P}comandos encender casino",
+    )
+
+
+COMANDOS_APAGADO = (f"[CB]Hecho ◆ {{nombre}}: ❌ apagado\n[C]Ya no sale en {P}ayuda ni se puede usar aquí. "
+                    f"Se enciende con {P}comandos encender {{nombre}}")
+COMANDOS_ENCENDIDO = "[CB]Hecho ◆ {nombre}: ✅ encendido"
+COMANDOS_NO_SE_PUEDE = (f"No puedo apagar «{{nombre}}»: solo las secciones de {P}ayuda (casino, juegos...) y sus "
+                        "comandos. Los del staff siempre están, para que siempre se pueda volver a encender todo.")
+COMANDOS_EN_SECCION = (f"{P}{{nombre}} está en la sección {{seccion}}, que está apagada. Enciéndela con "
+                       f"{P}comandos encender {{seccion}}.")

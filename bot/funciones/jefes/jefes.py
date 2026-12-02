@@ -422,7 +422,7 @@ def toca_aparecer(db, com_id, chat_id: str, actividad: Actividad, ahora: int, in
 
 
 def revisar(db, actividad: Actividad, intervalo: float, azar: random.Random | None = None,
-            carpeta_de=lambda com_id: None) -> list:
+            carpeta_de=lambda com_id: None, encendido=lambda com_id: True) -> list:
     """Lo que hay que anunciar ahora: jefes que aparecen, golpes y contraataques, y jefes que se
     escapan. intervalo: cada cuántos segundos se llama (para la probabilidad de aparecer).
     carpeta_de(com_id) da el tema de cada comunidad, para que aparezcan sus jefes."""
@@ -435,7 +435,8 @@ def revisar(db, actividad: Actividad, intervalo: float, azar: random.Random | No
             sucesos.append(suceso)
     for clave, chat_id in db.ajustes_que_empiezan(CLAVE_CHAT).items():
         com_id = clave.removeprefix(CLAVE_CHAT)
-        if toca_aparecer(db, com_id, chat_id, actividad, ahora, intervalo, azar):
+        #si el staff apagó los jefes en esa comunidad, ya no aparecen solos
+        if encendido(com_id) and toca_aparecer(db, com_id, chat_id, actividad, ahora, intervalo, azar):
             personas = actividad.personas(chat_id, 3600)
             carpeta = carpeta_de(com_id)
             if de_tema(carpeta):

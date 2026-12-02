@@ -13,12 +13,14 @@ from bot.comandos.base import (
     duracion,
     miles,
 )
+from bot.funciones.ayuda import secciones
+from bot.funciones.ayuda.textos import SECCIONES_AYUDA
 from bot.funciones.comunidad import normas
 from bot.funciones.comunidad.comandos import MAX_CHATS
 from bot.funciones.cuenta import checkin
 from bot.funciones.moderacion.borrados import MENSAJES_HISTORIAL
+from bot.funciones.staff import apagados, estadisticas, mantenimiento
 from bot.funciones.staff import chats as chats_mod
-from bot.funciones.staff import estadisticas, mantenimiento
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
 from bot.version import VERSION
@@ -338,3 +340,27 @@ def _regla(ctx: Contexto) -> str:
         normas.restaurar(ctx.db, ctx.com_id)
         return textos.REGLAS_RESTAURADAS
     return textos.REGLA_FORMATO
+
+
+@comando("comandos", solo_staff=True)
+def _comandos(ctx: Contexto) -> str:
+    """!comandos: lo que está encendido. !comandos apagar casino / !comandos encender casino (una
+    sección de !ayuda o un comando suelto)."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("apagar", "encender") and len(ctx.args) >= 2:
+        nombre = ctx.tema.comando(apagados.normalizar(ctx.args[1]))
+        encender = opcion == "encender"
+        if not apagados.cambiar(ctx.db, ctx.com_id, nombre, encender):
+            return textos.COMANDOS_NO_SE_PUEDE.format(nombre=nombre)
+        if encender:
+            #encender un comando de una sección apagada no basta
+            guardados = set(apagados.guardados(ctx.db, ctx.com_id))
+            for clave in SECCIONES_AYUDA:
+                if clave in guardados and nombre in apagados.comandos_de(clave):
+                    return textos.COMANDOS_EN_SECCION.format(nombre=nombre, seccion=clave)
+            return textos.COMANDOS_ENCENDIDO.format(nombre=nombre)
+        return textos.COMANDOS_APAGADO.format(nombre=nombre)
+    apagados_ahora = apagados.guardados(ctx.db, ctx.com_id)
+    del_tema = secciones.secciones_de(ctx.tema)
+    filas = [(clave, titulo, clave not in apagados_ahora) for clave, (titulo, _, _) in del_tema.items()]
+    return textos.comandos_estado(filas, [n for n in apagados_ahora if n not in SECCIONES_AYUDA])

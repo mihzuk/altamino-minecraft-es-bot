@@ -25,7 +25,7 @@ def _empezar(ctx: Contexto) -> str:
 
 @comando("ayuda")
 def _ayuda(ctx: Contexto) -> str:
-    secciones_tema = secciones.secciones_de(ctx.tema)
+    secciones_tema = secciones.secciones_de(ctx.tema, ctx.apagados)
     if ctx.args:
         nombre = ctx.tema.comando(ctx.args[0].lower().lstrip(textos.PREFIJO))
         #!ayuda juegos: igual que !ayuda-juegos
@@ -48,7 +48,7 @@ def _ayuda(ctx: Contexto) -> str:
         if nombre in textos.DETALLES_AYUDA and (nombre not in COMANDOS or not COMANDOS[nombre].solo_staff
                                                or ctx.es_staff):
             return textos.ayuda_comando((buscado, ""), textos.DETALLES_AYUDA[nombre])
-    return secciones.indice_de(ctx.es_staff, ctx.tema)
+    return secciones.indice_de(ctx.es_staff, ctx.tema, ctx.apagados)
 
 
 def _sin_descripcion(seccion: tuple[str, str, list[tuple[str, str]]]) -> tuple[str, list[tuple[str, str]]]:
@@ -58,7 +58,7 @@ def _sin_descripcion(seccion: tuple[str, str, list[tuple[str, str]]]) -> tuple[s
 
 def _seccion(ctx: Contexto, clave: str) -> str:
     """Una sección de la ayuda con los comandos que hay en esta comunidad."""
-    del_tema = secciones.secciones_de(ctx.tema)
+    del_tema = secciones.secciones_de(ctx.tema, ctx.apagados)
     if clave not in del_tema:
         return textos.NO_EN_ESTA_COMUNIDAD
     return textos.ayuda_seccion(*_sin_descripcion(del_tema[clave]))

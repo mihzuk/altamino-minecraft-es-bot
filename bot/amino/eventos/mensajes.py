@@ -12,6 +12,7 @@ from bot.amino.eventos.moderacion import Moderacion
 from bot.comandos.base import Respondido
 from bot.funciones.comunidad import logros, personas
 from bot.funciones.eventos import resumen
+from bot.funciones.staff import apagados
 from bot.funciones.temporada import temporada
 from bot.funciones.utilidades import afk, tags
 from bot.funciones.utilidades import ia as ia_mod
@@ -325,6 +326,7 @@ class Mensajes(Moderacion):
             tarjetas=self.ajustes.de(event.comId).si("tarjetas"),
             ajustes=self.ajustes.de(event.comId),
             tema=temas.de(self.ajustes.de(event.comId)),
+            apagados=apagados.de(self.db, event.comId),
             propuestas=self.propuestas,
             partidas=self.partidas,
             ahorcados=self.ahorcados,

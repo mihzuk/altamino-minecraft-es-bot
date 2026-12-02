@@ -149,8 +149,8 @@ def cerrar(db, reto: Reto) -> Resultado:
     return Resultado(reto, lista, ganadores)
 
 
-def toca(db, azar: random.Random | None = None,
-         carpeta_de=lambda com_id: None) -> list[tuple[list[Resultado], Reto]]:
+def toca(db, azar: random.Random | None = None, carpeta_de=lambda com_id: None,
+         encendido=lambda com_id: True) -> list[tuple[list[Resultado], Reto]]:
     """Lo que hay que anunciar ahora en cada comunidad con chat de retos: los retos anteriores
     que siguen abiertos (se cierran aquí) y el reto nuevo de esta semana, si aún no ha empezado.
     El reto nuevo espera al lunes a HORA_INICIO (o empieza ya si es más tarde en la semana)."""
@@ -160,7 +160,8 @@ def toca(db, azar: random.Random | None = None,
     anuncios = []
     for clave, chat_id in db.ajustes_que_empiezan(CLAVE_CHAT).items():
         com_id = clave.removeprefix(CLAVE_CHAT)
-        if actual(db, com_id) is not None:
+        #si el staff apagó el reto en esa comunidad, se queda como esté hasta que lo encienda
+        if not encendido(com_id) or actual(db, com_id) is not None:
             continue
         abiertos = db.filas("SELECT * FROM retos WHERE com_id = ? AND cerrado = 0 AND semana < ? ORDER BY semana",
                             (com_id, semana()))

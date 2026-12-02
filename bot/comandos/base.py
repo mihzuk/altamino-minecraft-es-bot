@@ -93,6 +93,8 @@ class Contexto:
     ajustes: Ajustes | None = None
     #de qué va esta comunidad (Minecraft, Sonic...): moneda, datos y comandos que hay
     tema: Tema = MINECRAFT
+    #lo que el staff ha apagado en esta comunidad (!comandos apagar casino): secciones y comandos
+    apagados: frozenset[str] = frozenset()
     #el mensaje tal cual lo escribieron, con sus saltos de línea (args los pierde): para los
     #comandos que guardan un texto largo, como !bienvenida o !tag crear. Ver tras_palabras
     texto: str = ""
@@ -221,6 +223,8 @@ def responder(texto: str | None, ctx: Contexto) -> str | None:
         return None
     if not disponible(nombre, ctx.tema):
         return textos.NO_EN_ESTA_COMUNIDAD
+    if nombre in ctx.apagados:
+        return textos.APAGADO
     if cmd.solo_staff and not ctx.es_staff:
         return textos.SOLO_STAFF
     ctx.args = args
