@@ -1,2 +1,10 @@
 #así no se pueden abrir issues vacíos, solo con las plantillas
 blank_issues_enabled: false
+#otros sitios a los que dirigir a la gente, debajo de las plantillas
+contact_links:
+  - name: Un problema de seguridad
+    url: https://github.com/mihzuk/altamino-minecraft-es-bot/security/advisories/new
+    about: Si afecta a la cuenta del bot o a datos de alguien, avisa en privado, no en un issue.
+  - name: La comunidad Minecraft ES
+    url: https://altamino.top/c/MinecraftES
+    about: Para hablar con Bigotes o con el staff de la comunidad.

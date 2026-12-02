@@ -1,0 +1,33 @@
+name: Seguridad del código
+
+#CodeQL (de GitHub) busca fallos de seguridad en el código: inyecciones, secretos a la vista,
+#rutas peligrosas... Los avisos salen en la pestaña Security del repositorio
+on:
+  push:
+    branches: [main]
+  pull_request:
+  #y una vez por semana, porque CodeQL aprende fallos nuevos aunque el código no cambie
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: Analizar el código (CodeQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+          #también las consultas de calidad, no solo las de seguridad
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v4

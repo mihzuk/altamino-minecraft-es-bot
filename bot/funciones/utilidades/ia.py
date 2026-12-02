@@ -11,10 +11,10 @@ la comunidad.
 import re
 import time
 from collections import deque
-from pathlib import Path
 
 import aiohttp
 
+from bot import datos
 from bot.nucleo import tiempo
 
 ESPERA_MAXIMA = 20
@@ -26,7 +26,6 @@ MAXIMO_RESPUESTA = 700
 MAXIMO_PREGUNTA = 500
 #preguntas al día entre toda la comunidad
 LIMITE_GLOBAL = 300
-RUTA_PERSONALIDAD = Path(__file__).resolve().parents[2] / "datos" / "personalidad.txt"
 
 _INVISIBLES = re.compile("[​-‏‪-‮]")
 #los modelos que piensan antes de contestar (como gpt-oss): se les pide pensar poco
@@ -72,6 +71,8 @@ class IA:
         self._clave = clave
         self._url = url
         self._personalidad = personalidad
+        #si se da al crearla, manda sobre la del tema de cada comunidad
+        self._fija = personalidad
         #para las pruebas: una función async (url, cabeceras, cuerpo) -> (estado, json)
         self._pedir = pedir or _pedir_http
         self._memoria: dict[str, deque] = {}
@@ -84,7 +85,7 @@ class IA:
     @property
     def personalidad(self) -> str:
         if self._personalidad is None:
-            self._personalidad = RUTA_PERSONALIDAD.read_text(encoding="utf-8").strip()
+            self._personalidad = datos.texto("personalidad.txt").strip()
         return self._personalidad
 
     def olvidar(self, chat_id: str) -> None:
@@ -96,13 +97,16 @@ class IA:
             self._memoria.pop(chat_id, None)
         return self._memoria.setdefault(chat_id, deque(maxlen=MEMORIA_MENSAJES))
 
-    async def preguntar(self, chat_id: str, nick: str | None, pregunta: str, modelo: str) -> str:
-        """La respuesta de Bigotes. Lanza ErrorIA si el servicio falla."""
+    async def preguntar(self, chat_id: str, nick: str | None, pregunta: str, modelo: str,
+                        personalidad: str | None = None) -> str:
+        """La respuesta de Bigotes, con la personalidad del tema de la comunidad (si no se da,
+        la de siempre). Lanza ErrorIA si el servicio falla."""
         historial = self._historial(chat_id)
         mensaje = {"role": "user", "content": f"{nick or 'Alguien'}: {pregunta}"}
         cuerpo = {
             "model": modelo,
-            "messages": [{"role": "system", "content": self.personalidad}, *historial, mensaje],
+            "messages": [{"role": "system", "content": self._fija or personalidad or self.personalidad},
+                         *historial, mensaje],
             "max_completion_tokens": 600,
             "temperature": 0.8,
         }

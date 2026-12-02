@@ -1,0 +1,52 @@
+{
+  "respuestas_8ball": [
+    "Sí, tan seguro como que los gatos caemos de pie",
+    "Mis bigotes dicen que sí",
+    "Sin duda. Lo he soñado en mi siesta"
+  ],
+  "premios_ruleta": [
+    {
+      "premio": "¡un saco de croquetas!",
+      "peso": 6
+    },
+    {
+      "premio": "una croqueta. Por algo se empieza",
+      "peso": 12
+    },
+    {
+      "premio": "un ovillo de lana gigante",
+      "peso": 8
+    }
+  ],
+  "frases_ship": [
+    {
+      "desde": 90,
+      "frase": "¡Pareja legendaria! Nada ni nadie los separa"
+    },
+    {
+      "desde": 70,
+      "frase": "Hacen muy buen equipo, se nota a la legua"
+    },
+    {
+      "desde": 50,
+      "frase": "Hay chispa. A ver qué pasa"
+    },
+    {
+      "desde": 30,
+      "frase": "Se llevan bien... a ratos"
+    },
+    {
+      "desde": 10,
+      "frase": "Uy, esto va a costar"
+    },
+    {
+      "desde": 0,
+      "frase": "Ni con todas mis croquetas se arregla esto"
+    }
+  ],
+  "acciones_mascota": [
+    "{mascota} de {nombre} da una vuelta alrededor de su dueño",
+    "{mascota} de {nombre} se queda dormido al sol",
+    "{mascota} de {nombre} trae un calcetín. Nadie sabe de dónde lo ha sacado"
+  ]
+}

@@ -75,6 +75,22 @@ async def dar_like(sub_client, com_id, blog_id: str) -> dict:
     return await sub_client.like_blog(blog_id)
 
 
+async def blogs_destacados(sub_client, com_id, cantidad: int = 25) -> list[dict]:
+    """Los blogs destacados por el staff (ahí suelen estar las normas)."""
+    return [blog.data for blog in await sub_client.get_featured_blogs(cantidad)]
+
+
+async def publicar_blog(sub_client, com_id, titulo: str, texto: str) -> str | None:
+    """Publica un blog de texto y devuelve su ID (None si AltAmino no lo devuelve)."""
+    respuesta = await sub_client.post_blog(titulo, texto)
+    return (respuesta.get("blog") or {}).get("blogId")
+
+
+async def editar_blog(sub_client, com_id, blog_id: str, titulo: str, texto: str) -> dict:
+    """Cambia el título y el texto de un blog (sin publicar otro)."""
+    return await sub_client.edit_blog(blog_id, titulo, texto)
+
+
 #avisos del staff (invitaciones a curador o líder)
 
 async def avisos_pendientes(sub_client, com_id) -> list[dict]:

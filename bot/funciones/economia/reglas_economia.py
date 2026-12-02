@@ -267,7 +267,9 @@ TIENDA = {
 }
 
 #lo que hace la mascota con !mascota
-ACCIONES_MASCOTA = datos.cargar("juegos")["acciones_mascota"]
+def acciones_mascota(carpeta: str | None = None) -> list[str]:
+    """Lo que hace la mascota con !mascota (juegos.json del tema de la comunidad)."""
+    return datos.cargar("juegos", carpeta)["acciones_mascota"]
 
 
 def buscar(diccionario: dict, texto: str, tipo: str | None = None) -> str | None:

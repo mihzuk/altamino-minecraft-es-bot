@@ -19,14 +19,14 @@ class Moderacion(Envio):
     async def revisar_raid(self, sub_client, com_id, nuevos: int) -> None:
         """Si entra demasiada gente nueva en poco tiempo, avisa al staff (y, si está encendido,
         pone los chats públicos en solo lectura unos minutos)."""
-        cuantos = self.vigilancia_raid.contar(com_id, nuevos, int(self.ajustes.numero("anti-raid-limite")))
+        cuantos = self.vigilancia_raid.contar(com_id, nuevos, int(self.ajustes.de(com_id).numero("anti-raid-limite")))
         if cuantos is None:
             return
         log.warning("Anti-raid: %s personas nuevas en %s", cuantos, com_id)
         moderacion_mod.apuntar(self.db, com_id, "-", None, moderacion_mod.RAID, f"{cuantos} personas nuevas")
         silenciados = 0
-        minutos = int(self.ajustes.numero("anti-raid-minutos")) or 10
-        if self.ajustes.si("anti-raid-silencio"):
+        minutos = int(self.ajustes.de(com_id).numero("anti-raid-minutos")) or 10
+        if self.ajustes.de(com_id).si("anti-raid-silencio"):
             silenciados = await self.silenciar_chats(sub_client, com_id, minutos)
         modlog = moderacion_mod.chat_modlog(self.db, com_id)
         if modlog:
@@ -83,10 +83,10 @@ class Moderacion(Envio):
         !modlog (y, si está encendido, se lo recuerda a quien escribió). Si Bigotes es curador y
         está encendido, además borra el mensaje y saca del chat a las cuentas nuevas que hacen
         spam. Nunca toca al staff."""
-        if not self.ajustes.si("automod") or c.es_staff(autor, self.config):
+        if not self.ajustes.de(event.comId).si("automod") or c.es_staff(autor, self.config):
             return
         com_id = str(event.comId)
-        activos = {f for f in moderacion_mod.FILTROS if self.ajustes.si(f"automod-{f}")}
+        activos = {f for f in moderacion_mod.FILTROS if self.ajustes.de(com_id).si(f"automod-{f}")}
         faltas = moderacion_mod.revisar(
             msg.content or "", len(msg.mentionUserIds or []), activos,
             moderacion_mod.palabras_prohibidas(self.db, com_id) if moderacion_mod.PALABRAS in activos else [],
@@ -106,7 +106,7 @@ class Moderacion(Envio):
         nombre = textos.nombre(autor.nickname)
         motivo = ", ".join(textos.NOMBRES_FILTRO.get(f.filtro, f.filtro) for f in faltas)
         acciones = []
-        if self.ajustes.si("automod-borrar") and moderacion_mod.hay_que_borrar(faltas) and msg.messageId:
+        if self.ajustes.de(com_id).si("automod-borrar") and moderacion_mod.hay_que_borrar(faltas) and msg.messageId:
             try:
                 await api.borrar_mensaje(event.sub_client, com_id, msg.chatId, msg.messageId,
                                          textos.MOTIVO_BORRADO.format(motivo=motivo))
@@ -114,7 +114,7 @@ class Moderacion(Envio):
             except Exception as error:
                 log.warning("Automod: no pude borrar el mensaje de %s: %s", nombre, error)
                 acciones.append(textos.NO_PUDE_BORRAR)
-        if (self.ajustes.si("automod-expulsar") and moderacion_mod.hay_que_expulsar(faltas)
+        if (self.ajustes.de(com_id).si("automod-expulsar") and moderacion_mod.hay_que_expulsar(faltas)
                 and self.expulsiones.permitir(msg.chatId, autor.userId)):
             if perfil is None:
                 perfil = await self.consultar_perfil(event.sub_client, autor.userId)
@@ -150,7 +150,7 @@ class Moderacion(Envio):
                     nombre, titulo, [(f.filtro, f.detalle) for f in nuevas or faltas], msg.content, acciones))
             except Exception as error:
                 log.warning("No pude avisar al staff del automod: %s", error)
-        if self.ajustes.si("automod-recordar") and nuevas:
+        if self.ajustes.de(com_id).si("automod-recordar") and nuevas:
             #si el mensaje ya está borrado, no se le puede responder
             try:
                 await self.enviar(event.sub_client, msg.chatId,

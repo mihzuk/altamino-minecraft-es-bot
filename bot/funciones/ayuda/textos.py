@@ -99,7 +99,7 @@ SECCIONES_AYUDA = {
         (f"{P}dar", "@alguien 50, o 3 diamante"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
-    "coleccion": ("Colección de mobs", "explora y colecciona los 40 mobs", [
+    "coleccion": ("Colección de mobs", "explora y colecciona todos los mobs", [
         (f"{P}explorar", "sal a buscar mobs"),
         (f"{P}coleccion", "tu álbum o el de @alguien"),
         (f"{P}mob", "creeper: su ficha"),
@@ -185,7 +185,8 @@ DETALLES_AYUDA = {
               f"{P}modlog no lo quita. El automod se enciende con {P}config automod si, y cada filtro por "
               "separado (automod-palabras, automod-enlaces, automod-flood, automod-menciones, "
               "automod-mayusculas); automod-recordar le recuerda la norma a quien escribió. El anti-raid, "
-              f"con {P}config anti-raid si. Por ahora solo avisan: no borran ni sancionan.",
+              f"con {P}config anti-raid si. Si soy curador, automod-borrar borra el spam al momento y "
+              "automod-expulsar saca del chat a las cuentas nuevas que lo mandan.",
     "historial": f"{P}historial @alguien (staff): los avisos del automod que tiene apuntados. Lo demás "
                  "(avisos, sanciones, baneos) está en el menú de moderación de AltAmino.",
     "filtro": f"{P}filtro añadir palabra, {P}filtro quitar palabra o {P}filtro (staff). Vale una frase. "
@@ -313,8 +314,8 @@ DETALLES_AYUDA = {
             f"{P}jefe invocar (o {P}jefe invocar dragón) saca uno ahora.",
     "explorar": f"Sales a explorar y te encuentras un mob, que se queda en tu colección. Gratis cada "
                 f"3 horas; si no quieres esperar, {P}explorar pagar cuesta 60 esmeraldas (hasta 10 veces al "
-                "día). Hay 40 mobs: comunes, poco comunes, raros, épicos y legendarios, y a veces salen "
-                "brillantes. Con los 40, título y marco exclusivos.",
+                "día). Hay mobs comunes, poco comunes, raros, épicos y legendarios, y a veces salen "
+                "brillantes. Si los consigues todos, título y marco exclusivos.",
     "coleccion": f"Tu álbum de mobs, o el de otro con {P}coleccion @alguien. {P}top-coleccion, los mejores.",
     "adivina": "Enseño la cara de un mob a medias y quien primero escriba su nombre en el chat gana 15 "
                "esmeraldas. Cada 20 segundos doy una pista; al minuto, digo cuál era.",
@@ -394,13 +395,13 @@ def tutorial(nombre: str, pasos: list[tuple[str, str, bool]], premio: str) -> st
 TUTORIAL_PREMIO = ("[CB]୨ ¡Primeros pasos completados! ୧\n"
                    f"[C]Te llevas {{premio}} esmeraldas y el título «Aventurero de Bigotes» ({P}titulo). "
                    f"Ahora ya puedes con todo: mira el {P}ayuda.")
-TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por la colección de mobs ({P}explorar) y los {P}logros!"
+TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por los {P}logros y todo lo que hay en {P}ayuda!"
 
 
-def _indice(staff: bool) -> str:
+def indice(claves: list[str], staff: bool) -> str:
     """!ayuda: el índice. Corto, para que quepa en la pantalla sin "…ver todo": solo el nombre
-    de cada sección, tres por línea (se abren con !ayuda-juegos o !ayuda juegos)."""
-    claves = list(SECCIONES_AYUDA)
+    de cada sección, tres por línea (se abren con !ayuda-juegos o !ayuda juegos). En cada
+    comunidad, solo las secciones que hay allí (ayuda/secciones.py)."""
     grupos = [claves[i:i + 3] for i in range(0, len(claves), 3)]
     return bloque(
         encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
@@ -414,8 +415,8 @@ def _indice(staff: bool) -> str:
     )
 
 
-AYUDA = _indice(staff=False)
-AYUDA_CON_STAFF = _indice(staff=True)
+AYUDA = indice(list(SECCIONES_AYUDA), staff=False)
+AYUDA_CON_STAFF = indice(list(SECCIONES_AYUDA), staff=True)
 
 
 def ayuda_seccion(titulo: str, filas: list[tuple[str, str]]) -> str:

@@ -2,7 +2,7 @@
 y contesta a cada uno (la respuesta queda colgada del comentario).
 
 La primera vez solo apunta los que ya había, para no contestar comentarios viejos. Las frases
-están en bot/datos/muro.json.
+están en el muro.json de cada tema.
 """
 
 import random
@@ -15,10 +15,10 @@ from bot.nucleo.aleatorio import generador
 MAX_POR_VUELTA = 5
 
 
-def respuesta(nombre: str, azar: random.Random | None = None) -> str:
-    """Una de las frases, centrada y en cursiva, con el gatito debajo (el formato de Amino
-    también se ve en los comentarios del muro)."""
-    frase = generador(azar).choice(datos.cargar("muro")["respuestas"]).format(nombre=nombre)
+def respuesta(nombre: str, azar: random.Random | None = None, carpeta: str | None = None) -> str:
+    """Una de las frases (las del tema de la comunidad), centrada y en cursiva, con el gatito
+    debajo (el formato de Amino también se ve en los comentarios del muro)."""
+    frase = generador(azar).choice(datos.cargar("muro", carpeta)["respuestas"]).format(nombre=nombre)
     return f"[CI]{frase}\n[C]{GATO}"
 
 

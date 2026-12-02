@@ -23,3 +23,14 @@ files = ["bot", "main.py"]
 ignore_missing_imports = true
 #avisa si un "# type: ignore" ya no hace falta
 warn_unused_ignores = true
+
+[tool.coverage.run]
+#qué parte del bot recorren las pruebas (cada if por los dos lados, no solo cada línea)
+source = ["bot", "main"]
+branch = true
+
+[tool.coverage.report]
+#hoy está en el 91 %: si una función nueva llega sin pruebas y baja del 90, no se despliega
+fail_under = 90
+skip_covered = true
+sort = "cover"

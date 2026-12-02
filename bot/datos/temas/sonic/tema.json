@@ -1,0 +1,40 @@
+{
+  "nombre": "Sonic",
+  "mundos": [
+    "sonic"
+  ],
+  "moneda": {
+    "singular": "anillo",
+    "plural": "anillos",
+    "masculina": true
+  },
+  "palabras": {
+    "!mob creeper": "!mob tails",
+    "!favorito creeper": "!favorito tails",
+    "creeper: su ficha": "tails: su ficha",
+    "creeper: sale en tu perfil": "tails: sale en tu perfil",
+    "tu creeper por su enderman": "tu tails por su knuckles",
+    "creeper por enderman": "tails por knuckles",
+    "warden": "tails",
+    "zombi": "flicky",
+    "mobs": "personajes",
+    "mob": "personaje",
+    "Las espadas pegan más fuerte y el escudo a veces para sus golpes: mira las !recetas. ": "",
+    "(o !jefe invocar dragón)": "(o !jefe invocar metal)",
+    "Construye algo": "Dibuja algo",
+    "¡a construir!": "¡a dibujar!",
+    "por construir": "por participar",
+    "reto de construcción": "reto de fanart",
+    "tema de construcción": "tema de fanart",
+    "tu construcción": "tu fanart",
+    "Arquitecto de la semana": "Artista de la semana",
+    "Minecraft": "Sonic",
+    "creepers": "badniks",
+    "creeper": "badnik"
+  },
+  "alias": {
+    "anillos": "esmeraldas",
+    "top-anillos": "top-esmeraldas"
+  },
+  "presentacion": "También tengo trivia de Sonic, juegos para dos, anillos, casino, clanes, temporadas, encuestas, sorteos y eventos."
+}

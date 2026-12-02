@@ -16,7 +16,7 @@ from bot.funciones.eventos import sorteos as sorteos_mod
 from bot.funciones.jefes import jefes as jefes_mod
 from bot.funciones.juegos import externo
 from bot.funciones.temporada import temporada
-from bot.nucleo import copias, tiempo
+from bot.nucleo import copias, temas, tiempo
 
 log = logging.getLogger("bot")
 
@@ -122,8 +122,9 @@ class Vigilante(Miembros, Cuenta):
         for com_id, chat_id in resumen.toca_publicar(self.db):
             try:
                 sub_client = self.client.get_community_client(int(com_id))
-                foto = await self.foto_del_bot(sub_client, com_id) if self.ajustes.si("tarjetas") else None
-                respuesta = await comandos.mensaje_resumen(self.db, com_id, sub_client, foto, self.ajustes.si("tarjetas"))
+                foto = await self.foto_del_bot(sub_client, com_id) if self.ajustes.de(com_id).si("tarjetas") else None
+                respuesta = await comandos.mensaje_resumen(self.db, com_id, sub_client, foto,
+                                                           self.ajustes.de(com_id).si("tarjetas"))
                 if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
                     await self.enviar_imagen(sub_client, chat_id, textos.PIE_TOP.format(
                         subtitulo=textos.SUBTITULO_RESUMEN), respuesta.imagen)
@@ -137,7 +138,7 @@ class Vigilante(Miembros, Cuenta):
 
     async def revisar_retos(self) -> None:
         """Cada lunes: los resultados del reto de la semana pasada y el tema del nuevo."""
-        for resultados, nuevo in retos_mod.toca(self.db):
+        for resultados, nuevo in retos_mod.toca(self.db, carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta):
             sub_client = self.client.get_community_client(int(nuevo.com_id))
             for resultado in resultados:
                 try:
@@ -155,7 +156,8 @@ class Vigilante(Miembros, Cuenta):
         for com_id, chat_id in curiosidades.toca_publicar(self.db):
             try:
                 await self.enviar(self.client.get_community_client(int(com_id)), chat_id,
-                             textos.dato(curiosidades.del_dia(), del_dia=True))
+                             textos.dato(curiosidades.del_dia(carpeta=temas.de(self.ajustes.de(com_id)).carpeta),
+                                        del_dia=True))
             except Exception as error:
                 log.error("No pude publicar el dato del día: %s", error)
 
@@ -209,11 +211,12 @@ class Vigilante(Miembros, Cuenta):
 
     async def revisar_jefes(self) -> None:
         """Los jefes: los que aparecen solos, el resumen de los golpes y los que se escapan."""
-        for suceso in jefes_mod.revisar(self.db, self.actividad, c.INTERVALO_VIGILANCIA):
+        for suceso in jefes_mod.revisar(self.db, self.actividad, c.INTERVALO_VIGILANCIA,
+                                        carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta):
             combate = suceso.combate
             try:
                 sub_client = self.client.get_community_client(int(combate.com_id))
-                tarjetas = self.ajustes.si("tarjetas") and isinstance(suceso, jefes_mod.Aparicion)
+                tarjetas = self.ajustes.de(combate.com_id).si("tarjetas") and isinstance(suceso, jefes_mod.Aparicion)
                 foto = await self.foto_del_bot(sub_client, combate.com_id) if tarjetas else None
                 respuesta = await comandos.jefes.anuncio(suceso, foto, tarjetas, self.db.ahora())
                 await self.contestar(sub_client, combate.chat_id, respuesta)
@@ -230,7 +233,7 @@ class Vigilante(Miembros, Cuenta):
             for revisar in (self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios, self.revisar_cumpleanos,
                             self.revisar_bienvenidas, self.revisar_versiones, self.revisar_agenda, self.revisar_muro,
                             self.publicar_resumen, self.revisar_retos, self.publicar_dato, self.revisar_partidas,
-                            self.revisar_encadenadas, self.revisar_adivinanzas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.abrir_chats_silenciados,
+                            self.revisar_encadenadas, self.revisar_adivinanzas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados,
                             self.hacer_copia):
                 try:
                     await revisar()

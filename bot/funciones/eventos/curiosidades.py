@@ -13,17 +13,18 @@ CLAVE_CHAT = "dato_chat:"
 CLAVE_HECHO = "dato_hecho:"
 
 
-def todas() -> list[str]:
-    return datos.cargar("curiosidades")["curiosidades"]
+def todas(carpeta: str | None = None) -> list[str]:
+    """Los datos curiosos del tema de la comunidad."""
+    return datos.cargar("curiosidades", carpeta)["curiosidades"]
 
 
-def al_azar(azar: random.Random | None = None) -> str:
-    return generador(azar).choice(todas())
+def al_azar(azar: random.Random | None = None, carpeta: str | None = None) -> str:
+    return generador(azar).choice(todas(carpeta))
 
 
-def del_dia(dia=None) -> str:
+def del_dia(dia=None, carpeta: str | None = None) -> str:
     """La de un día: todas salen una vez antes de repetirse."""
-    lista = todas()
+    lista = todas(carpeta)
     orden = list(range(len(lista)))
     random.Random(302).shuffle(orden)
     return lista[orden[(dia or tiempo.hoy()).toordinal() % len(lista)]]

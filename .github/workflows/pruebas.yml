@@ -27,6 +27,8 @@ jobs:
           python-version: "3.13"
       - run: pip install ruff==0.17.6
       - run: ruff check .
+      #los propios workflows de GitHub Actions: que no tengan errores de sintaxis ni de expresiones
+      - run: pip install actionlint-py==1.7.12.25 && actionlint
 
   tipos:
     name: Revisar tipos (mypy)
@@ -70,12 +72,84 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest -v
 
+  cobertura:
+    name: Cobertura de las pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements*.txt
+            constraints.txt
+      - run: pip install -r requirements-dev.txt
+      - run: coverage run -m unittest
+      #el informe sale en el resumen de la ejecución; si baja del mínimo (pyproject.toml), falla
+      - name: Informe
+        run: |
+          echo '### Cobertura de las pruebas' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          coverage report | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  seguridad:
+    name: Seguridad de las dependencias (pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit==2.10.1
+      #las librerías del bot con fallos de seguridad conocidos (altamino se salta: no está en PyPI)
+      - run: pip-audit -r requirements.txt --progress-spinner off
+
+  arranque:
+    name: Arranque desde cero
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      #como lo haría alguien nuevo siguiendo el README: sin caché, con el .env de ejemplo vacío.
+      #Tiene que pararse con el aviso de que falta la cuenta, no con un error de Python
+      - run: pip install -r requirements.txt
+      - run: cp .env.example .env
+      - name: Arrancar sin cuenta
+        run: |
+          set +e
+          salida=$(python main.py 2>&1); codigo=$?
+          echo "$salida"
+          test $codigo -eq 1 && echo "$salida" | grep -q "Falta BOT_EMAIL"
+
+  docker:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t bigotes:prueba .
+      #la imagen también tiene que arrancar y pararse con el aviso de que falta la cuenta
+      - name: Arrancar la imagen sin cuenta
+        run: |
+          set +e
+          salida=$(docker run --rm bigotes:prueba 2>&1); codigo=$?
+          echo "$salida"
+          test $codigo -eq 1 && echo "$salida" | grep -q "Falta BOT_EMAIL"
+
   #el bot en vivo (Wispbyte) se despliega desde la rama production. Aquí solo llega lo que ha
-  #pasado ruff, mypy y todas las pruebas: si algo falla, production no se toca y el bot sigue con la
+  #pasado ruff, mypy, las pruebas, la cobertura, la seguridad, el arranque y Docker: si algo
+  #falla, production no se toca y el bot sigue con la
   #última versión buena
   desplegar:
     name: Pasar a production
-    needs: [lint, tipos, pruebas]
+    needs: [lint, tipos, pruebas, cobertura, seguridad, arranque, docker]
     #solo con un push a main (en los pull requests no se despliega nada)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

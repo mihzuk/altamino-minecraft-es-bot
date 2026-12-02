@@ -18,6 +18,7 @@ from altamino.objects.args import wsEvent
 
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.vigilante import Vigilante
+from bot.funciones.comunidad import normas
 from bot.funciones.eventos import encuestas as encuestas_mod
 from bot.funciones.jefes import jefes as jefes_mod
 from bot.funciones.juegos import trivia as trivia_mod
@@ -30,8 +31,8 @@ from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.funciones.moderacion.borrados import RegistroBorrados
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
 from bot.funciones.utilidades.ia import IA
-from bot.nucleo import tiempo
-from bot.nucleo.ajustes import Ajustes
+from bot.nucleo import temas, tiempo
+from bot.nucleo.ajustes import Ajustes, pasar_a_comunidad
 from bot.nucleo.antispam import Limitador
 
 log = logging.getLogger("bot")
@@ -44,8 +45,19 @@ class Bigotes(Vigilante):
         self.config = config
         self.db = db
         self.apagar = apagar
-        #los ajustes de !config (si no se han cambiado, valen los del .env)
+        #los ajustes de !config: los de cada comunidad con self.ajustes.de(com_id). Los que el
+        #staff puso antes de haber varias comunidades pasan a la principal (la primera del .env)
         self.ajustes = Ajustes(self.db, self.config)
+        if self.config.comunidades:
+            principal = self.config.comunidades[0]
+            if pasar_a_comunidad(self.db, principal) + normas.pasar_a_comunidad(self.db, principal):
+                log.info("Los ajustes y las normas de antes ahora son de la comunidad %s", principal)
+            #una comunidad que ya usaba Bigotes antes de haber temas era de Minecraft: lo sigue
+            #siendo. Las nuevas empiezan con el genérico hasta que el staff elija con !config tema
+            principales = self.ajustes.de(principal)
+            if not principales.cambiado("tema") and self.db.contar_usuarios(principal):
+                principales.poner("tema", temas.BASE)
+                log.info("La comunidad %s sigue con el tema de %s", principal, temas.MINECRAFT.nombre)
         #todas las fechas y horas, con la de la comunidad
         tiempo.usar_zona(self.ajustes.valor("zona-horaria"))
         self.limite_comandos = Limitador(self.ajustes.numero("espera"))
@@ -75,13 +87,14 @@ class Bigotes(Vigilante):
         self.ultima_revision_versiones = [0.0]
         #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
         #por última vez su lista de miembros
-        self.comunidades: set[str] = {str(self.config.comunidad_id)} if self.config.comunidad_id else set()
+        self.comunidades: set[str] = set(self.config.comunidades)
         self.ultima_revision_miembros: dict[str, float] = {}
         self.ultima_presencia = [0.0]
         self.en_linea_desde: dict[str, float] = {}
         self.ultima_tanda_seguir: dict[str, float] = {}
         self.ultima_revision_ascensos: dict[str, float] = {}
         self.ultima_revision_likes: dict[str, float] = {}
+        self.ultima_revision_blog: dict[str, float] = {}
         self.ultima_revision_muro: dict[str, float] = {}
         #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
         self.escribiendo_en: dict[str, tuple[int, float]] = {}

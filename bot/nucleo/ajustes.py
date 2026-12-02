@@ -1,8 +1,12 @@
 """Ajustes del bot que el staff cambia desde el chat con !config, guardados en la base de datos.
 
 El .env queda para los secretos y el arranque (cuenta, comunidad, base de datos). Lo demás se
-cambia aquí sin tocar el servidor. Si un ajuste no se ha cambiado nunca con !config, vale lo que
-diga el .env (para no romper instalaciones antiguas) y, si tampoco, su valor por defecto.
+cambia aquí sin tocar el servidor.
+
+Cada comunidad tiene los suyos: !config en Sonic no cambia nada en Minecraft. ajustes.de(com_id)
+da los de una comunidad; si allí no se ha cambiado un ajuste, vale el general (el de antes de
+haber varias comunidades), después el del .env y, si tampoco, su valor por defecto. Los de
+GLOBALES son de la cuenta de Bigotes y valen lo mismo en todas.
 """
 
 import re
@@ -10,6 +14,7 @@ from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from bot.nucleo.config import Config
+from bot.nucleo.temas import GENERICO, TEMAS
 
 #prefijo de las claves en la tabla de ajustes
 CLAVE = "config:"
@@ -21,7 +26,7 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace", "zona" o "texto"
+    #"si-no", "numero", "enlace", "zona", "texto" o "tema"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
@@ -30,6 +35,9 @@ class Ajuste:
 
 #los que no salen en !config: detalles técnicos que no hace falta tocar (siguen funcionando)
 OCULTOS = {"ia-modelo"}
+#los de la cuenta de Bigotes, no de una comunidad: la hora (una sola para todo el bot), la
+#espera entre comandos (un solo contador) y el modelo de la IA
+GLOBALES = {"zona-horaria", "espera", "ia-modelo"}
 
 
 def grupo_de(clave: str) -> str:
@@ -38,7 +46,7 @@ def grupo_de(clave: str) -> str:
         return "Moderación"
     if clave.startswith("ia"):
         return "IA"
-    if clave in ("bienvenida-muro", "responder-muro", "despedida", "normas"):
+    if clave in ("tema", "bienvenida-muro", "responder-muro", "despedida", "normas"):
         return "Comunidad"
     return "Bigotes"
 
@@ -56,6 +64,8 @@ AJUSTES: dict[str, Ajuste] = {
                      "espera_comandos"),
     "zona-horaria": Ajuste("la hora de la comunidad (cumpleaños, !diario, misiones)", "zona",
                            "America/Bogota", "zona_horaria"),
+    "tema": Ajuste("de qué va la comunidad: " + " o ".join(TEMAS) + " (cambia la moneda, la trivia, los "
+                   "datos y los comandos que hay)", "tema", GENERICO),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
     "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "
@@ -65,6 +75,8 @@ AJUSTES: dict[str, Ajuste] = {
     "seguir": Ajuste("que Bigotes siga a todos los miembros de la comunidad y a cada uno que entre (poco a "
                      "poco)", "si-no", "si"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
+    "blog-bigotes": Ajuste("publicar el blog de Bigotes con todo lo que sabe hacer y tenerlo al día solo (lo "
+                           "edita con cada versión o comando nuevo)", "si-no", "no"),
     "likes-blogs": Ajuste("dar «me gusta» a los blogs nuevos de la comunidad (como mucho 5 cada pocos minutos)",
                           "si-no", "no"),
     "aceptar-ascensos": Ajuste("aceptar solo las invitaciones del staff a curador o líder (nunca a agente)",
@@ -126,6 +138,8 @@ def validar(clave: str, valor: str) -> str | None:
         return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
     if ajuste.tipo == "texto":
         return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
+    if ajuste.tipo == "tema":
+        return valor.lower() if valor.lower() in TEMAS else None
     if ajuste.tipo == "zona":
         try:
             ZoneInfo(valor)
@@ -136,12 +150,26 @@ def validar(clave: str, valor: str) -> str | None:
 
 
 class Ajustes:
-    def __init__(self, db, config: Config | None = None):
+    def __init__(self, db, config: Config | None = None, com_id=None):
         self._db = db
         self._config = config
+        #la comunidad de estos ajustes (None: los generales)
+        self.com_id = str(com_id) if com_id not in (None, "") else None
+
+    def de(self, com_id) -> "Ajustes":
+        """Los ajustes de una comunidad."""
+        return Ajustes(self._db, self._config, com_id)
+
+    def _clave(self, clave: str) -> str:
+        """Dónde se guarda: config:302:ia en una comunidad, config:ia los generales."""
+        if self.com_id and clave not in GLOBALES:
+            return f"{CLAVE}{self.com_id}:{clave}"
+        return CLAVE + clave
 
     def valor(self, clave: str) -> str:
-        guardado = self._db.ajuste(CLAVE + clave)
+        guardado = self._db.ajuste(self._clave(clave))
+        if guardado is None and self._clave(clave) != CLAVE + clave:
+            guardado = self._db.ajuste(CLAVE + clave)
         if guardado is not None:
             return guardado
         ajuste = AJUSTES[clave]
@@ -157,15 +185,32 @@ class Ajustes:
 
     def cambiado(self, clave: str) -> bool:
         """True si se cambió con !config (si no, vale el .env o el valor por defecto)."""
-        return self._db.ajuste(CLAVE + clave) is not None
+        return self._db.ajuste(self._clave(clave)) is not None
 
     def poner(self, clave: str, valor: str) -> str | None:
         """Guarda el ajuste. Devuelve el valor guardado, o None si no es válido."""
         limpio = validar(clave, valor)
         if limpio is not None:
-            self._db.guardar_ajuste(CLAVE + clave, limpio)
+            self._db.guardar_ajuste(self._clave(clave), limpio)
         return limpio
 
     def quitar(self, clave: str) -> None:
         """Vuelve al valor del .env o al de por defecto."""
-        self._db.guardar_ajuste(CLAVE + clave, None)
+        self._db.guardar_ajuste(self._clave(clave), None)
+
+
+def pasar_a_comunidad(db, com_id) -> int:
+    """Los ajustes generales de antes de haber varias comunidades pasan a ser de esta (la primera
+    de BOT_COMUNIDAD_ID). Así lo que el staff de Minecraft configuró no se cuela en Sonic.
+    Devuelve cuántos se pasaron; la segunda vez ya no hay ninguno."""
+    pasados = 0
+    for clave_db, valor in db.ajustes_que_empiezan(CLAVE).items():
+        clave = clave_db[len(CLAVE):]
+        if ":" in clave or clave in GLOBALES or clave not in AJUSTES:
+            continue
+        destino = f"{CLAVE}{com_id}:{clave}"
+        if db.ajuste(destino) is None:
+            db.guardar_ajuste(destino, valor)
+        db.guardar_ajuste(clave_db, None)
+        pasados += 1
+    return pasados

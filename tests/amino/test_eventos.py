@@ -17,6 +17,7 @@ from bot import textos
 from bot.dibujo.estilo import mencion
 from bot.dibujo.estilo import vestir as v
 from bot.funciones.comunidad import equipo, normas, ranking
+from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
 from main import crear_cliente, iniciar_sesion
@@ -138,6 +139,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.db.cerrar)
         client = crear_cliente(config, self.db)
         client.set_userId(UID_BOT)
+        #estas pruebas son las de Minecraft ES: su tema, para todas las comunidades
+        Ajustes(self.db).poner("tema", "minecraft")
         sub = SubClientFalso()
         client.get_community_client = lambda comId=None, aminoId=None: sub
         return client, sub
@@ -201,8 +204,33 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento(tipo=101, nick="Alex"))
         #quien entra queda etiquetado de verdad (le llega el aviso)
         self.assertEqual(sub.enviados[0]["mensaje"],
-                         v(textos.bienvenida(mencion("Alex"), normas.lista(self.db), "", [], [])))
+                         v(textos.bienvenida(mencion("Alex"), normas.lista(self.db, "123"), "", [], [])))
         self.assertEqual(sub.enviados[0]["menciones"], ["uid-usuario"])
+
+    def test_la_comunidad_de_siempre_sigue_con_minecraft(self):
+        import altamino
+
+        from bot.amino import eventos
+        from bot.nucleo import temas
+        db = BaseDeDatos()
+        self.addCleanup(db.cerrar)
+        db.registrar_mensaje("302", "uid-steve", "Steve")
+        config = Config(email="", password="", device_id="0" * 82, comunidad_id="302,150")
+        bigotes = eventos.registrar(altamino.AsyncClient(deviceId="0" * 82), config, db)
+        self.assertEqual(temas.de(bigotes.ajustes.de("302")).clave, "minecraft")
+        #la nueva empieza con el genérico
+        self.assertEqual(temas.de(bigotes.ajustes.de("150")).clave, "generico")
+
+    def test_una_instalacion_nueva_empieza_con_el_generico(self):
+        import altamino
+
+        from bot.amino import eventos
+        from bot.nucleo import temas
+        db = BaseDeDatos()
+        self.addCleanup(db.cerrar)
+        config = Config(email="", password="", device_id="0" * 82, comunidad_id="777")
+        bigotes = eventos.registrar(altamino.AsyncClient(deviceId="0" * 82), config, db)
+        self.assertEqual(temas.de(bigotes.ajustes.de("777")).clave, "generico")
 
     async def test_filtra_por_comunidad(self):
         client, sub = self.preparar(comunidad_id="999")
@@ -210,6 +238,33 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados, [])
         await client.call(evento("!ayuda", comId=999))
         self.assertEqual(len(sub.enviados), 1)
+
+    async def test_en_una_comunidad_de_sonic_habla_de_anillos(self):
+        client, sub = self.preparar(espera=0)
+        await client.call(evento("!config tema sonic", rol=100))
+        await client.call(evento("!diario"))
+        mensaje = sub.enviados[-1]["mensaje"]
+        self.assertIn("anillos", mensaje)
+        self.assertNotIn("esmeralda", mensaje.lower())
+        await client.call(evento("!nether 800 64 -240"))
+        self.assertIn("no está en esta comunidad", sub.enviados[-1]["mensaje"])
+
+    async def test_varias_comunidades_cada_una_con_sus_ajustes(self):
+        client, sub = self.preparar(comunidad_id="123,456", espera=0)
+
+        #como el de verdad: el cliente de cada comunidad lleva su comId
+        def cliente_de(comId=None, aminoId=None):
+            sub.comId = comId
+            return sub
+        client.get_community_client = cliente_de
+        await client.call(evento("!ayuda", comId=789))
+        self.assertEqual(sub.enviados, [])
+        #el staff de la 456 apaga el formato allí; en la 123 sigue igual
+        await client.call(evento("!config formato no", comId=456, rol=100))
+        await client.call(evento("!ayuda", comId=456))
+        self.assertNotIn("[C", sub.enviados[-1]["mensaje"])
+        await client.call(evento("!ayuda", comId=123))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.AYUDA))
 
     async def test_antispam_comandos(self):
         client, sub = self.preparar()

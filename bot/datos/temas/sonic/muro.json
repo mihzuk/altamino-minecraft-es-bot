@@ -1,0 +1,10 @@
+{
+  "respuestas": [
+    "¡Miau, {nombre}! Gracias por pasarte por mi muro. Si quieres hablar conmigo, escribe !ayuda en el chat.",
+    "¡Hola, {nombre}! Aquí sigo, vigilando que Eggman no se acerque. ¡Gracias por el comentario!",
+    "{nombre}, me has alegrado el día más que encontrar cien anillos de golpe. ¡Gracias!",
+    "¡Miau! {nombre}, tu comentario ha llegado más rápido que Sonic. ¡Gracias por escribirme!",
+    "Gracias, {nombre}. Voy a guardar tu mensaje como si fuera una Esmeralda del Caos.",
+    "¡{nombre}! Me encanta que te pases. Si te aburres, prueba la !trivia en el chat."
+  ]
+}

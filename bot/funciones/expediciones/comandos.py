@@ -14,7 +14,7 @@ def _encuentro(estado: EnCurso) -> str:
     return textos.encuentro(estado.paso + 1, expediciones.ENCUENTROS, estado.encuentro["texto"], opciones)
 
 
-@comando("expedicion")
+@comando("expedicion", mundo="minecraft")
 def _expedicion(ctx: Contexto) -> str:
     if not ctx.args:
         estado = expediciones.actual(ctx.db, ctx.com_id, ctx.autor_id)
@@ -37,7 +37,7 @@ def _expedicion(ctx: Contexto) -> str:
     return textos.EXPEDICION_SALE.format(nombre=textos.nombre(ctx.autor_nick), zona=zona.nombre) + "\n" + _encuentro(salida)
 
 
-@comando("elegir")
+@comando("elegir", mundo="minecraft")
 def _elegir(ctx: Contexto) -> str:
     if expediciones.actual(ctx.db, ctx.com_id, ctx.autor_id) is None:
         return textos.EXPEDICION_NINGUNA

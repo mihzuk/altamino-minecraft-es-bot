@@ -21,7 +21,7 @@ class TestNormasYStaff(unittest.TestCase):
         self.db = nueva_db()
 
     def test_normas_editables(self):
-        originales = normas.lista(self.db)
+        originales = normas.lista(self.db, "123")
         self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db), textos.SOLO_STAFF)
         self.assertEqual(responder("!regla añadir No pidas rangos", db=self.db, es_staff=True),
                          textos.REGLA_ANADIDA.format(total=len(originales) + 1))
@@ -32,7 +32,7 @@ class TestNormasYStaff(unittest.TestCase):
         self.assertEqual(responder("!regla añadir " + "x" * 201, db=self.db, es_staff=True),
                          textos.REGLA_NO_ANADIDA)
         responder("!regla restaurar", db=self.db, es_staff=True)
-        self.assertEqual(normas.lista(self.db), originales)
+        self.assertEqual(normas.lista(self.db, "123"), originales)
 
     def test_reglas_con_enlace(self):
         from bot.nucleo.ajustes import Ajustes

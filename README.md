@@ -111,13 +111,36 @@ horas, súbelo a un hosting de Python (Bigotes vive en [Wispbyte](https://wispby
 plan gratis), a un VPS o a un ordenador que no se apague. En el servidor, el `.env` se crea a mano
 igual que en el paso 2.
 
+**Con Docker** (en un VPS o en casa) no hace falta instalar Python: basta con el `.env` del paso
+2 y el [`docker-compose.yml`](docker-compose.yml) del repositorio, en la misma carpeta:
+
+```bash
+docker compose up -d        # lo enciende y lo vuelve a encender si se cae
+docker compose logs -f      # su consola
+```
+
+Cada versión publica su imagen en `ghcr.io/mihzuk/altamino-minecraft-es-bot`. Para actualizar:
+`docker compose pull && docker compose up -d`. La base de datos queda en la carpeta `datos/`.
+
 ### Hacerlo de tu comunidad
 
-Bigotes viene pensado para Minecraft, pero casi todo lo propio de Minecraft está en archivos JSON
-de [`bot/datos/`](bot/datos/) que se cambian sin tocar código: la trivia, los consejos, los
-datos curiosos, los retos, los dilemas y las palabras del ahorcado. Las normas se cambian desde el
-chat con `!regla`, y la forma de hablar de la IA está en
-[`bot/datos/personalidad.txt`](bot/datos/personalidad.txt).
+Bigotes es el mismo gato en todas partes, pero cada comunidad elige su **tema** con `!config tema`:
+
+| Tema | Para qué comunidad | Moneda |
+|---|---|---|
+| `generico` | Cualquiera, sin un mundo concreto (el de las comunidades nuevas) | croquetas |
+| `minecraft` | De Minecraft: también trae `!nether`, `!minar`, la colección de mobs y los jefes | esmeraldas |
+| `sonic` | De Sonic | anillos |
+
+El tema cambia la moneda, la trivia, los datos curiosos, los consejos, los dilemas, las palabras
+del ahorcado, las frases del roleplay y de los juegos, las normas de siempre, el muro y cómo habla
+la IA. Los comandos de un mundo concreto solo salen en las comunidades de ese tema.
+
+**¿Tu comunidad es de otra cosa?** Crear un tema no necesita programar: copia
+[`bot/datos/temas/_plantilla/`](bot/datos/temas/_plantilla/), ponle el nombre de tu tema y
+rellena sus archivos. Su [README](bot/datos/temas/_plantilla/README.md) explica qué va en cada
+uno. Luego, `!config tema <nombre>`. Si lo compartes con un pull request, lo tendrán todas las
+comunidades.
 
 ### Actualizarlo
 
@@ -215,7 +238,7 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 
 ### IA
 
-La IA es opcional y viene apagada. Usa [Groq](https://console.groq.com), que tiene un plan gratuito: crea una clave, ponla en el `.env` del servidor como `BOT_IA_CLAVE` y enciéndela con `!config ia si`. Cada persona puede hacer 15 preguntas al día (`!config ia-limite`) y la comunidad 300 en total, para no pasar del plan gratuito. A Groq solo se manda la pregunta, el apodo de quien pregunta y los últimos mensajes de esa charla. Las respuestas las escribe una IA y pueden tener errores. La personalidad está en [`bot/datos/personalidad.txt`](bot/datos/personalidad.txt).
+La IA es opcional y viene apagada. Usa [Groq](https://console.groq.com), que tiene un plan gratuito: crea una clave, ponla en el `.env` del servidor como `BOT_IA_CLAVE` y enciéndela con `!config ia si`. Cada persona puede hacer 15 preguntas al día (`!config ia-limite`) y la comunidad 300 en total, para no pasar del plan gratuito. A Groq solo se manda la pregunta, el apodo de quien pregunta y los últimos mensajes de esa charla. Las respuestas las escribe una IA y pueden tener errores. La personalidad está en el `personalidad.txt` de cada tema (la de Minecraft, en [`bot/datos/temas/minecraft/personalidad.txt`](bot/datos/temas/minecraft/personalidad.txt)).
 
 ### Herramientas de staff
 
@@ -255,7 +278,7 @@ El **automod** se enciende con `!config automod si` y cada filtro va por separad
 
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 
-Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config likes-blogs si`, además da «me gusta» a los blogs nuevos de la comunidad (como mucho 5 cada pocos minutos, y nunca a lo que ya había al encenderlo). Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
+Cuando alguien entra en un chat, Bigotes le da la bienvenida con las normas más importantes, el staff y por dónde empezar; y a quien se une a la comunidad le deja esa bienvenida en el muro de su perfil (lo revisa cada 5 minutos). Se desactiva con `!config bienvenida-muro no`. Bigotes también contesta a los comentarios de su propio muro (`!config responder-muro no` lo apaga). Con `!config likes-blogs si`, además da «me gusta» a los blogs nuevos de la comunidad (como mucho 5 cada pocos minutos, y nunca a lo que ya había al encenderlo). Con `!config blog-bigotes si`, publica en la comunidad un blog con todo lo que sabe hacer, las novedades de la última versión y los enlaces a las normas y a este repositorio; cuando sale una versión o un comando nuevo, edita ese mismo blog en vez de publicar otro. Con `!config despedida si`, Bigotes también se despide en el chat cuando alguien se va.
 
 Para `!server`, `!wiki` y los avisos de versiones, Bigotes pregunta a tres servicios públicos: [mcsrvstat.us](https://mcsrvstat.us) (solo se le manda la dirección del servidor), la [Minecraft Wiki en español](https://es.minecraft.wiki) (solo lo que se busca) y la lista oficial de versiones de Minecraft. No se les manda nada de la comunidad ni de quien escribe.
 

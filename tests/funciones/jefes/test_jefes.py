@@ -64,7 +64,9 @@ class Base(unittest.TestCase):
 class TestCatalogo(unittest.TestCase):
     def test_bien_escrito(self):
         todos = jefes.catalogo()
-        self.assertEqual(len(todos), 5)
+        #los cinco de Minecraft y los de los demás temas
+        self.assertEqual(len(jefes.de_tema("minecraft")), 5)
+        self.assertEqual(len(todos), sum(len(jefes.de_tema(t)) for t in ("minecraft", "sonic")))
         for jefe in todos.values():
             self.assertTrue(jefe.lugar == "llanura" or jefe.lugar in escenas.ESCENAS, jefe.clave)
             rejilla, colores = jefe.icono

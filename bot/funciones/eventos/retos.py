@@ -54,8 +54,9 @@ class Resultado:
     ganadores: list[Entrega]
 
 
-def temas() -> list[str]:
-    return datos.cargar("retos")["temas"]
+def temas(carpeta: str | None = None) -> list[str]:
+    """Los temas del reto en el tema de la comunidad (su retos.json)."""
+    return datos.cargar("retos", carpeta)["temas"]
 
 
 def chat(db, com_id) -> str | None:
@@ -80,12 +81,13 @@ def actual(db, com_id) -> Reto | None:
     return _reto(fila) if fila else None
 
 
-def empezar(db, com_id, chat_id: str, azar: random.Random | None = None, tema: str | None = None) -> Reto:
+def empezar(db, com_id, chat_id: str, azar: random.Random | None = None, tema: str | None = None,
+            carpeta: str | None = None) -> Reto:
     """Empieza (o cambia) el reto de esta semana, con un tema que no haya salido hace poco."""
     if tema is None:
         recientes = {f["tema"] for f in db.filas(
             "SELECT tema FROM retos WHERE com_id = ? ORDER BY semana DESC LIMIT ?", (str(com_id), SIN_REPETIR))}
-        posibles = [t for t in temas() if t not in recientes] or temas()
+        posibles = [t for t in temas(carpeta) if t not in recientes] or temas(carpeta)
         tema = generador(azar).choice(posibles)
     db.ejecutar("INSERT INTO retos (com_id, semana, tema, chat_id) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT (com_id, semana) DO UPDATE SET tema = excluded.tema, chat_id = excluded.chat_id",
@@ -147,7 +149,8 @@ def cerrar(db, reto: Reto) -> Resultado:
     return Resultado(reto, lista, ganadores)
 
 
-def toca(db, azar: random.Random | None = None) -> list[tuple[list[Resultado], Reto]]:
+def toca(db, azar: random.Random | None = None,
+         carpeta_de=lambda com_id: None) -> list[tuple[list[Resultado], Reto]]:
     """Lo que hay que anunciar ahora en cada comunidad con chat de retos: los retos anteriores
     que siguen abiertos (se cierran aquí) y el reto nuevo de esta semana, si aún no ha empezado.
     El reto nuevo espera al lunes a HORA_INICIO (o empieza ya si es más tarde en la semana)."""
@@ -162,7 +165,7 @@ def toca(db, azar: random.Random | None = None) -> list[tuple[list[Resultado], R
         abiertos = db.filas("SELECT * FROM retos WHERE com_id = ? AND cerrado = 0 AND semana < ? ORDER BY semana",
                             (com_id, semana()))
         resultados = [cerrar(db, _reto(f)) for f in abiertos]
-        anuncios.append((resultados, empezar(db, com_id, chat_id, azar)))
+        anuncios.append((resultados, empezar(db, com_id, chat_id, azar, carpeta=carpeta_de(com_id))))
     return anuncios
 
 

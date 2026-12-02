@@ -289,7 +289,7 @@ def _staff_aqui(ctx: Contexto, poner, aqui: str, quitado: str) -> str:
     return quitado if quitar else aqui
 
 
-@comando("desafio", mira_staff=True)
+@comando("desafio", mira_staff=True, requiere="retos")
 def _desafio(ctx: Contexto) -> str:
     """!desafio: el de esta semana. Staff: !desafio aquí / !desafio no, y !desafio tema texto."""
     opcion = ctx.args[0].lower() if ctx.args else ""
@@ -297,7 +297,7 @@ def _desafio(ctx: Contexto) -> str:
         respuesta = _staff_aqui(ctx, retos.poner_chat, textos.RETO_AQUI, textos.RETO_QUITADO)
         #al elegir el chat, el reto de esta semana empieza ya
         if opcion != "no" and ctx.es_staff and retos.actual(ctx.db, ctx.com_id) is None:
-            nuevo = retos.empezar(ctx.db, ctx.com_id, ctx.chat_id)
+            nuevo = retos.empezar(ctx.db, ctx.com_id, ctx.chat_id, carpeta=ctx.tema.carpeta)
             return respuesta + "\n\n" + textos.reto_nuevo(nuevo.tema, retos.PREMIO_GANADOR)
         return respuesta
     if opcion == "tema" and len(ctx.args) > 1:
@@ -329,7 +329,7 @@ def _reto_activo(ctx: Contexto) -> tuple[retos.Reto | None, str | None]:
     return actual, None
 
 
-@comando("entregar")
+@comando("entregar", requiere="retos")
 def _entregar(ctx: Contexto) -> str:
     actual, aviso = _reto_activo(ctx)
     if aviso:
@@ -346,7 +346,7 @@ def _entregar(ctx: Contexto) -> str:
     return textos.RETO_ENTREGA_NUEVA.format(nombre=nombre, numero=numero)
 
 
-@comando("entregas")
+@comando("entregas", requiere="retos")
 def _entregas(ctx: Contexto) -> str:
     actual, aviso = _reto_activo(ctx)
     if aviso:
@@ -361,7 +361,7 @@ def _entregas(ctx: Contexto) -> str:
                                 con_votos=retos.fase() == "votacion")
 
 
-@comando("votarreto")
+@comando("votarreto", requiere="retos")
 def _votar_reto(ctx: Contexto) -> str:
     actual, aviso = _reto_activo(ctx)
     if aviso:
@@ -395,4 +395,4 @@ def _dato(ctx: Contexto) -> str:
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion in ("aqui", "aquí", "no"):
         return _staff_aqui(ctx, curiosidades.poner_chat, textos.DATO_AQUI, textos.DATO_QUITADO)
-    return textos.dato(curiosidades.al_azar())
+    return textos.dato(curiosidades.al_azar(carpeta=ctx.tema.carpeta))

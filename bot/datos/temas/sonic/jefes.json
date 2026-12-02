@@ -1,0 +1,54 @@
+{
+  "jefes": [
+    {
+      "clave": "egg_mobile", "nombre": "Dr. Eggman", "lugar": "green_hill",
+      "vida": 120, "premio": 60, "peso": 35,
+      "dibujo": [".SSSSSS.", "SGGSSGGS", "SSSSSSSS", "SBBSSBBS", "SSSNNSSS", "MMMMMMMM", "MM.SS.MM", "RRRRRRRR"],
+      "colores": {"S": "#f3c49a", "G": "#3a3a3a", "B": "#7fd3ff", "N": "#e0806a", "M": "#c8641e", "R": "#d32020"},
+      "aparece": "¡Ho, ho, ho! El Dr. Eggman llega al chat en su Egg Mobile con una bola de demolición.",
+      "contraataque": "Eggman balancea su bola de demolición",
+      "huye": "Eggman sale volando en su Egg Mobile: «¡Volveré, erizo!»...",
+      "vencido": "¡El Egg Mobile echa humo y Eggman huye a pie! Green Hill está a salvo."
+    },
+    {
+      "clave": "chaos", "nombre": "Chaos", "lugar": "oceano",
+      "vida": 180, "premio": 90, "peso": 25,
+      "dibujo": ["..WWWW..", ".WGGGGW.", "WWWWWWWW", "WLGWWGLW", "WWGWWGWW", "WWWWWWWW", "WWLWWLWW", ".WWWWWW."],
+      "colores": {"W": "#5fb8e8", "L": "#bfe6fb", "G": "#3ad06a"},
+      "aparece": "El agua del chat empieza a moverse sola... ¡Chaos ha despertado!",
+      "contraataque": "Chaos lanza un latigazo de agua",
+      "huye": "Chaos se deshace en un charco y desaparece...",
+      "vencido": "Chaos se calma y vuelve a ser un charco tranquilo. ¡Lo habéis conseguido!"
+    },
+    {
+      "clave": "metal_sonic", "nombre": "Metal Sonic", "lugar": "green_hill",
+      "vida": 250, "premio": 130, "peso": 20,
+      "dibujo": ["BB.BB.BB", "BBBBBBBB", "BRRBBRRB", "BKRBBRKB", "BBSSSSBB", "BSSSSSSB", "BBSKKSBB", "BBBBBBBB"],
+      "colores": {"B": "#1f3a93", "R": "#e02424", "K": "#111111", "S": "#c0c6cf"},
+      "aparece": "Un zumbido metálico... ¡Metal Sonic entra en el chat a toda velocidad!",
+      "contraataque": "Metal Sonic dispara un rayo de sus ojos",
+      "huye": "Metal Sonic se va volando: no ha podido ganar esta carrera...",
+      "vencido": "¡Metal Sonic se para y suelta chispas! El original sigue siendo el más rápido."
+    },
+    {
+      "clave": "death_egg_robot", "nombre": "Death Egg Robot", "lugar": "espacio",
+      "vida": 320, "premio": 170, "peso": 12,
+      "dibujo": ["GGGGGGGG", "GRRRRRRG", "GRKKKKRG", "GKYKKYKG", "GRKKKKRG", "GGGGGGGG", "GSGSSGSG", "GGGGGGGG"],
+      "colores": {"G": "#7a7f87", "R": "#c8102e", "K": "#1b1b1b", "Y": "#ffd23f", "S": "#b9bec6"},
+      "aparece": "¡Alarma en el Death Egg! Un robot gigante de Eggman aterriza en el chat.",
+      "contraataque": "El Death Egg Robot lanza sus puños cohete",
+      "huye": "El Death Egg Robot despega y vuelve al espacio...",
+      "vencido": "¡El Death Egg Robot se desmonta pieza a pieza! Eggman se queda sin su juguete."
+    },
+    {
+      "clave": "infinite", "nombre": "Infinite", "lugar": "nether",
+      "vida": 400, "premio": 220, "peso": 8,
+      "dibujo": ["KK....KK", "KKKKKKKK", "WWWWKKKK", "WRRWKRKK", "WWWWKKKK", "KKWWWWKK", "KKKWWKKK", "KKKKKKKK"],
+      "colores": {"K": "#1e1e24", "W": "#e9e9ee", "R": "#e3142b"},
+      "aparece": "El cielo se vuelve rojo... ¡Infinite ha llegado con el poder del Phantom Ruby!",
+      "contraataque": "Infinite lanza cubos rojos del Phantom Ruby",
+      "huye": "Infinite se desvanece en una ilusión roja. Volverá...",
+      "vencido": "¡La máscara de Infinite se agrieta y la ilusión se rompe! Lo habéis conseguido."
+    }
+  ]
+}

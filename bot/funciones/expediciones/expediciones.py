@@ -3,7 +3,7 @@ tocan unos encuentros al azar; en cada uno eliges a o b con !elegir. Lo que encu
 en el botín y se entrega al volver. Algunas decisiones salen mal y te hacen volver antes: entonces
 solo te quedas con la mitad del botín.
 
-El contenido (zonas, encuentros, opciones y resultados) está en bot/datos/expediciones.json. Para
+El contenido (zonas, encuentros, opciones y resultados) está en bot/datos/temas/minecraft/expediciones.json. Para
 ir al Nether o al End hace falta una buena espada. Los mobs que te cruzas van directos a tu
 colección (no se pierden aunque tengas que volver).
 """

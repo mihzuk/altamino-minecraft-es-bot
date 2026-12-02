@@ -65,7 +65,7 @@ PERFIL_YO = bloque(
 PERFIL_DESCONOCIDO = "Mmm, a esa persona todavía no la he olido por aquí. Que escriba algo y la apunto."
 
 
-#las normas están en bot/datos/reglas.json y el staff las cambia con !regla
+#las normas están en el reglas.json de cada tema y el staff las cambia con !regla
 def reglas(normas: list[str], enlace: str = "") -> str:
     return bloque(
         encabezado("Reglas de la casa", "las vigilo desde el tejado"),

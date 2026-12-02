@@ -57,11 +57,14 @@ def juntar(actuales: list[dict], titulo: str, color: str) -> list[dict] | None:
     return nueva[-MAX_TITULOS:]
 
 
-async def poner_pendientes(db, cliente_de) -> int:
-    """Pone los títulos que faltan. cliente_de(com_id) da el cliente de esa comunidad. Devuelve
-    cuántos ha puesto. Si AltAmino no deja (Bigotes no es staff), se quedan para otra vez."""
+async def poner_pendientes(db, cliente_de, encendido=lambda com_id: True) -> int:
+    """Pone los títulos que faltan. cliente_de(com_id) da el cliente de esa comunidad y
+    encendido(com_id) dice si allí está encendido. Devuelve cuántos ha puesto. Si AltAmino no
+    deja (Bigotes no es staff), se quedan para otra vez."""
     puestos = 0
     for com_id, user_id, titulo, color in pendientes(db):
+        if not encendido(com_id):
+            continue
         sub_client = cliente_de(com_id)
         try:
             perfil = await sub_client.get_user_info(user_id)

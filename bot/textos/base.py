@@ -13,6 +13,7 @@ P = PREFIJO
 
 
 SOLO_STAFF = "Ese comando es solo para el staff. Buen intento, pero a este gato no se le engaña."
+NO_EN_ESTA_COMUNIDAD = "Ese comando no está en esta comunidad. Mira lo que tengo aquí en !ayuda."
 
 
 NOMBRE_POR_DEFECTO = "aventurero"

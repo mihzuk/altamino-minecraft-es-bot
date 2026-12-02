@@ -15,12 +15,13 @@ from bot.comandos.base import (
 from bot.dibujo.tarjetas import DatosShip, tarjeta_ship
 from bot.funciones.eventos.encuestas import DURACION as DURACION_ENCUESTA
 from bot.funciones.juegos import azar, coordenadas, externo
-from bot.funciones.juegos.trivia import CATEGORIAS, LETRAS, TIEMPO
+from bot.funciones.juegos import trivia as trivia_mod
+from bot.funciones.juegos.trivia import LETRAS, TIEMPO
 
 
 @comando("consejo")
 def _consejo(ctx: Contexto) -> str:
-    return textos.TITULO_CONSEJO + "\n" + random.choice(textos.CONSEJOS)
+    return textos.TITULO_CONSEJO + "\n" + random.choice(datos.cargar("consejos", ctx.tema.carpeta)["consejos"])
 
 
 @comando("dado")
@@ -28,7 +29,7 @@ def _dado(ctx: Contexto) -> str:
     return textos.DADO.format(numero=random.randint(1, 6))
 
 
-@comando("creeper")
+@comando("creeper", mundo="minecraft")
 def _creeper(ctx: Contexto) -> str:
     return textos.CREEPER
 
@@ -37,11 +38,12 @@ def _creeper(ctx: Contexto) -> str:
 def _trivia(ctx: Contexto) -> str | None:
     #!trivia mobs: una pregunta de esa categoría
     categoria = ctx.args[0].lower() if ctx.args else None
-    if categoria is not None and categoria not in CATEGORIAS:
-        return textos.TRIVIA_CATEGORIAS.format(categorias=", ".join(sorted(c for c in CATEGORIAS if c != "general")))
+    del_tema = trivia_mod.categorias(ctx.tema.carpeta)
+    if categoria is not None and categoria not in del_tema:
+        return textos.TRIVIA_CATEGORIAS.format(categorias=", ".join(sorted(c for c in del_tema if c != "general")))
     if ctx.trivia is None:
         return None
-    partida = ctx.trivia.empezar(ctx.chat_id, categoria)
+    partida = ctx.trivia.empezar(ctx.chat_id, categoria, ctx.tema.carpeta)
     if partida is None:
         return textos.TRIVIA_EN_MARCHA
     opciones = [(LETRAS[i].upper(), texto) for i, texto in enumerate(partida.opciones)]
@@ -53,12 +55,12 @@ def _trivia(ctx: Contexto) -> str | None:
 def _bola_magica(ctx: Contexto) -> str:
     if not ctx.args:
         return textos.BOLA_FORMATO
-    return textos.bola_magica(" ".join(ctx.args), azar.bola_magica())
+    return textos.bola_magica(" ".join(ctx.args), azar.bola_magica(ctx.tema.carpeta))
 
 
 @comando("ruleta")
 def _ruleta(ctx: Contexto) -> str:
-    return textos.ruleta(textos.nombre(ctx.autor_nick), azar.ruleta())
+    return textos.ruleta(textos.nombre(ctx.autor_nick), azar.ruleta(ctx.tema.carpeta))
 
 
 @comando("ship")
@@ -83,7 +85,7 @@ async def _ship(ctx: Contexto):
         porcentaje = 100
     pareja = azar.nombre_pareja(nombre_a, nombre_b)
     frase = textos.SHIP_BIGOTES if porcentaje == 100 and ctx.bot_id in (id_a, id_b) \
-        else azar.frase_ship(porcentaje)
+        else azar.frase_ship(porcentaje, ctx.tema.carpeta)
     texto = textos.ship(nombre_a, nombre_b, porcentaje, azar.barra(porcentaje), pareja, frase)
     if not ctx.tarjetas:
         return texto
@@ -98,7 +100,7 @@ async def _ship(ctx: Contexto):
 
 
 #servicios de fuera
-@comando("server")
+@comando("server", mundo="minecraft")
 async def _server(ctx: Contexto) -> str:
     direccion = externo.leer_direccion(ctx.args[0]) if ctx.args else None
     if direccion is None:
@@ -117,7 +119,7 @@ async def _server(ctx: Contexto) -> str:
     return textos.servidor(direccion, filas)
 
 
-@comando("wiki")
+@comando("wiki", mundo="minecraft")
 async def _wiki(ctx: Contexto) -> str:
     termino = " ".join(ctx.args).strip()
     if not termino:
@@ -143,12 +145,12 @@ def _convertir(ctx: Contexto, hacia_nether: bool) -> str:
     return textos.coordenadas_convertidas(hacia_nether, origen, destino)
 
 
-@comando("nether")
+@comando("nether", mundo="minecraft")
 def _nether(ctx: Contexto) -> str:
     return _convertir(ctx, hacia_nether=True)
 
 
-@comando("superficie")
+@comando("superficie", mundo="minecraft")
 def _superficie(ctx: Contexto) -> str:
     return _convertir(ctx, hacia_nether=False)
 
@@ -159,7 +161,7 @@ def _que_prefieres(ctx: Contexto) -> str | None:
     """Un dilema de Minecraft como encuesta de dos opciones (se vota con !votar 1 o 2)."""
     if ctx.encuestas is None:
         return None
-    opciones = random.choice(datos.cargar("dilemas")["dilemas"])
+    opciones = random.choice(datos.cargar("dilemas", ctx.tema.carpeta)["dilemas"])
     encuesta = ctx.encuestas.crear(ctx.chat_id, "¿Qué prefieres?", opciones, ctx.autor_id)
     if encuesta is None:
         return textos.ENCUESTA_EN_MARCHA

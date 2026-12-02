@@ -6,6 +6,9 @@ logros), así cuenta lo que hizo antes de abrir el tutorial y no hay que tocar c
 
 from dataclasses import dataclass
 
+from bot.comandos.base import disponible
+from bot.nucleo.temas import MINECRAFT, Tema
+
 
 @dataclass(frozen=True)
 class Paso:
@@ -40,8 +43,10 @@ PREMIO = 250
 TITULO = "aventurero"
 
 
-def progreso(db, com_id, user_id: str) -> list[tuple[Paso, bool]]:
-    return [(paso, (db.fila(paso.consulta, (str(com_id), user_id))["n"] or 0) > 0) for paso in PASOS]
+def progreso(db, com_id, user_id: str, tema: Tema = MINECRAFT) -> list[tuple[Paso, bool]]:
+    """Los pasos que hay en esta comunidad (en Sonic no se mina ni se explora) y si están hechos."""
+    return [(paso, (db.fila(paso.consulta, (str(com_id), user_id))["n"] or 0) > 0)
+            for paso in PASOS if disponible(paso.comando, tema)]
 
 
 def terminado(db, com_id, user_id: str) -> bool:
@@ -50,9 +55,9 @@ def terminado(db, com_id, user_id: str) -> bool:
                    (str(com_id), user_id, TITULO)) is not None
 
 
-def cobrar(db, com_id, user_id: str, nickname: str | None) -> bool:
+def cobrar(db, com_id, user_id: str, nickname: str | None, tema: Tema = MINECRAFT) -> bool:
     """Si ha hecho todos los pasos y aún no tenía el premio, se lo da. True si se lo ha dado ahora."""
-    if not all(hecho for _, hecho in progreso(db, com_id, user_id)):
+    if not all(hecho for _, hecho in progreso(db, com_id, user_id, tema)):
         return False
     cursor = db.ejecutar("INSERT OR IGNORE INTO compras (com_id, user_id, articulo) VALUES (?, ?, ?)",
                          (str(com_id), user_id, TITULO))

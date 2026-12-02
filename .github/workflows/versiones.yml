@@ -2,7 +2,7 @@ name: Versiones
 
 #con cada push a main, release-please lee los commits (feat:, fix:...) y mantiene abierto
 #un pull request «chore: versión X.Y.Z» con el CHANGELOG. Al fusionarlo, crea la etiqueta
-#vX.Y.Z y la Release de GitHub con esas novedades.
+#vX.Y.Z y la Release de GitHub con esas novedades, y publica la imagen Docker de esa versión.
 on:
   push:
     branches: [main]
@@ -17,8 +17,53 @@ jobs:
   versiones:
     name: Preparar la próxima versión
     runs-on: ubuntu-latest
+    outputs:
+      publicada: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: googleapis/release-please-action@v5
+        id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  #solo cuando acaba de salir una versión. Va aquí y no en un workflow aparte porque las
+  #Releases que crea Actions no lanzan otros workflows
+  imagen:
+    name: Publicar la imagen Docker
+    needs: versiones
+    if: needs.versiones.outputs.publicada == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      #ghcr.io/mihzuk/altamino-minecraft-es-bot:1.2.0, :1.2, :1 y :latest
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},value=v${{ needs.versiones.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=v${{ needs.versiones.outputs.version }}
+            type=semver,pattern={{major}},value=v${{ needs.versiones.outputs.version }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Bigotes
+            org.opencontainers.image.description=Bot de comunidades de AltAmino
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

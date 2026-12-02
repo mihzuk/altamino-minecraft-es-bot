@@ -35,7 +35,7 @@ def _minutos(combate: Combate, ahora: int) -> int:
 
 # ---------- !jefe ----------
 
-@comando("jefe", mira_staff=True)
+@comando("jefe", mira_staff=True, requiere="jefes")
 async def _jefe(ctx: Contexto):
     """!jefe: el de este chat. Staff: !jefe aquí, !jefe no y !jefe invocar (nombre)."""
     opcion = ctx.args[0].lower() if ctx.args else ""
@@ -61,17 +61,17 @@ async def _invocar(ctx: Contexto):
     if jefes.activo(ctx.db, ctx.com_id, ctx.chat_id) is not None:
         return textos.JEFE_YA_HAY
     texto = " ".join(ctx.args[1:])
-    jefe = jefes.buscar(texto) if texto else None
+    jefe = jefes.buscar(texto, ctx.tema.carpeta) if texto else None
     if texto and jefe is None:
-        return textos.JEFE_NO_EXISTE.format(jefes=", ".join(j.nombre for j in jefes.catalogo().values()))
+        return textos.JEFE_NO_EXISTE.format(jefes=", ".join(j.nombre for j in jefes.de_tema(ctx.tema.carpeta)))
     personas = ctx.actividad.personas(ctx.chat_id, 3600) if ctx.actividad else 0
-    combate = jefes.aparecer(ctx.db, ctx.com_id, ctx.chat_id, personas, jefe)
+    combate = jefes.aparecer(ctx.db, ctx.com_id, ctx.chat_id, personas, jefe, carpeta=ctx.tema.carpeta)
     return await anuncio(Aparicion(combate), ctx.foto_bot, ctx.tarjetas, ctx.db.ahora())
 
 
 # ---------- !atacar ----------
 
-@comando("atacar")
+@comando("atacar", requiere="jefes")
 async def _atacar(ctx: Contexto):
     combate = jefes.activo(ctx.db, ctx.com_id, ctx.chat_id)
     if combate is None:

@@ -1,6 +1,17 @@
 # Contribuir
 
-¡Gracias por querer mejorar el bot!
+¡Gracias por querer mejorar el bot! Antes de nada, lee el [código de conducta](CODE_OF_CONDUCT.md).
+
+## Formas de ayudar
+
+- **Avisar de un fallo**: abre un issue con la plantilla «Algo no funciona».
+- **Proponer una idea**: con la plantilla «Idea o comando nuevo». Las ideas van al
+  [tablero](https://github.com/users/mihzuk/projects/8).
+- **Preguntar**: con la plantilla «Pregunta», por ejemplo para montar Bigotes en tu comunidad.
+- **Escribir código**: los issues con la etiqueta `good first issue` son buenos para empezar.
+  Haz un fork, una rama, el cambio con sus pruebas y un pull request (los pasos, abajo).
+
+Los problemas de seguridad nunca en un issue público: lee [SECURITY.md](SECURITY.md).
 
 ## Preparar el entorno
 
@@ -25,6 +36,7 @@ pip install -r requirements-dev.txt
    python -m unittest
    ruff check .
    mypy
+   coverage run -m unittest && coverage report   # que no baje del 90 %
    ```
    Para probar solo un área: `python -m unittest discover -s tests/funciones/clanes -t .`
 4. Haz el commit empezando por su tipo ([Conventional Commits](https://www.conventionalcommits.org/es/)),
@@ -48,10 +60,21 @@ comparten (bases de datos en memoria, el contexto de un comando, AltAmino de men
 El bot en vivo se despliega desde la rama **`production`**, nunca desde `main`:
 
 ```
-push a main ──► GitHub Actions: ruff + mypy + pruebas (Linux 3.11 y 3.13, Windows 3.13)
+push a main ──► GitHub Actions comprueba, cada cosa en paralelo:
+                  · ruff y actionlint (estilo del código y de los workflows)
+                  · mypy (tipos)
+                  · pruebas en Linux 3.11 y 3.13 y en Windows 3.13
+                  · cobertura: las pruebas recorren al menos el 90 % del código
+                  · pip-audit: ninguna librería con fallos de seguridad conocidos
+                  · arranque desde cero, como alguien nuevo con el README
+                  · la imagen Docker se construye y arranca
                    ├── todo pasa ──► Actions avanza production a ese commit ──► se despliega
                    └── algo falla ──► production no se toca: el bot sigue con la versión buena
 ```
+
+Aparte, CodeQL analiza la seguridad del código en cada push y una vez por semana (los avisos
+salen en la pestaña Security), y Dependabot propone cada mes las versiones nuevas de las
+librerías, de las actions y de la imagen de Python.
 
 - Nadie hace push a `production` a mano: la mueve el último paso del workflow («Pasar a
   production»), y solo hacia delante. `mypy` revisa los tipos (la configuración está en
@@ -114,7 +137,10 @@ bot/
 ├── textos/          base.py (lo común) y el que junta los textos de todas las áreas
 ├── dibujo/          Estilo de los mensajes (estilo.py: vestir, partir...) y tarjetas (Pillow)
 │   └── recursos/    Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
-└── datos/           Trivia, consejos, frases y normas en JSON: se amplían sin tocar código
+└── datos/           Lo que dice Bigotes en JSON, para ampliarlo sin tocar código
+    ├── logros.json  Lo común a todas las comunidades
+    └── temas/       Un tema por carpeta (minecraft, sonic, generico): su tema.json, trivia,
+                     consejos, frases... _plantilla/ explica cómo crear uno nuevo
 datos/               La base de datos y sus copias (no se sube)
 tests/               Pruebas sin conexión, con las mismas carpetas que el código (funciones/, nucleo/...)
 docs/img/            Imágenes del README
@@ -126,6 +152,18 @@ base de datos mediante `db.fila`, `db.filas` y `db.ejecutar`), sus comandos en `
 sus textos en `textos.py`. Si es un área nueva, se añade su import en `bot/comandos/__init__.py`
 y en `bot/textos/__init__.py`. Si necesita tablas nuevas, una migración al final de
 `nucleo/db/migraciones.py`.
+
+## Temas y mundos
+
+Cada comunidad tiene un tema (`bot/nucleo/temas.py`). Dos reglas para que todo siga siendo de
+cualquier tema:
+
+- **Un comando de un mundo concreto lo dice al registrarse**: `@comando("nether", mundo="minecraft")`.
+  Sin `mundo`, el comando es general y sale en todas las comunidades. Las secciones de `!ayuda`
+  que se quedan sin comandos en un tema desaparecen solas.
+- **Los textos se escriben con «esmeraldas»** (y «Minecraft» o «creeper» donde haga falta): el
+  tema de cada comunidad los cambia al enviarlos (`Tema.adaptar`). Lo que no sea un texto fijo,
+  como preguntas o frases, va en los JSON de cada tema, nunca en el código.
 
 ## Estilo
 

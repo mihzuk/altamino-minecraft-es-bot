@@ -84,14 +84,14 @@ def _registrar_accion(nombre: str) -> None:
         con = reglas_economia.HERRAMIENTAS[herramienta].nombre if herramienta else None
         return textos.accion_economia(frase, escribir_duracion(accion.espera), con) + _mision(ctx, nombre, 1)
 
-    comando(nombre)(hacer)
+    comando(nombre, mundo="minecraft")(hacer)
 
 
 for _accion in reglas_economia.ACCIONES:
     _registrar_accion(_accion)
 
 
-@comando("inventario", persona=True)
+@comando("inventario", persona=True, mundo="minecraft")
 async def _inventario(ctx: Contexto) -> str:
     user_id = ctx.menciones[0] if ctx.menciones else ctx.autor_id
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
@@ -121,7 +121,7 @@ async def _esmeraldas(ctx: Contexto) -> str:
     return textos.ESMERALDAS_TUYAS.format(cantidad=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
 
 
-@comando("vender")
+@comando("vender", mundo="minecraft")
 def _vender(ctx: Contexto) -> str:
     if not ctx.args:
         return textos.VENDER_FORMATO
@@ -179,7 +179,7 @@ def _ingredientes(receta: reglas_economia.Receta) -> str:
     return " + ".join(partes)
 
 
-@comando("recetas")
+@comando("recetas", mundo="minecraft")
 def _recetas(ctx: Contexto) -> str:
     tiene = ctx.db.herramientas(ctx.com_id, ctx.autor_id)
     filas = []
@@ -191,7 +191,7 @@ def _recetas(ctx: Contexto) -> str:
     return textos.recetas(filas)
 
 
-@comando("craftear")
+@comando("craftear", mundo="minecraft")
 def _craftear(ctx: Contexto) -> str:
     clave = _buscar_receta(" ".join(ctx.args)) if ctx.args else None
     if clave is None:
@@ -298,13 +298,13 @@ def _mascota(ctx: Contexto) -> str:
     clave = apariencia.de(ctx.db, ctx.com_id, ctx.autor_id).mascota
     if clave is None:
         return textos.SIN_MASCOTA
-    frase = random.choice(reglas_economia.ACCIONES_MASCOTA)
+    frase = random.choice(reglas_economia.acciones_mascota(ctx.tema.carpeta))
     return textos.roleplay(frase.format(mascota="El " + TIENDA[clave].nombre.lower(),
                                         nombre=textos.nombre(ctx.autor_nick)))
 
 
 #mercado entre miembros
-@comando("mercado")
+@comando("mercado", mundo="minecraft")
 def _mercado(ctx: Contexto):
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion == "vender":
@@ -353,7 +353,7 @@ def _mercado(ctx: Contexto):
 
 
 #misiones del día
-@comando("misiones")
+@comando("misiones", mundo="minecraft")
 def _misiones(ctx: Contexto) -> str:
     progreso = ctx.db.progreso_misiones(ctx.com_id, ctx.autor_id, _hoy())
     filas = []

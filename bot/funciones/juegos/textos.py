@@ -15,7 +15,7 @@ from bot.textos.base import P
 #el consejo elegido se pone debajo de este título
 TITULO_CONSEJO = seccion("Consejo de Bigotes")
 
-#los consejos están en bot/datos/consejos.json
+#los consejos están en el consejos.json de cada tema
 CONSEJOS = datos.cargar("consejos")["consejos"]
 
 DADO = "Empujo el dado con la patita y... ¡te salió un {numero}!"

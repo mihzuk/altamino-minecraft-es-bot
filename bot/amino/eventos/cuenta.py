@@ -9,8 +9,9 @@ from bot.amino import api
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
-from bot.funciones.cuenta import ascensos, checkin, likes, muro, titulos_amino
+from bot.funciones.cuenta import ascensos, blog, checkin, likes, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
+from bot.nucleo import temas
 
 log = logging.getLogger("bot")
 
@@ -20,13 +21,13 @@ class Cuenta(Envio):
 
     async def mantener_en_linea(self) -> None:
         """Que Bigotes salga en línea en sus comunidades mientras está encendido."""
-        if not self.ajustes.si("en-linea"):
-            return
         ahora = time.time()
         if ahora - self.ultima_presencia[0] < c.INTERVALO_PRESENCIA:
             return
         self.ultima_presencia[0] = ahora
         for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("en-linea"):
+                continue
             try:
                 await self.client.online(int(com_id))
             except Exception as error:
@@ -42,10 +43,12 @@ class Cuenta(Envio):
 
     async def seguir_miembros(self) -> None:
         """Bigotes sigue a quien acaba de entrar y, poco a poco, a todos los demás miembros."""
-        if not self.ajustes.si("seguir") or not self.client.userId:
+        if not self.client.userId:
             return
         ahora = time.time()
         for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("seguir"):
+                continue
             if ahora - self.ultima_tanda_seguir.get(com_id, 0) < c.INTERVALO_SEGUIR:
                 continue
             self.ultima_tanda_seguir[com_id] = ahora
@@ -94,10 +97,10 @@ class Cuenta(Envio):
 
     async def dar_likes(self) -> None:
         """Un "me gusta" a los blogs nuevos de cada comunidad (si está encendido)."""
-        if not self.ajustes.si("likes-blogs"):
-            return
         ahora = time.time()
         for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("likes-blogs"):
+                continue
             if ahora - self.ultima_revision_likes.get(com_id, 0) < c.INTERVALO_LIKES:
                 continue
             self.ultima_revision_likes[com_id] = ahora
@@ -112,12 +115,54 @@ class Cuenta(Envio):
                 except Exception as error:
                     log.warning("No pude dar like al blog %s: %s", blog_id, error)
 
-    async def aceptar_ascensos(self) -> None:
-        """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""
-        if not self.ajustes.si("aceptar-ascensos"):
-            return
+    async def tener_blog_al_dia(self) -> None:
+        """El blog de Bigotes: lo publica si aún no está y lo edita cuando su texto cambia."""
         ahora = time.time()
         for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("blog-bigotes"):
+                continue
+            if ahora - self.ultima_revision_blog.get(com_id, 0) < c.INTERVALO_BLOG:
+                continue
+            self.ultima_revision_blog[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            try:
+                destacados = await api.blogs_destacados(sub_client, com_id)
+            except Exception as error:
+                log.debug("No pude leer los destacados de %s: %s", com_id, error)
+                destacados = []
+            ajustes = self.ajustes.de(com_id)
+            texto = blog.contenido(blog.enlace_normas(ajustes.valor("normas"), destacados, com_id),
+                                   tema=temas.de(ajustes))
+            toca = blog.que_toca(self.db, com_id, texto)
+            blog_id, _ = blog.guardado(self.db, com_id)
+            if toca == "editar" and blog_id:
+                try:
+                    await api.editar_blog(sub_client, com_id, blog_id, blog.TITULO, texto)
+                    blog.apuntar(self.db, com_id, blog_id, texto)
+                    log.info("Mi blog de %s está al día", com_id)
+                    continue
+                except Exception as error:
+                    if not blog.no_existe(error):
+                        log.warning("No pude editar mi blog en %s: %s", com_id, error)
+                        continue
+                    log.info("Mi blog de %s ya no existe: lo vuelvo a publicar", com_id)
+                    toca = "publicar"
+            if toca == "publicar":
+                try:
+                    blog_id = await api.publicar_blog(sub_client, com_id, blog.TITULO, texto)
+                except Exception as error:
+                    log.warning("No pude publicar mi blog en %s: %s", com_id, error)
+                    continue
+                if blog_id:
+                    blog.apuntar(self.db, com_id, blog_id, texto)
+                    log.info("Publiqué mi blog en la comunidad %s", com_id)
+
+    async def aceptar_ascensos(self) -> None:
+        """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("aceptar-ascensos"):
+                continue
             if ahora - self.ultima_revision_ascensos.get(com_id, 0) < c.INTERVALO_ASCENSOS:
                 continue
             self.ultima_revision_ascensos[com_id] = ahora
@@ -139,9 +184,9 @@ class Cuenta(Envio):
 
     async def hacer_check_in(self) -> None:
         """El check-in diario de Bigotes en cada comunidad (una vez al día; si falla, mañana)."""
-        if not self.ajustes.si("check-in"):
-            return
         for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("check-in"):
+                continue
             if not checkin.toca(self.db, com_id):
                 continue
             checkin.apuntar(self.db, com_id)
@@ -176,15 +221,17 @@ class Cuenta(Envio):
 
     async def poner_titulos(self) -> None:
         """Los títulos de AltAmino ganados (si Bigotes es staff y el ajuste está encendido)."""
-        if self.ajustes.si("titulos-amino"):
-            await titulos_amino.poner_pendientes(self.db, lambda com_id: self.client.get_community_client(int(com_id)))
+        await titulos_amino.poner_pendientes(self.db, lambda com_id: self.client.get_community_client(int(com_id)),
+                                             lambda com_id: self.ajustes.de(com_id).si("titulos-amino"))
 
     async def revisar_muro(self) -> None:
         """Contesta a los comentarios nuevos del muro de Bigotes."""
-        if not self.ajustes.si("responder-muro") or not self.client.userId:
+        if not self.client.userId:
             return
         ahora = time.time()
         for com_id in list(self.comunidades):
+            if not self.ajustes.de(com_id).si("responder-muro"):
+                continue
             if ahora - self.ultima_revision_muro.get(com_id, 0) < c.INTERVALO_MIEMBROS:
                 continue
             self.ultima_revision_muro[com_id] = ahora
@@ -192,8 +239,8 @@ class Cuenta(Envio):
             comentarios = await api.comentarios_del_muro(sub_client, com_id, self.client.userId)
             for comentario in muro.a_cuales_contestar(self.db, com_id, comentarios, self.client.userId):
                 nick = (comentario.get("author") or {}).get("nickname")
-                texto = muro.respuesta(textos.nombre(nick))
-                texto = self.dar_formato(texto)
+                texto = muro.respuesta(textos.nombre(nick), carpeta=temas.de(self.ajustes.de(com_id)).carpeta)
+                texto = self.dar_formato(texto, com_id=com_id)
                 try:
                     await api.comentar_en_muro(sub_client, com_id, self.client.userId, texto, comentario["commentId"])
                     log.info("Contesté en mi muro a %s", textos.nombre(nick))

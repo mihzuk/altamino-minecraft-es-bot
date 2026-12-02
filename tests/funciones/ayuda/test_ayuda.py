@@ -17,7 +17,7 @@ from tests.ayudantes import (
 class TestComandos(unittest.TestCase):
     def test_comandos_conocidos(self):
         self.assertEqual(responder("!ayuda"), textos.AYUDA)
-        self.assertEqual(responder("!reglas"), textos.reglas(normas.lista(nueva_db())))
+        self.assertEqual(responder("!reglas"), textos.reglas(normas.lista(nueva_db(), "123")))
         consejo = responder("!consejo")
         self.assertTrue(consejo.startswith(textos.TITULO_CONSEJO))
         self.assertIn(consejo.split("\n", 1)[1], textos.CONSEJOS)

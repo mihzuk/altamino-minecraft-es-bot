@@ -25,7 +25,7 @@ class Adivinanza:
     pistas: int = 0
 
     def acierta(self, texto: str) -> bool:
-        return coleccion.buscar(texto.strip()) == self.mob
+        return coleccion.buscar(texto.strip(), self.mob.tema) == self.mob
 
 
 def icono_a_medias(icono: tuple, revelado: float, semilla: str) -> tuple:
@@ -47,8 +47,10 @@ class GestorAdivina:
     def activa(self, chat_id: str) -> Adivinanza | None:
         return self._partidas.get(chat_id)
 
-    def empezar(self, chat_id: str, com_id, azar: random.Random | None = None) -> Adivinanza:
-        mob, _ = coleccion.tirar(azar)
+    def empezar(self, chat_id: str, com_id, azar: random.Random | None = None,
+                carpeta: str | None = None) -> Adivinanza:
+        """Una partida con un mob (o personaje) de la colección del tema de la comunidad."""
+        mob, _ = coleccion.tirar(azar, carpeta=carpeta)
         partida = Adivinanza(mob, str(com_id), self._reloj())
         self._partidas[chat_id] = partida
         return partida

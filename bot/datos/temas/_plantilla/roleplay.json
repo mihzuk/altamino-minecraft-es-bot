@@ -1,0 +1,102 @@
+{
+  "con_mencion": {
+    "abrazar": {"descripcion": "le da un abrazo", "frases": [
+      "{de} le da un abrazo enorme a {para}",
+      "{de} abraza a {para} tan fuerte que casi le deja sin aire",
+      "{de} le da a {para} un abrazo de oso"
+    ]},
+    "acariciar": {"descripcion": "le acaricia la cabeza", "frases": [
+      "{de} le acaricia la cabeza a {para}",
+      "{de} le da unas palmaditas en la cabeza a {para}",
+      "{de} acaricia a {para} como si fuera un gatito"
+    ]},
+    "chocar": {"descripcion": "chocan esos cinco", "frases": [
+      "{de} y {para} chocan esos cinco",
+      "{de} choca los cinco con {para}. ¡Equipo!",
+      "{de} y {para} chocan los puños"
+    ]},
+    "golpear": {"descripcion": "le da un golpe (de mentira)", "frases": [
+      "{de} le da a {para} con una almohada",
+      "{de} le da a {para} un golpecito con un periódico enrollado",
+      "{de} le da a {para} con un guante de boxeo de juguete"
+    ]},
+    "regalar": {"descripcion": "le hace un regalo", "frases": [
+      "{de} le regala a {para} un saco de croquetas",
+      "{de} le regala a {para} un ramo de flores",
+      "{de} le regala a {para} una caja de bombones",
+      "{de} le regala a {para} un peluche de gato"
+    ]},
+    "saludar": {"descripcion": "le saluda", "frases": [
+      "{de} saluda a {para} con la mano",
+      "{de} saluda a {para} desde la otra punta del chat",
+      "{de} le dedica a {para} una reverencia"
+    ]},
+    "pastel": {"descripcion": "comparte un pastel", "frases": [
+      "{de} comparte un pastel de chocolate con {para}",
+      "{de} y {para} se comen un pastel entero",
+      "{de} le guarda a {para} el trozo más grande del pastel"
+    ]},
+    "flecha": {"descripcion": "le dispara una flecha (de juguete)", "frases": [
+      "{de} dispara una flecha de ventosa que se queda pegada en la frente de {para}",
+      "{de} le lanza a {para} un avión de papel",
+      "{de} le tira a {para} una pelota de espuma"
+    ]},
+    "bola": {"descripcion": "le tira una bola de nieve", "frases": [
+      "{de} le tira a {para} una bola de nieve",
+      "{de} lanza una bola de nieve a {para}, que la esquiva... o no",
+      "{de} y {para} empiezan una guerra de bolas de nieve"
+    ]},
+    "proteger": {"descripcion": "le protege de los monstruos", "frases": [
+      "{de} se pone delante de {para} y le protege de un monstruo",
+      "{de} le presta a {para} un paraguas para que no se moje",
+      "{de} vigila a {para} mientras duerme la siesta"
+    ]},
+    "empujar": {"descripcion": "le da un empujoncito", "frases": [
+      "{de} le da a {para} un empujoncito cariñoso",
+      "{de} empuja a {para} a la pista de baile",
+      "{de} le da a {para} un empujón para que se anime"
+    ]},
+    "domesticar": {"descripcion": "intenta domesticarle", "frases": [
+      "{de} le ofrece a {para} una croqueta a ver si se hace amigo",
+      "{de} intenta domesticar a {para}. Parece que funciona",
+      "{de} le da a {para} un ovillo de lana. {para} le sigue a todas partes"
+    ]}
+  },
+  "sin_mencion": {
+    "bailar": {"descripcion": "se pone a bailar", "frases": [
+      "{de} se pone a bailar en medio del chat",
+      "{de} baila como si nadie le estuviera viendo",
+      "{de} hace el baile de la victoria"
+    ]},
+    "llorar": {"descripcion": "se pone a llorar", "frases": [
+      "{de} llora porque se le ha caído el helado",
+      "{de} llora viendo una película triste",
+      "{de} llora un poquito. Bigotes le da un abrazo"
+    ]},
+    "dormir": {"descripcion": "se va a dormir", "frases": [
+      "{de} se queda dormido en el sofá",
+      "{de} se echa una siesta, como los gatos",
+      "{de} se duerme y sueña con un mar de croquetas"
+    ]},
+    "comer": {"descripcion": "se pone a comer", "frases": [
+      "{de} se come una pizza entera",
+      "{de} merienda galletas con leche",
+      "{de} come tan rápido que ni le ha dado tiempo a saborearlo"
+    ]},
+    "saltar": {"descripcion": "se pone a saltar", "frases": [
+      "{de} se pone a saltar de alegría",
+      "{de} salta en una cama elástica",
+      "{de} salta tan alto como un gato"
+    ]},
+    "construir": {"descripcion": "se pone a construir", "frases": [
+      "{de} construye un castillo de arena",
+      "{de} se pone a construir una casa para gatos",
+      "{de} construye una torre de cartas. No respires"
+    ]}
+  },
+  "a_bigotes": [
+    "¡Miau! {de}, eso a un gato guardián no se le hace... bueno, vale, solo esta vez",
+    "{de}, soy un gato, no un juguete. Pero acepto mimos",
+    "Miau... {de}, te perdono si me traes una croqueta"
+  ]
+}

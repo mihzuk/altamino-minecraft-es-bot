@@ -1,4 +1,5 @@
-#dependabot avisa con un pull request cuando hay versiones nuevas de las actions
+#dependabot avisa con un pull request cuando hay versiones nuevas. Sus commits empiezan por ci:
+#(no suben la versión del bot) y llevan la etiqueta dependencias.
 #altamino no está aquí porque va fijado a un commit de github y lo actualizo a mano
 version: 2
 updates:
@@ -7,6 +8,29 @@ updates:
     schedule:
       interval: monthly
     labels: [dependencias]
-    #ci: como el resto de commits (no sube la versión del bot)
+    commit-message:
+      prefix: ci
+
+  #las librerías del bot (constraints.txt), todas juntas en un solo pull request al mes
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [dependencias]
+    commit-message:
+      prefix: ci
+    groups:
+      librerias:
+        patterns: ["*"]
+    ignore:
+      #va en la versión que trae el Python del servidor (Wispbyte, carpeta de solo lectura)
+      - dependency-name: packaging
+
+  #la imagen de Python del Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [dependencias]
     commit-message:
       prefix: ci

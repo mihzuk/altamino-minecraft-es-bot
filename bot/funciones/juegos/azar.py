@@ -5,24 +5,22 @@ import random
 
 from bot import datos
 
-#!8ball: lo que contesta la bola mágica de Bigotes
-_DATOS = datos.cargar("juegos")
-RESPUESTAS_8BALL = _DATOS["respuestas_8ball"]
-
-#!ruleta: (premio, peso). Cuanto más peso, más fácil que salga
-PREMIOS_RULETA = [(p["premio"], p["peso"]) for p in _DATOS["premios_ruleta"]]
-
-#!ship: frase según el porcentaje (desde cuánto)
-FRASES_SHIP = [(f["desde"], f["frase"]) for f in _DATOS["frases_ship"]]
+#las frases están en juegos.json de cada tema (bot/datos/temas/<tema>/juegos.json):
+#respuestas_8ball (la bola mágica), premios_ruleta ({premio, peso}: cuanto más peso, más fácil
+#que salga) y frases_ship ({desde, frase}: según el porcentaje)
 
 
-def bola_magica() -> str:
-    return random.choice(RESPUESTAS_8BALL)
+def _datos(carpeta: str | None):
+    return datos.cargar("juegos", carpeta)
 
 
-def ruleta() -> str:
-    premios, pesos = zip(*PREMIOS_RULETA, strict=True)
-    return random.choices(premios, weights=pesos)[0]
+def bola_magica(carpeta: str | None = None) -> str:
+    return random.choice(_datos(carpeta)["respuestas_8ball"])
+
+
+def ruleta(carpeta: str | None = None) -> str:
+    premios = _datos(carpeta)["premios_ruleta"]
+    return random.choices([p["premio"] for p in premios], weights=[p["peso"] for p in premios])[0]
 
 
 def compatibilidad(id_a: str, id_b: str) -> int:
@@ -35,11 +33,12 @@ def compatibilidad(id_a: str, id_b: str) -> int:
     return int.from_bytes(resumen[:4], "big") % 101
 
 
-def frase_ship(porcentaje: int) -> str:
-    for desde, frase in FRASES_SHIP:
+def frase_ship(porcentaje: int, carpeta: str | None = None) -> str:
+    frases = [(f["desde"], f["frase"]) for f in _datos(carpeta)["frases_ship"]]
+    for desde, frase in frases:
         if porcentaje >= desde:
             return frase
-    return FRASES_SHIP[-1][1]
+    return frases[-1][1]
 
 
 def nombre_pareja(a: str, b: str) -> str:
