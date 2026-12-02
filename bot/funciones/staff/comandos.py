@@ -5,7 +5,7 @@ import asyncio
 import time
 import unicodedata
 
-from bot import textos
+from bot import textos, version
 from bot.amino import api
 from bot.comandos.base import (
     Contexto,
@@ -23,7 +23,6 @@ from bot.funciones.staff import apagados, estadisticas, mantenimiento
 from bot.funciones.staff import chats as chats_mod
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
-from bot.version import VERSION
 
 
 @comando("monedas", solo_staff=True)
@@ -54,7 +53,7 @@ def _estadisticas(ctx: Contexto) -> str:
 @comando("estado", solo_staff=True)
 def _estado(ctx: Contexto) -> str:
     return textos.ESTADO.format(
-        version=VERSION,
+        version=version.visible(),
         tiempo=duracion(time.time() - ctx.encendido_desde),
         comandos=ctx.comandos_respondidos,
         usuarios=ctx.db.contar_usuarios(ctx.com_id),
