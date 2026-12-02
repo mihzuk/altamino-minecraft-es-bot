@@ -4,17 +4,27 @@ import asyncio
 import unittest
 
 from bot import datos, textos
-from bot.funciones.ayuda import textos as textos_ayuda
-from bot.funciones.ayuda import tutorial
+from bot.comandos.base import COMANDOS, disponible
+from bot.funciones.ayuda import secciones, tutorial
 from bot.funciones.cuenta import blog
 from bot.nucleo import temas
 from bot.nucleo.ajustes import Ajustes
-from bot.nucleo.temas import MINECRAFT, SONIC
+from bot.nucleo.temas import MINECRAFT, TEMAS
 from tests.ayudantes import (
     nueva_db,
     responder,
     tearDownModule,  # noqa: F401
 )
+
+SONIC = TEMAS["sonic"]
+#lo que es solo de Minecraft: si alguien quita el mundo="minecraft" de uno de estos, salta aquí
+SOLO_MINECRAFT = {
+    "server", "wiki", "nether", "superficie", "creeper", "minar", "pescar", "talar", "granja",
+    "plantar", "cosechar", "expedicion", "elegir", "inventario", "bolsa", "vender", "recetas",
+    "craftear", "misiones", "mercado", "explorar", "coleccion", "mob", "liberar", "intercambiar",
+    "favorito", "adivina", "top-coleccion", "gatito", "alimentar", "jugar", "cepillar", "atacar",
+    "jefe", "top-jefes", "desafio", "entregar", "entregas", "votarreto", "novedades",
+}
 
 
 class PruebasMoneda(unittest.TestCase):
@@ -40,6 +50,13 @@ class PruebasMoneda(unittest.TestCase):
                          "Un dato de Sonic y un badnik; !creeper sigue")
         self.assertEqual(SONIC.adaptar("Los Creepers"), "Los Badniks")
 
+    def test_el_generico_quita_el_mundo(self):
+        generico = TEMAS["generico"]
+        self.assertEqual(generico.adaptar("una pregunta de Minecraft"), "una pregunta")
+        self.assertEqual(generico.adaptar("Las esmeraldas ganadas"), "Las croquetas ganadas")
+        self.assertEqual(generico.adaptar("los creepers"), "los monstruos")
+        self.assertEqual(generico.comando("croquetas"), "esmeraldas")
+
     def test_minecraft_no_cambia_nada(self):
         texto = "Las esmeraldas ganadas de Minecraft y un creeper"
         self.assertEqual(MINECRAFT.adaptar(texto), texto)
@@ -49,14 +66,20 @@ class PruebasAjusteTema(unittest.TestCase):
     def setUp(self):
         self.ajustes = Ajustes(nueva_db())
 
-    def test_por_defecto_minecraft(self):
-        self.assertIs(temas.de(self.ajustes.de("150")), MINECRAFT)
+    def test_por_defecto_el_generico(self):
+        self.assertIs(temas.de(self.ajustes.de("150")), TEMAS["generico"])
+        #sin ajustes (las pruebas de cada comando), el de siempre
         self.assertIs(temas.de(None), MINECRAFT)
+
+    def test_un_tema_que_ya_no_existe_es_el_generico(self):
+        self.ajustes.de("150").poner("tema", "sonic")
+        self.ajustes._db.guardar_ajuste("config:150:tema", "borrado")
+        self.assertIs(temas.de(self.ajustes.de("150")), TEMAS["generico"])
 
     def test_cada_comunidad_el_suyo(self):
         self.assertEqual(self.ajustes.de("150").poner("tema", "Sonic"), "sonic")
         self.assertIs(temas.de(self.ajustes.de("150")), SONIC)
-        self.assertIs(temas.de(self.ajustes.de("302")), MINECRAFT)
+        self.assertIs(temas.de(self.ajustes.de("302")), TEMAS["generico"])
 
     def test_solo_temas_que_existen(self):
         self.assertIsNone(self.ajustes.de("150").poner("tema", "pokemon"))
@@ -88,13 +111,41 @@ class PruebasComandosPorTema(unittest.TestCase):
         self.assertIn("dónde poner el portal", responder("!ayuda-juegos"))
 
     def test_secciones_y_staff_filtrados(self):
-        secciones = textos_ayuda.secciones_de(SONIC)
-        self.assertNotIn("jefes", secciones)
-        comandos = {fila[0] for _, _, filas in secciones.values() for fila in filas}
+        en_sonic = secciones.secciones_de(SONIC)
+        #las que se quedan sin comandos no salen
+        for vacia in ("jefes", "coleccion", "bigotes"):
+            self.assertNotIn(vacia, en_sonic)
+            self.assertIn(vacia, secciones.secciones_de(MINECRAFT))
+        comandos = {fila[0] for _, _, filas in en_sonic.values() for fila in filas}
         self.assertFalse({"!minar", "!server", "!explorar"} & comandos)
-        staff = {fila[0].split(" ")[0] for fila in textos_ayuda.seccion_staff(SONIC)[2]}
+        staff = {fila[0].split(" ")[0] for fila in secciones.seccion_staff(SONIC)[2]}
         self.assertNotIn("!jefe", staff)
         self.assertIn("!config", staff)
+
+    def test_cada_comando_de_minecraft_dice_su_mundo(self):
+        for nombre in SOLO_MINECRAFT:
+            self.assertEqual(COMANDOS[nombre].mundo, "minecraft", nombre)
+            self.assertTrue(disponible(nombre, MINECRAFT))
+            self.assertFalse(disponible(nombre, SONIC), nombre)
+
+    def test_lo_general_esta_en_todas(self):
+        for nombre in ("ayuda", "diario", "trivia", "perfil", "config", "gracias", "encuesta"):
+            self.assertIsNone(COMANDOS[nombre].mundo)
+            self.assertTrue(disponible(nombre, SONIC))
+        #los que no son comandos (texto de la ayuda) no se esconden
+        self.assertTrue(disponible("!no-existe", SONIC))
+
+    def test_las_normas_de_siempre_son_las_del_tema(self):
+        self.assertIn("relacionado con Sonic", responder("!reglas", tema=SONIC))
+        self.assertIn("relacionado con Minecraft", responder("!reglas"))
+        self.assertIn("relacionado con la comunidad", responder("!reglas", tema=TEMAS["generico"]))
+
+    def test_cada_tema_con_su_trivia(self):
+        from bot.funciones.juegos import trivia
+        sonic = {p[0] for p in trivia.preguntas("sonic")}
+        self.assertIn("¿Qué animal es Tails?", sonic)
+        self.assertFalse(sonic & {p[0] for p in trivia.preguntas("minecraft")})
+        self.assertIn("personajes", trivia.categorias("sonic"))
 
     def test_el_tutorial_sin_pasos_de_minecraft(self):
         db = nueva_db()
@@ -105,10 +156,34 @@ class PruebasComandosPorTema(unittest.TestCase):
         self.assertEqual(len(tutorial.progreso(db, "302", "uid")), len(tutorial.PASOS))
 
 
+class PruebasTemaComoCarpeta(unittest.TestCase):
+    def test_los_temas_salen_de_sus_carpetas(self):
+        self.assertIn("minecraft", TEMAS)
+        self.assertIn("sonic", TEMAS)
+        self.assertEqual(SONIC.mundos, frozenset({"sonic"}))
+        self.assertEqual(SONIC.comando("anillos"), "esmeraldas")
+
+    def test_un_tema_nuevo_sin_programar(self):
+        #lo mismo que leería de bot/datos/pokemon/tema.json
+        pokemon = temas.leer("pokemon", {
+            "nombre": "Pokémon",
+            "moneda": {"singular": "pokécuarto", "plural": "pokécuartos", "masculina": True},
+            "palabras": {"Minecraft": "Pokémon"},
+        })
+        self.assertEqual(pokemon.adaptar("Las esmeraldas de Minecraft"), "Los pokécuartos de Pokémon")
+        self.assertEqual(pokemon.mundos, frozenset({"pokemon"}))
+        self.assertFalse(disponible("nether", pokemon))
+        self.assertTrue(disponible("trivia", pokemon))
+
+    def test_un_tema_puede_incluir_los_comandos_de_otro_mundo(self):
+        bedrock = temas.leer("bedrock", {"nombre": "Minecraft Bedrock", "mundos": ["minecraft"]})
+        self.assertTrue(disponible("nether", bedrock))
+
+
 class PruebasDatosPorTema(unittest.TestCase):
     def test_sin_carpeta_propia_usa_los_de_siempre(self):
         self.assertEqual(datos.texto("personalidad.txt", "no-existe"), datos.texto("personalidad.txt"))
-        self.assertIsNone(MINECRAFT.carpeta)
+        self.assertEqual(MINECRAFT.carpeta, "minecraft")
         self.assertEqual(SONIC.carpeta, "sonic")
 
 

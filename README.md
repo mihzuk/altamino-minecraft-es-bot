@@ -124,11 +124,23 @@ Cada versión publica su imagen en `ghcr.io/mihzuk/altamino-minecraft-es-bot`. P
 
 ### Hacerlo de tu comunidad
 
-Bigotes viene pensado para Minecraft, pero casi todo lo propio de Minecraft está en archivos JSON
-de [`bot/datos/`](bot/datos/) que se cambian sin tocar código: la trivia, los consejos, los
-datos curiosos, los retos, los dilemas y las palabras del ahorcado. Las normas se cambian desde el
-chat con `!regla`, y la forma de hablar de la IA está en
-[`bot/datos/personalidad.txt`](bot/datos/personalidad.txt).
+Bigotes es el mismo gato en todas partes, pero cada comunidad elige su **tema** con `!config tema`:
+
+| Tema | Para qué comunidad | Moneda |
+|---|---|---|
+| `generico` | Cualquiera, sin un mundo concreto (el de las comunidades nuevas) | croquetas |
+| `minecraft` | De Minecraft: también trae `!nether`, `!minar`, la colección de mobs y los jefes | esmeraldas |
+| `sonic` | De Sonic | anillos |
+
+El tema cambia la moneda, la trivia, los datos curiosos, los consejos, los dilemas, las palabras
+del ahorcado, las frases del roleplay y de los juegos, las normas de siempre, el muro y cómo habla
+la IA. Los comandos de un mundo concreto solo salen en las comunidades de ese tema.
+
+**¿Tu comunidad es de otra cosa?** Crear un tema no necesita programar: copia
+[`bot/datos/temas/_plantilla/`](bot/datos/temas/_plantilla/), ponle el nombre de tu tema y
+rellena sus archivos. Su [README](bot/datos/temas/_plantilla/README.md) explica qué va en cada
+uno. Luego, `!config tema <nombre>`. Si lo compartes con un pull request, lo tendrán todas las
+comunidades.
 
 ### Actualizarlo
 
@@ -226,7 +238,7 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 
 ### IA
 
-La IA es opcional y viene apagada. Usa [Groq](https://console.groq.com), que tiene un plan gratuito: crea una clave, ponla en el `.env` del servidor como `BOT_IA_CLAVE` y enciéndela con `!config ia si`. Cada persona puede hacer 15 preguntas al día (`!config ia-limite`) y la comunidad 300 en total, para no pasar del plan gratuito. A Groq solo se manda la pregunta, el apodo de quien pregunta y los últimos mensajes de esa charla. Las respuestas las escribe una IA y pueden tener errores. La personalidad está en [`bot/datos/personalidad.txt`](bot/datos/personalidad.txt).
+La IA es opcional y viene apagada. Usa [Groq](https://console.groq.com), que tiene un plan gratuito: crea una clave, ponla en el `.env` del servidor como `BOT_IA_CLAVE` y enciéndela con `!config ia si`. Cada persona puede hacer 15 preguntas al día (`!config ia-limite`) y la comunidad 300 en total, para no pasar del plan gratuito. A Groq solo se manda la pregunta, el apodo de quien pregunta y los últimos mensajes de esa charla. Las respuestas las escribe una IA y pueden tener errores. La personalidad está en el `personalidad.txt` de cada tema (la de Minecraft, en [`bot/datos/temas/minecraft/personalidad.txt`](bot/datos/temas/minecraft/personalidad.txt)).
 
 ### Herramientas de staff
 

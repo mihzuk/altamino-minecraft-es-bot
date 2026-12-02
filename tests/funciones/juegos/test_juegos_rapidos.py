@@ -21,17 +21,19 @@ class TestJuegosRapidos(unittest.TestCase):
         return respuesta
 
     def test_8ball(self):
-        from bot.funciones.juegos.azar import RESPUESTAS_8BALL
+        from bot import datos
+        respuestas = datos.cargar("juegos")["respuestas_8ball"]
         self.assertEqual(self.j("!8ball"), textos.BOLA_FORMATO)
         texto = self.j("!8ball ¿lloverá?")
         self.assertIn("¿lloverá?", texto)
-        self.assertTrue(any(r in texto for r in RESPUESTAS_8BALL))
+        self.assertTrue(any(r in texto for r in respuestas))
 
     def test_ruleta(self):
-        from bot.funciones.juegos.azar import PREMIOS_RULETA
+        from bot import datos
+        premios = [p["premio"] for p in datos.cargar("juegos")["premios_ruleta"]]
         texto = self.j("!ruleta")
         self.assertIn("Alex", texto)
-        self.assertTrue(any(p in texto for p, _ in PREMIOS_RULETA))
+        self.assertTrue(any(p in texto for p in premios))
 
     def test_la_compatibilidad_no_cambia(self):
         from bot.funciones.juegos.azar import compatibilidad

@@ -15,11 +15,8 @@ import re
 from pathlib import Path
 
 from bot.dibujo import estilo
-from bot.funciones.ayuda.textos import (
-    DETALLES_AYUDA,
-    seccion_staff,
-    secciones_de,
-)
+from bot.funciones.ayuda.secciones import seccion_staff, secciones_de
+from bot.funciones.ayuda.textos import DETALLES_AYUDA
 from bot.nucleo.temas import MINECRAFT, Tema
 from bot.textos.base import P
 from bot.version import VERSION
@@ -47,13 +44,7 @@ PRESENTACION = [
     "bien lejos.",
     "Aquí está todo lo que sé hacer en esta comunidad, explicado paso a paso.",
 ]
-#lo que tiene cada tema, para la presentación (lo demás del blog sale solo de !ayuda)
-LO_QUE_TENGO = {
-    "minecraft": "También tengo trivia, juegos para dos, esmeraldas, una granja, mobs que coleccionar, "
-                 "jefes que derrotar entre todos, clanes, eventos y retos de construcción.",
-    "sonic": "También tengo trivia de Sonic, juegos para dos, anillos, casino, clanes, temporadas, "
-             "encuestas, sorteos y eventos.",
-}
+#entre las dos frases va la presentación del tema de la comunidad (su tema.json)
 PARA_EMPEZAR = [
     sub("El menú") +
     f"Escribe {P}ayuda en cualquier chat donde esté y te enseño el menú. Si quieres saber más de un "
@@ -195,7 +186,7 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
         estilo.encabezado("Bigotes", "el gato guardián de la comunidad"),
         "",
         PRESENTACION[0],
-        LO_QUE_TENGO.get(tema.clave, ""),
+        tema.presentacion,
         *PRESENTACION[1:],
         "",
     ]

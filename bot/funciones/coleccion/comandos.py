@@ -52,7 +52,7 @@ def _estado(hallazgo: Hallazgo) -> str:
 
 # ---------- !explorar ----------
 
-@comando("explorar")
+@comando("explorar", mundo="minecraft")
 async def _explorar(ctx: Contexto):
     pagar = bool(ctx.args) and ctx.args[0].lower() in ("pagar", "ya")
     dia = tiempo.hoy().isoformat()
@@ -87,7 +87,7 @@ async def _anunciar(ctx: Contexto, hallazgo: Hallazgo):
 
 # ---------- !coleccion y !mob ----------
 
-@comando("coleccion", persona=True)
+@comando("coleccion", persona=True, mundo="minecraft")
 async def _coleccion(ctx: Contexto):
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
@@ -107,7 +107,7 @@ async def _coleccion(ctx: Contexto):
     return await _con_tarjeta(ctx, texto, pie, tarjeta_album, DatosAlbum(nombre, casillas, rarezas))
 
 
-@comando("mob")
+@comando("mob", mundo="minecraft")
 async def _mob(ctx: Contexto):
     mob = coleccion.buscar(" ".join(ctx.args)) if ctx.args else None
     if mob is None:
@@ -124,7 +124,7 @@ async def _mob(ctx: Contexto):
 
 # ---------- !liberar y !favorito ----------
 
-@comando("liberar")
+@comando("liberar", mundo="minecraft")
 def _liberar(ctx: Contexto) -> str:
     palabras = list(ctx.args)
     cantidad: int | None = 1
@@ -142,7 +142,7 @@ def _liberar(ctx: Contexto) -> str:
                                     total=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
 
 
-@comando("favorito")
+@comando("favorito", mundo="minecraft")
 def _favorito(ctx: Contexto) -> str:
     if not ctx.args:
         return textos.FAVORITO_FORMATO
@@ -169,7 +169,7 @@ def _mob_al_final(palabras: list[str]) -> coleccion.Mob | None:
     return None
 
 
-@comando("intercambiar", persona=True)
+@comando("intercambiar", persona=True, mundo="minecraft")
 async def _intercambiar(ctx: Contexto):
     """!intercambiar @alguien creeper por enderman: le ofreces tu creeper por su enderman."""
     palabras = list(ctx.args)
@@ -225,7 +225,7 @@ def _tapar(dato: str, mob: coleccion.Mob) -> str:
     return dato
 
 
-@comando("adivina")
+@comando("adivina", mundo="minecraft")
 async def _adivina(ctx: Contexto):
     if ctx.adivinanzas is None:
         return textos.ADIVINA_NO_DISPONIBLE

@@ -25,7 +25,7 @@ async def charlar(db, ajustes, cerebro, com_id: str, chat_id: str, autor_id: str
         return textos.IA_LIMITE_GLOBAL
     try:
         tema = temas.de(ajustes)
-        personalidad = datos.texto("personalidad.txt", tema.carpeta).strip() if tema.carpeta else None
+        personalidad = datos.texto("personalidad.txt", tema.carpeta).strip()
         respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"), personalidad)
     except ia.ErrorIA as error:
         log.warning("La IA no contestó: %s", error)

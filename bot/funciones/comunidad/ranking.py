@@ -36,6 +36,8 @@ TIPOS = {
 #cada ranking con su comando propio: !top-rep, !top-actividad...
 COMANDOS_TOP = ("rep", "actividad", "dia", "semana", "check", "quiz", "trivia", "mensajes",
                 "gracias", "esmeraldas", "coleccion", "jefes")
+#los rankings de un mundo concreto (la colección de mobs y los jefes son de Minecraft)
+MUNDO_TOP = {"coleccion": "minecraft", "jefes": "minecraft"}
 
 #ranking de AltAmino que corresponde a cada tipo nativo
 NATIVOS = {"reputacion": NATIVO_REPUTACION, "dia": NATIVO_DIA, "semana": NATIVO_SEMANA,

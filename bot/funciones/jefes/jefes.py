@@ -11,7 +11,7 @@ atacan con !atacar. Tiene más vida cuanta más gente hay; si no lo vencen a tie
 - Al vencerlo se reparte una bolsa de esmeraldas según el daño de cada uno, con extra para el
   golpe final y para quien más daño hizo (que además encuentra un mob épico o mejor).
 
-El catálogo (nombre, vida, premio, frases, dibujo) está en bot/datos/jefes.json; las reglas
+El catálogo (nombre, vida, premio, frases, dibujo) está en bot/datos/temas/minecraft/jefes.json; las reglas
 generales, aquí arriba. Todo se guarda en la base de datos, así un reinicio no pierde el combate.
 """
 

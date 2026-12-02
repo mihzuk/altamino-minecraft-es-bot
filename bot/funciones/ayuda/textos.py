@@ -11,7 +11,6 @@ from bot.dibujo.estilo import (
     seccion,
     seccion_menu,
 )
-from bot.nucleo.temas import MINECRAFT, Tema
 from bot.textos.base import NOMBRE_BOT, P
 
 #la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
@@ -399,22 +398,10 @@ TUTORIAL_PREMIO = ("[CB]୨ ¡Primeros pasos completados! ୧\n"
 TUTORIAL_HECHO = f"Ya completaste los primeros pasos. ¡Ahora a por los {P}logros y todo lo que hay en {P}ayuda!"
 
 
-def secciones_de(tema: Tema = MINECRAFT) -> dict[str, tuple[str, str, list[tuple[str, str]]]]:
-    """Las secciones de !ayuda que hay en una comunidad, con solo los comandos de su tema."""
-    return {clave: (titulo, de_que_va, [fila for fila in filas if tema.tiene(fila[0])])
-            for clave, (titulo, de_que_va, filas) in SECCIONES_AYUDA.items()
-            if clave not in tema.sin_secciones}
-
-
-def seccion_staff(tema: Tema = MINECRAFT) -> tuple[str, str, list[tuple[str, str]]]:
-    titulo, de_que_va, filas = SECCION_STAFF
-    return titulo, de_que_va, [fila for fila in filas if tema.tiene(fila[0])]
-
-
-def indice(staff: bool, tema: Tema = MINECRAFT) -> str:
+def indice(claves: list[str], staff: bool) -> str:
     """!ayuda: el índice. Corto, para que quepa en la pantalla sin "…ver todo": solo el nombre
-    de cada sección, tres por línea (se abren con !ayuda-juegos o !ayuda juegos)."""
-    claves = list(secciones_de(tema))
+    de cada sección, tres por línea (se abren con !ayuda-juegos o !ayuda juegos). En cada
+    comunidad, solo las secciones que hay allí (ayuda/secciones.py)."""
     grupos = [claves[i:i + 3] for i in range(0, len(claves), 3)]
     return bloque(
         encabezado(NOMBRE_BOT, "el gato guardián de la comunidad"),
@@ -428,8 +415,8 @@ def indice(staff: bool, tema: Tema = MINECRAFT) -> str:
     )
 
 
-AYUDA = indice(staff=False)
-AYUDA_CON_STAFF = indice(staff=True)
+AYUDA = indice(list(SECCIONES_AYUDA), staff=False)
+AYUDA_CON_STAFF = indice(list(SECCIONES_AYUDA), staff=True)
 
 
 def ayuda_seccion(titulo: str, filas: list[tuple[str, str]]) -> str:

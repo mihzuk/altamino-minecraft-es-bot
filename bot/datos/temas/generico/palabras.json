@@ -1,0 +1,10 @@
+{
+  "ahorcado": [
+    "gato", "perro", "conejo", "tortuga", "elefante", "jirafa", "pingüino", "delfín", "ballena", "mariposa",
+    "dragón", "unicornio", "castillo", "planeta", "estrella", "cometa", "galaxia", "volcán", "montaña", "océano",
+    "isla", "desierto", "selva", "bosque", "río", "arcoíris", "tormenta", "nube", "relámpago", "nieve",
+    "pizza", "chocolate", "helado", "galleta", "croqueta", "pastel", "manzana", "sandía", "fresa", "plátano",
+    "guitarra", "piano", "tambor", "música", "película", "libro", "cuaderno", "lápiz", "mochila", "bicicleta",
+    "cohete", "robot", "tesoro", "pirata", "mago", "aventura", "amistad", "comunidad", "sorteo", "encuesta"
+  ]
+}

@@ -1,7 +1,7 @@
 """Tarjetas de la colección de mobs: la de un mob (al encontrarlo o con !mob) y el álbum.
 
 Como las demás tarjetas, aquí solo se dibuja: reciben los datos preparados y devuelven JPEG.
-Los mobs se dibujan con su cara de 8 x 8 (bot/datos/mobs.json), en grande y sin suavizar.
+Los mobs se dibujan con su cara de 8 x 8 (bot/datos/temas/minecraft/mobs.json), en grande y sin suavizar.
 """
 
 from dataclasses import dataclass, field

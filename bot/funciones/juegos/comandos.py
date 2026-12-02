@@ -29,7 +29,7 @@ def _dado(ctx: Contexto) -> str:
     return textos.DADO.format(numero=random.randint(1, 6))
 
 
-@comando("creeper")
+@comando("creeper", mundo="minecraft")
 def _creeper(ctx: Contexto) -> str:
     return textos.CREEPER
 
@@ -55,12 +55,12 @@ def _trivia(ctx: Contexto) -> str | None:
 def _bola_magica(ctx: Contexto) -> str:
     if not ctx.args:
         return textos.BOLA_FORMATO
-    return textos.bola_magica(" ".join(ctx.args), azar.bola_magica())
+    return textos.bola_magica(" ".join(ctx.args), azar.bola_magica(ctx.tema.carpeta))
 
 
 @comando("ruleta")
 def _ruleta(ctx: Contexto) -> str:
-    return textos.ruleta(textos.nombre(ctx.autor_nick), azar.ruleta())
+    return textos.ruleta(textos.nombre(ctx.autor_nick), azar.ruleta(ctx.tema.carpeta))
 
 
 @comando("ship")
@@ -85,7 +85,7 @@ async def _ship(ctx: Contexto):
         porcentaje = 100
     pareja = azar.nombre_pareja(nombre_a, nombre_b)
     frase = textos.SHIP_BIGOTES if porcentaje == 100 and ctx.bot_id in (id_a, id_b) \
-        else azar.frase_ship(porcentaje)
+        else azar.frase_ship(porcentaje, ctx.tema.carpeta)
     texto = textos.ship(nombre_a, nombre_b, porcentaje, azar.barra(porcentaje), pareja, frase)
     if not ctx.tarjetas:
         return texto
@@ -100,7 +100,7 @@ async def _ship(ctx: Contexto):
 
 
 #servicios de fuera
-@comando("server")
+@comando("server", mundo="minecraft")
 async def _server(ctx: Contexto) -> str:
     direccion = externo.leer_direccion(ctx.args[0]) if ctx.args else None
     if direccion is None:
@@ -119,7 +119,7 @@ async def _server(ctx: Contexto) -> str:
     return textos.servidor(direccion, filas)
 
 
-@comando("wiki")
+@comando("wiki", mundo="minecraft")
 async def _wiki(ctx: Contexto) -> str:
     termino = " ".join(ctx.args).strip()
     if not termino:
@@ -145,12 +145,12 @@ def _convertir(ctx: Contexto, hacia_nether: bool) -> str:
     return textos.coordenadas_convertidas(hacia_nether, origen, destino)
 
 
-@comando("nether")
+@comando("nether", mundo="minecraft")
 def _nether(ctx: Contexto) -> str:
     return _convertir(ctx, hacia_nether=True)
 
 
-@comando("superficie")
+@comando("superficie", mundo="minecraft")
 def _superficie(ctx: Contexto) -> str:
     return _convertir(ctx, hacia_nether=False)
 

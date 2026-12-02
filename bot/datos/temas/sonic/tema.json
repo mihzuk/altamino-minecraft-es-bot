@@ -1,0 +1,8 @@
+{
+  "nombre": "Sonic",
+  "mundos": ["sonic"],
+  "moneda": {"singular": "anillo", "plural": "anillos", "masculina": true},
+  "palabras": {"Minecraft": "Sonic", "creepers": "badniks", "creeper": "badnik"},
+  "alias": {"anillos": "esmeraldas", "top-anillos": "top-esmeraldas"},
+  "presentacion": "También tengo trivia de Sonic, juegos para dos, anillos, casino, clanes, temporadas, encuestas, sorteos y eventos."
+}

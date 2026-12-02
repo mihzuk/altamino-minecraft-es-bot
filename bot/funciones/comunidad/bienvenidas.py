@@ -7,6 +7,7 @@ compara con los que ya se habían visto, guardados en la base de datos.
 
 from bot import textos
 from bot.funciones.comunidad import equipo, normas
+from bot.nucleo import temas
 from bot.nucleo.db import BaseDeDatos
 from bot.nucleo.tiempo import leer_fecha_iso
 
@@ -56,5 +57,7 @@ async def mensaje(db, ajustes, sub_client, com_id, nick: str | None, en_muro: bo
     y el staff actual. en_muro elige la versión del muro o la del chat."""
     actual = await equipo.actual(sub_client, com_id)
     plantilla = textos.bienvenida_muro if en_muro else textos.bienvenida
-    return plantilla(textos.nombre(nick), normas.lista(db, com_id), ajustes.de(com_id).valor("normas"),
+    de_la_comunidad = ajustes.de(com_id)
+    return plantilla(textos.nombre(nick), normas.lista(db, com_id, temas.de(de_la_comunidad).carpeta),
+                     de_la_comunidad.valor("normas"),
                      actual.lideres, actual.curadores)

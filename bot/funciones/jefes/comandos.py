@@ -35,7 +35,7 @@ def _minutos(combate: Combate, ahora: int) -> int:
 
 # ---------- !jefe ----------
 
-@comando("jefe", mira_staff=True)
+@comando("jefe", mira_staff=True, mundo="minecraft")
 async def _jefe(ctx: Contexto):
     """!jefe: el de este chat. Staff: !jefe aquí, !jefe no y !jefe invocar (nombre)."""
     opcion = ctx.args[0].lower() if ctx.args else ""
@@ -71,7 +71,7 @@ async def _invocar(ctx: Contexto):
 
 # ---------- !atacar ----------
 
-@comando("atacar")
+@comando("atacar", mundo="minecraft")
 async def _atacar(ctx: Contexto):
     combate = jefes.activo(ctx.db, ctx.com_id, ctx.chat_id)
     if combate is None:

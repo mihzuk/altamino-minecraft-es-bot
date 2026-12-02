@@ -1,0 +1,34 @@
+{
+  "preguntas": [
+    {
+      "categoria": "ciencia",
+      "pregunta": "¿Cuál es el planeta más grande del sistema solar?",
+      "correcta": "Júpiter",
+      "incorrectas": [
+        "Saturno",
+        "Neptuno",
+        "La Tierra"
+      ]
+    },
+    {
+      "categoria": "ciencia",
+      "pregunta": "¿Qué planeta es conocido como el planeta rojo?",
+      "correcta": "Marte",
+      "incorrectas": [
+        "Venus",
+        "Mercurio",
+        "Júpiter"
+      ]
+    },
+    {
+      "categoria": "ciencia",
+      "pregunta": "¿Cuál es el planeta más cercano al Sol?",
+      "correcta": "Mercurio",
+      "incorrectas": [
+        "Venus",
+        "Marte",
+        "La Tierra"
+      ]
+    }
+  ]
+}

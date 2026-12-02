@@ -2,7 +2,7 @@
 y contesta a cada uno (la respuesta queda colgada del comentario).
 
 La primera vez solo apunta los que ya había, para no contestar comentarios viejos. Las frases
-están en bot/datos/muro.json.
+están en el muro.json de cada tema.
 """
 
 import random

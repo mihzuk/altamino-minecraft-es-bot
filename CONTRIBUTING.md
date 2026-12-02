@@ -137,7 +137,10 @@ bot/
 ├── textos/          base.py (lo común) y el que junta los textos de todas las áreas
 ├── dibujo/          Estilo de los mensajes (estilo.py: vestir, partir...) y tarjetas (Pillow)
 │   └── recursos/    Tipografías Nunito y Pixelify Sans (OFL) y texturas de Minetest (CC BY-SA 3.0)
-└── datos/           Trivia, consejos, frases y normas en JSON: se amplían sin tocar código
+└── datos/           Lo que dice Bigotes en JSON, para ampliarlo sin tocar código
+    ├── logros.json  Lo común a todas las comunidades
+    └── temas/       Un tema por carpeta (minecraft, sonic, generico): su tema.json, trivia,
+                     consejos, frases... _plantilla/ explica cómo crear uno nuevo
 datos/               La base de datos y sus copias (no se sube)
 tests/               Pruebas sin conexión, con las mismas carpetas que el código (funciones/, nucleo/...)
 docs/img/            Imágenes del README
@@ -149,6 +152,18 @@ base de datos mediante `db.fila`, `db.filas` y `db.ejecutar`), sus comandos en `
 sus textos en `textos.py`. Si es un área nueva, se añade su import en `bot/comandos/__init__.py`
 y en `bot/textos/__init__.py`. Si necesita tablas nuevas, una migración al final de
 `nucleo/db/migraciones.py`.
+
+## Temas y mundos
+
+Cada comunidad tiene un tema (`bot/nucleo/temas.py`). Dos reglas para que todo siga siendo de
+cualquier tema:
+
+- **Un comando de un mundo concreto lo dice al registrarse**: `@comando("nether", mundo="minecraft")`.
+  Sin `mundo`, el comando es general y sale en todas las comunidades. Las secciones de `!ayuda`
+  que se quedan sin comandos en un tema desaparecen solas.
+- **Los textos se escriben con «esmeraldas»** (y «Minecraft» o «creeper» donde haga falta): el
+  tema de cada comunidad los cambia al enviarlos (`Tema.adaptar`). Lo que no sea un texto fijo,
+  como preguntas o frases, va en los JSON de cada tema, nunca en el código.
 
 ## Estilo
 

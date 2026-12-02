@@ -289,7 +289,7 @@ def _staff_aqui(ctx: Contexto, poner, aqui: str, quitado: str) -> str:
     return quitado if quitar else aqui
 
 
-@comando("desafio", mira_staff=True)
+@comando("desafio", mira_staff=True, mundo="minecraft")
 def _desafio(ctx: Contexto) -> str:
     """!desafio: el de esta semana. Staff: !desafio aquí / !desafio no, y !desafio tema texto."""
     opcion = ctx.args[0].lower() if ctx.args else ""
@@ -329,7 +329,7 @@ def _reto_activo(ctx: Contexto) -> tuple[retos.Reto | None, str | None]:
     return actual, None
 
 
-@comando("entregar")
+@comando("entregar", mundo="minecraft")
 def _entregar(ctx: Contexto) -> str:
     actual, aviso = _reto_activo(ctx)
     if aviso:
@@ -346,7 +346,7 @@ def _entregar(ctx: Contexto) -> str:
     return textos.RETO_ENTREGA_NUEVA.format(nombre=nombre, numero=numero)
 
 
-@comando("entregas")
+@comando("entregas", mundo="minecraft")
 def _entregas(ctx: Contexto) -> str:
     actual, aviso = _reto_activo(ctx)
     if aviso:
@@ -361,7 +361,7 @@ def _entregas(ctx: Contexto) -> str:
                                 con_votos=retos.fase() == "votacion")
 
 
-@comando("votarreto")
+@comando("votarreto", mundo="minecraft")
 def _votar_reto(ctx: Contexto) -> str:
     actual, aviso = _reto_activo(ctx)
     if aviso:

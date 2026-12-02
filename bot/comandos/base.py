@@ -121,6 +121,9 @@ class Comando:
     #si es True, el primer argumento puede ser el nick de alguien en vez de una mención
     #("!perfil Alex"): se busca y se trata como si se le hubiera mencionado
     persona: bool = False
+    #el mundo del comando ("minecraft" para !nether o !minar): solo está en las comunidades
+    #cuyo tema incluye ese mundo. Sin mundo, es general y está en todas
+    mundo: str | None = None
 
 
 COMANDOS: dict[str, Comando] = {}
@@ -133,14 +136,23 @@ PENDIENTES: list[tuple[int, Callable[[Contexto, bool], Any]]] = []
 
 
 def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
-            mira_staff: bool = False, persona: bool = False):
-    """Registra una función como comando: @comando("dado")."""
+            mira_staff: bool = False, persona: bool = False, mundo: str | None = None):
+    """Registra una función como comando: @comando("dado"). Si es de un mundo concreto, lo dice:
+    @comando("nether", mundo="minecraft")."""
 
     def registrar(funcion):
-        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff, persona)
+        COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff, persona, mundo)
         return funcion
 
     return registrar
+
+
+def disponible(nombre: str, tema: Tema) -> bool:
+    """Si un comando ("nether", "!nether" o "desafio aquí") está en una comunidad con ese tema:
+    los generales siempre, y los de un mundo si el tema lo incluye. Los que no existen, también
+    (así !ayuda puede hablar de ellos)."""
+    cmd = COMANDOS.get(nombre.split(" ")[0].removeprefix(textos.PREFIJO))
+    return cmd is None or cmd.mundo is None or cmd.mundo in tema.mundos
 
 
 def pendiente(prioridad: int):
@@ -194,7 +206,7 @@ def responder(texto: str | None, ctx: Contexto) -> str | None:
     cmd = COMANDOS.get(nombre)
     if cmd is None:
         return None
-    if not ctx.tema.tiene(nombre):
+    if not disponible(nombre, ctx.tema):
         return textos.NO_EN_ESTA_COMUNIDAD
     if cmd.solo_staff and not ctx.es_staff:
         return textos.SOLO_STAFF

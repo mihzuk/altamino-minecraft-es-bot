@@ -23,7 +23,7 @@ from bot.nucleo import tiempo
 @comando("reglas")
 def _reglas(ctx: Contexto) -> str:
     enlace = ctx.ajustes.valor("normas") if ctx.ajustes else ""
-    return textos.reglas(normas.lista(ctx.db, ctx.com_id), enlace)
+    return textos.reglas(normas.lista(ctx.db, ctx.com_id, ctx.tema.carpeta), enlace)
 
 
 @comando("staff")
@@ -50,7 +50,7 @@ def _registrar_top(nombre: str) -> None:
     async def accion(ctx: Contexto):
         return await _top(ctx, tipo)
 
-    comando(f"top-{nombre}")(accion)
+    comando(f"top-{nombre}", mundo=ranking.MUNDO_TOP.get(nombre))(accion)
 
 
 for _nombre in ranking.COMANDOS_TOP:

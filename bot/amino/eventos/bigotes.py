@@ -31,7 +31,7 @@ from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.funciones.moderacion.borrados import RegistroBorrados
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
 from bot.funciones.utilidades.ia import IA
-from bot.nucleo import tiempo
+from bot.nucleo import temas, tiempo
 from bot.nucleo.ajustes import Ajustes, pasar_a_comunidad
 from bot.nucleo.antispam import Limitador
 
@@ -52,6 +52,12 @@ class Bigotes(Vigilante):
             principal = self.config.comunidades[0]
             if pasar_a_comunidad(self.db, principal) + normas.pasar_a_comunidad(self.db, principal):
                 log.info("Los ajustes y las normas de antes ahora son de la comunidad %s", principal)
+            #una comunidad que ya usaba Bigotes antes de haber temas era de Minecraft: lo sigue
+            #siendo. Las nuevas empiezan con el genérico hasta que el staff elija con !config tema
+            principales = self.ajustes.de(principal)
+            if not principales.cambiado("tema") and self.db.contar_usuarios(principal):
+                principales.poner("tema", temas.BASE)
+                log.info("La comunidad %s sigue con el tema de %s", principal, temas.MINECRAFT.nombre)
         #todas las fechas y horas, con la de la comunidad
         tiempo.usar_zona(self.ajustes.valor("zona-horaria"))
         self.limite_comandos = Limitador(self.ajustes.numero("espera"))

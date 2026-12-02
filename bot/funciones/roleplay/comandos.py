@@ -11,8 +11,10 @@ from bot.comandos.base import (
     pendiente,
 )
 
-#las frases están en bot/datos/roleplay.json. {de} es quien escribe el comando y {para} la
-#mención de la otra persona (ya con su @); cada acción tiene varias frases y se elige una al azar
+#las frases están en roleplay.json de cada tema. {de} es quien escribe el comando y {para} la
+#mención de la otra persona (ya con su @); cada acción tiene varias frases y se elige una al azar.
+#Los comandos (!abrazar, !bailar...) son las acciones del tema de siempre; otro tema pone sus
+#propias frases para ellas, y si le falta alguna, se usan las de siempre
 _DATOS = datos.cargar("roleplay")
 #acciones con otra persona: !abrazar @alguien
 CON_MENCION = {k: (v["descripcion"], v["frases"]) for k, v in _DATOS["con_mencion"].items()}
@@ -22,18 +24,27 @@ SIN_MENCION = {k: (v["descripcion"], v["frases"]) for k, v in _DATOS["sin_mencio
 A_BIGOTES = _DATOS["a_bigotes"]
 
 
+def frases(tipo: str, nombre: str | None, carpeta: str | None) -> list[str]:
+    """Las frases de una acción («con_mencion» o «sin_mencion») en el tema de la comunidad, o
+    las de Bigotes («a_bigotes», sin nombre)."""
+    del_tema = datos.cargar("roleplay", carpeta).get(tipo) or {}
+    if nombre is None:
+        return list(del_tema) or A_BIGOTES
+    return list((del_tema.get(nombre) or {}).get("frases") or (CON_MENCION | SIN_MENCION)[nombre][1])
+
+
 def acciones() -> list[str]:
     return [*CON_MENCION, *SIN_MENCION]
 
 
 def _registrar_roleplay(nombre: str) -> None:
-    """Cada acción de bot/datos/roleplay.json es un comando: !abrazar, !bailar..."""
+    """Cada acción del roleplay.json de Minecraft es un comando: !abrazar, !bailar..."""
     con_mencion = nombre in CON_MENCION
 
     async def accion(ctx: Contexto):
         de = textos.nombre(ctx.autor_nick)
         if not con_mencion:
-            frase = random.choice(SIN_MENCION[nombre][1])
+            frase = random.choice(frases("sin_mencion", nombre, ctx.tema.carpeta))
             return textos.roleplay(frase.format(de=de))
         if not ctx.menciones:
             return textos.ROLEPLAY_FORMATO.format(comando=nombre)
@@ -41,10 +52,10 @@ def _registrar_roleplay(nombre: str) -> None:
         if para == ctx.autor_id:
             return textos.ROLEPLAY_A_TI_MISMO
         if ctx.bot_id and para == ctx.bot_id:
-            return textos.roleplay(random.choice(A_BIGOTES).format(de=de))
+            return textos.roleplay(random.choice(frases("a_bigotes", None, ctx.tema.carpeta)).format(de=de))
         if ctx.db.roleplay_bloqueado(ctx.com_id, para, ctx.autor_id):
             return textos.ROLEPLAY_BLOQUEADO
-        frase = random.choice(CON_MENCION[nombre][1])
+        frase = random.choice(frases("con_mencion", nombre, ctx.tema.carpeta))
         nombre_para = textos.nombre(await nick_de(ctx, para))
         texto = textos.roleplay(frase.format(de=de, para=textos.mencion(nombre_para)))
         return Respuesta(texto, menciones=[para])

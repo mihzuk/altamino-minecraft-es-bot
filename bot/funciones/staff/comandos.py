@@ -231,7 +231,7 @@ async def _salir(ctx: Contexto):
 CLAVE_NOVEDADES = "novedades_chat:"
 
 
-@comando("novedades", solo_staff=True)
+@comando("novedades", solo_staff=True, mundo="minecraft")
 def _novedades(ctx: Contexto) -> str:
     clave = CLAVE_NOVEDADES + str(ctx.com_id)
     opcion = ctx.args[0].lower() if ctx.args else ""
@@ -301,13 +301,13 @@ def _regla(ctx: Contexto) -> str:
     """!regla añadir texto, !regla quitar 2 o !regla restaurar."""
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion in ("añadir", "anadir", "poner", "nueva"):
-        if not normas.anadir(ctx.db, ctx.com_id, " ".join(ctx.args[1:])):
+        if not normas.anadir(ctx.db, ctx.com_id, " ".join(ctx.args[1:]), ctx.tema.carpeta):
             return textos.REGLA_NO_ANADIDA
-        return textos.REGLA_ANADIDA.format(total=len(normas.lista(ctx.db, ctx.com_id)))
+        return textos.REGLA_ANADIDA.format(total=len(normas.lista(ctx.db, ctx.com_id, ctx.tema.carpeta)))
     if opcion in ("quitar", "borrar"):
         if len(ctx.args) < 2 or not ctx.args[1].isdigit():
             return textos.REGLA_FORMATO
-        quitada = normas.quitar(ctx.db, ctx.com_id, int(ctx.args[1]))
+        quitada = normas.quitar(ctx.db, ctx.com_id, int(ctx.args[1]), ctx.tema.carpeta)
         return textos.REGLA_QUITADA.format(texto=quitada) if quitada else textos.REGLA_NO_EXISTE
     if opcion == "restaurar":
         normas.restaurar(ctx.db, ctx.com_id)

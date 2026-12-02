@@ -1,22 +1,32 @@
 """Los temas: de qué va cada comunidad (Minecraft, Sonic...) y cómo se adapta Bigotes a ella.
 
 Bigotes es el mismo gato en todas las comunidades, pero habla de lo que toca en cada una. Cada
-comunidad elige su tema con !config tema, y el tema decide:
+comunidad elige su tema con !config tema. Un tema es una carpeta de bot/datos/temas con su
+tema.json, así que añadir uno no necesita código (bot/datos/temas/_plantilla explica qué va en
+cada archivo). Hoy hay minecraft, sonic y generico (para comunidades sin un mundo concreto):
 
-- La moneda: esmeraldas en Minecraft, anillos en Sonic. Los textos se escriben siempre con
-  «esmeraldas» y adaptar() los cambia al enviarlos, con el género bien puesto («las esmeraldas
-  ganadas» -> «los anillos ganados»). Así no hay que duplicar cada texto.
-- Otras palabras de su mundo: «Minecraft» -> «Sonic», «creeper» -> «badnik».
-- Qué comandos y secciones de !ayuda no tiene (en Sonic no hay !nether ni colección de mobs).
-- Sus datos: si existe bot/datos/<tema>/trivia.json, se usa en vez de bot/datos/trivia.json.
+- tema.json: su nombre, su moneda («anillos» en Sonic; si no dice, esmeraldas), otras palabras
+  de su mundo («Minecraft» -> «Sonic»), alias de comandos (!anillos es !esmeraldas), los mundos
+  cuyos comandos tiene y una frase para presentarse en el blog.
+- Sus datos: trivia.json, consejos.json, personalidad.txt... (ver bot/datos/__init__.py).
+
+Los comandos no se apuntan aquí: cada uno dice su mundo donde se registra
+(@comando("nether", mundo="minecraft")), y comandos.base.disponible() decide si está.
+
+La moneda se escribe siempre «esmeraldas» en los textos; adaptar() la cambia al enviarlos, con el
+género bien puesto («las esmeraldas ganadas» -> «los anillos ganados»).
 """
 
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from bot import datos
+
 #el tema de siempre: el de los textos y los datos tal como están escritos
-BASE = "minecraft"
+BASE = datos.TEMA_BASE
+ARCHIVO = "tema.json"
 
 
 @dataclass(frozen=True)
@@ -24,27 +34,24 @@ class Tema:
     clave: str
     #el nombre que se ve (!config, el blog)
     nombre: str
+    #los mundos cuyos comandos tiene (los que llevan @comando(..., mundo="minecraft"))
+    mundos: frozenset[str] = frozenset()
     #la moneda en singular y plural, y si es masculina (para cambiar «las» por «los»). Sin
     #moneda, la de los textos (esmeraldas)
     moneda: tuple[str, str] | None = None
     moneda_masculina: bool = False
-    #otras palabras de su mundo: (como está escrita, cómo se dice aquí). Enteras, y nunca dentro
-    #de un comando (!creeper sigue siendo !creeper)
+    #otras palabras de su mundo: (como está escrita, cómo se dice aquí). Enteras, sin importar
+    #las mayúsculas, y nunca dentro de un comando (!creeper sigue siendo !creeper)
     palabras: tuple[tuple[str, str], ...] = ()
-    #comandos (sin el !) y secciones de !ayuda que no hay en esta comunidad
-    sin_comandos: frozenset[str] = frozenset()
-    sin_secciones: frozenset[str] = frozenset()
     #otros nombres para un comando: anillos -> esmeraldas
     alias: dict[str, str] = field(default_factory=dict)
+    #lo que tiene esta comunidad, en una frase, para la presentación del blog
+    presentacion: str = ""
 
     @property
-    def carpeta(self) -> str | None:
-        """La carpeta de sus datos dentro de bot/datos (None: los de siempre)."""
-        return None if self.clave == BASE else self.clave
-
-    def tiene(self, comando: str) -> bool:
-        """Si el comando (sin el !, y con o sin lo que va detrás) existe en esta comunidad."""
-        return comando.split(" ")[0].lstrip("!") not in self.sin_comandos
+    def carpeta(self) -> str:
+        """La carpeta de sus datos: bot/datos/temas/<clave>."""
+        return self.clave
 
     def comando(self, nombre: str) -> str:
         """El comando de verdad de un alias (!anillos es !esmeraldas)."""
@@ -55,14 +62,36 @@ class Tema:
         if self.moneda:
             texto = _cambiar_moneda(texto, *self.moneda, self.moneda_masculina)
         for palabra, cambio in self.palabras:
-            texto = re.sub(rf"(?<![!\w-]){re.escape(palabra)}(?!\w)", _cambiar_por(cambio), texto,
-                           flags=re.IGNORECASE)
+            texto = re.sub(_patron(palabra), _cambiar_por(cambio), texto, flags=re.IGNORECASE)
         return texto
 
 
-def _cambiar_por(cambio: str) -> Callable[[re.Match[str]], str]:
-    """Lo que pone re.sub en cada palabra encontrada: el cambio, con sus mayúsculas."""
-    return lambda m: _como(m.group(0), cambio)
+def _patron(palabra: str) -> str:
+    """La palabra entera (no «creeper» dentro de «creepers», ni dentro de !creeper). Si empieza
+    o acaba en espacio (« de Minecraft»), ese lado no hace falta mirarlo."""
+    antes = r"(?<![!\w-])" if palabra[:1].isalnum() else ""
+    despues = r"(?!\w)" if palabra[-1:].isalnum() else ""
+    return antes + re.escape(palabra) + despues
+
+
+def leer(clave: str, info: dict) -> Tema:
+    """Un tema a partir de su tema.json."""
+    moneda = info.get("moneda") or {}
+    return Tema(
+        clave=clave,
+        nombre=info["nombre"],
+        mundos=frozenset(info.get("mundos", [clave])),
+        moneda=(moneda["singular"], moneda["plural"]) if moneda else None,
+        moneda_masculina=bool(moneda.get("masculina")),
+        palabras=tuple((de, a) for de, a in (info.get("palabras") or {}).items()),
+        alias=dict(info.get("alias") or {}),
+        presentacion=info.get("presentacion", ""),
+    )
+
+
+def _cargar() -> dict[str, Tema]:
+    """Un tema por cada carpeta de bot/datos/temas (menos la plantilla)."""
+    return {nombre: leer(nombre, json.loads(datos.texto(ARCHIVO, nombre))) for nombre in datos.temas()}
 
 
 #los determinantes femeninos que acompañan a «esmeralda» y cómo quedan con una moneda masculina
@@ -97,6 +126,11 @@ def _como(original: str, nuevo: str) -> str:
     return nuevo
 
 
+def _cambiar_por(cambio: str) -> Callable[[re.Match[str]], str]:
+    """Lo que pone re.sub en cada palabra encontrada: el cambio, con sus mayúsculas."""
+    return lambda m: _como(m.group(0), cambio)
+
+
 def _cambiar_moneda(texto: str, singular: str, plural: str, masculina: bool) -> str:
     if masculina:
         texto = _DETERMINANTE.sub(
@@ -105,37 +139,15 @@ def _cambiar_moneda(texto: str, singular: str, plural: str, masculina: bool) -> 
     return _MONEDA.sub(lambda m: _como(m.group(0), plural if m.group(1) else singular), texto)
 
 
-MINECRAFT = Tema(BASE, "Minecraft")
-
-#lo que es solo de Minecraft: sus servidores y coordenadas, la economía de materiales (minar,
-#craftear, la granja, las expediciones), la colección de mobs, los jefes, el gatito (se le da
-#pescado), el reto de construcción y los avisos de versiones de Minecraft
-_SOLO_MINECRAFT = frozenset({
-    "server", "wiki", "nether", "superficie", "creeper",
-    "minar", "pescar", "talar", "granja", "plantar", "cosechar", "expedicion", "elegir",
-    "inventario", "bolsa", "vender", "recetas", "craftear", "misiones", "mercado",
-    "explorar", "coleccion", "mob", "liberar", "intercambiar", "favorito", "adivina", "top-coleccion",
-    "gatito", "alimentar", "jugar", "cepillar",
-    "atacar", "jefe", "top-jefes",
-    "desafio", "entregar", "entregas", "votarreto",
-    "novedades",
-})
-
-SONIC = Tema(
-    "sonic", "Sonic",
-    moneda=("anillo", "anillos"),
-    moneda_masculina=True,
-    palabras=(("Minecraft", "Sonic"), ("creepers", "badniks"), ("creeper", "badnik")),
-    sin_comandos=_SOLO_MINECRAFT,
-    sin_secciones=frozenset({"coleccion", "bigotes", "jefes"}),
-    alias={"anillos": "esmeraldas", "top-anillos": "top-esmeraldas"},
-)
-
-TEMAS: dict[str, Tema] = {t.clave: t for t in (MINECRAFT, SONIC)}
+TEMAS: dict[str, Tema] = _cargar()
+MINECRAFT = TEMAS[BASE]
+#el de las comunidades que no eligen ninguno: Bigotes sin un mundo concreto
+GENERICO = "generico"
 
 
 def de(ajustes) -> Tema:
-    """El tema de unos ajustes (los de una comunidad). Sin ajustes, el de siempre."""
+    """El tema de unos ajustes (los de una comunidad). Si la comunidad tiene uno que ya no
+    existe (se borró su carpeta), el genérico. Sin ajustes, el de siempre."""
     if ajustes is None:
         return MINECRAFT
-    return TEMAS.get(ajustes.valor("tema"), MINECRAFT)
+    return TEMAS.get(ajustes.valor("tema")) or TEMAS[GENERICO]

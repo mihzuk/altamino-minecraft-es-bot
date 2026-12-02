@@ -6,6 +6,7 @@ logros), así cuenta lo que hizo antes de abrir el tutorial y no hay que tocar c
 
 from dataclasses import dataclass
 
+from bot.comandos.base import disponible
 from bot.nucleo.temas import MINECRAFT, Tema
 
 
@@ -45,7 +46,7 @@ TITULO = "aventurero"
 def progreso(db, com_id, user_id: str, tema: Tema = MINECRAFT) -> list[tuple[Paso, bool]]:
     """Los pasos que hay en esta comunidad (en Sonic no se mina ni se explora) y si están hechos."""
     return [(paso, (db.fila(paso.consulta, (str(com_id), user_id))["n"] or 0) > 0)
-            for paso in PASOS if tema.tiene(paso.comando)]
+            for paso in PASOS if disponible(paso.comando, tema)]
 
 
 def terminado(db, com_id, user_id: str) -> bool:

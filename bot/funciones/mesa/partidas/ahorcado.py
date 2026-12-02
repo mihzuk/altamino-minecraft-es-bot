@@ -1,4 +1,4 @@
-"""El ahorcado con palabras de Minecraft (bot/datos/palabras.json). Juega todo el chat a la vez:
+"""El ahorcado con las palabras del tema de la comunidad (su palabras.json). Juega todo el chat a la vez:
 cada mensaje de una sola letra cuenta como intento, y la palabra entera se prueba con !resolver."""
 
 import random

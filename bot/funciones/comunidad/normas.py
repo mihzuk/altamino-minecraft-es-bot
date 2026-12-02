@@ -1,6 +1,6 @@
 """Las normas de la comunidad.
 
-Por defecto son las de bot/datos/reglas.json. El staff las cambia desde el chat con !regla, y
+Por defecto son las del tema de la comunidad (reglas.json de bot/datos/temas/<tema>). El staff las cambia desde el chat con !regla, y
 entonces se guardan en la base de datos (así no hay que tocar el código ni el servidor). Cada
 comunidad tiene las suyas.
 """
@@ -20,33 +20,34 @@ def _clave(com_id) -> str:
     return f"{CLAVE}:{com_id}"
 
 
-def lista(db, com_id) -> list[str]:
+def lista(db, com_id, carpeta: str | None = None) -> list[str]:
+    """Las normas de la comunidad: las que puso el staff o, si no, las de su tema."""
     guardado = db.ajuste(_clave(com_id))
     if guardado:
         try:
             return json.loads(guardado)
         except ValueError:
             pass
-    return list(datos.cargar("reglas")["reglas"])
+    return list(datos.cargar("reglas", carpeta)["reglas"])
 
 
 def _guardar(db, com_id, normas: list[str]) -> None:
     db.guardar_ajuste(_clave(com_id), json.dumps(normas, ensure_ascii=False))
 
 
-def anadir(db, com_id, texto: str) -> bool:
+def anadir(db, com_id, texto: str, carpeta: str | None = None) -> bool:
     """Añade una norma al final. False si ya hay demasiadas o el texto no vale."""
     texto = " ".join(texto.split())
-    normas = lista(db, com_id)
+    normas = lista(db, com_id, carpeta)
     if not texto or len(texto) > MAX_LARGO or len(normas) >= MAX_NORMAS:
         return False
     _guardar(db, com_id, [*normas, texto])
     return True
 
 
-def quitar(db, com_id, numero: int) -> str | None:
+def quitar(db, com_id, numero: int, carpeta: str | None = None) -> str | None:
     """Quita la norma número `numero` (empezando en 1). Devuelve su texto, o None si no existe."""
-    normas = lista(db, com_id)
+    normas = lista(db, com_id, carpeta)
     if not 1 <= numero <= len(normas):
         return None
     quitada = normas.pop(numero - 1)
@@ -55,7 +56,7 @@ def quitar(db, com_id, numero: int) -> str | None:
 
 
 def restaurar(db, com_id) -> None:
-    """Vuelve a las normas de bot/datos/reglas.json."""
+    """Vuelve a las normas del tema de la comunidad."""
     db.guardar_ajuste(_clave(com_id), None)
 
 

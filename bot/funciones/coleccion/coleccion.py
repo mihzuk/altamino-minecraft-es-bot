@@ -2,7 +2,7 @@
 colección de cada uno. Los repetidos se liberan por esmeraldas o se cambian con otros miembros.
 
 El catálogo (nombre, rareza, lugar, dato curioso y dibujo de cada mob) está en
-bot/datos/mobs.json. Los números (probabilidades, esperas, precios) están aquí arriba, para
+bot/datos/temas/minecraft/mobs.json. Los números (probabilidades, esperas, precios) están aquí arriba, para
 ajustarlos sin tocar la lógica.
 
 La exploración gratis es cada ESPERA_GRATIS; si no quieres esperar, se paga. Lo que se gana de

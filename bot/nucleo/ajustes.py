@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from bot.nucleo.config import Config
-from bot.nucleo.temas import BASE, TEMAS
+from bot.nucleo.temas import GENERICO, TEMAS
 
 #prefijo de las claves en la tabla de ajustes
 CLAVE = "config:"
@@ -65,7 +65,7 @@ AJUSTES: dict[str, Ajuste] = {
     "zona-horaria": Ajuste("la hora de la comunidad (cumpleaños, !diario, misiones)", "zona",
                            "America/Bogota", "zona_horaria"),
     "tema": Ajuste("de qué va la comunidad: " + " o ".join(TEMAS) + " (cambia la moneda, la trivia, los "
-                   "datos y los comandos que hay)", "tema", BASE),
+                   "datos y los comandos que hay)", "tema", GENERICO),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
     "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "

@@ -22,14 +22,14 @@ def _parcelas(ctx: Contexto) -> list[str]:
     return lineas
 
 
-@comando("granja")
+@comando("granja", mundo="minecraft")
 def _granja(ctx: Contexto) -> str:
     semillas = [(c.nombre, miles(c.semillas), escribir_duracion(round(c.horas * 3600)),
                  reglas_economia.MATERIALES[clave].precio) for clave, c in CULTIVOS.items()]
     return textos.granja(textos.nombre(ctx.autor_nick), _parcelas(ctx), semillas)
 
 
-@comando("plantar")
+@comando("plantar", mundo="minecraft")
 def _plantar(ctx: Contexto) -> str:
     cultivo = granja.buscar(" ".join(ctx.args)) if ctx.args else None
     if cultivo is None:
@@ -46,7 +46,7 @@ def _plantar(ctx: Contexto) -> str:
                                     cuando=escribir_duracion(parcela.falta or 0))
 
 
-@comando("cosechar")
+@comando("cosechar", mundo="minecraft")
 def _cosechar(ctx: Contexto) -> str:
     recogido = granja.cosechar(ctx.db, ctx.com_id, ctx.autor_id)
     if not recogido:

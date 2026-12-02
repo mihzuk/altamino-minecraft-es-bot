@@ -16,7 +16,7 @@ def _barras(estado: gatito.Estado) -> list[tuple[str, str]]:
             for nombre, cosa in (("Comida", "comida"), ("Ánimo", "animo"), ("Pelo", "pelo"))]
 
 
-@comando("gatito")
+@comando("gatito", mundo="minecraft")
 def _gatito(ctx: Contexto) -> str:
     estado = gatito.estado(ctx.db, ctx.com_id)
     mejores = [(textos.nombre(nick), veces) for _, nick, veces in gatito.cuidadores(ctx.db, ctx.com_id, 3)]
@@ -40,7 +40,7 @@ def _registrar(cuidado: str) -> None:
         return textos.cuidado_gatito(frase, textos.NOMBRES_CUIDADO[cosa], nuevo, hecho.premio, animado,
                                      gatito.BONO_DIARIO)
 
-    comando(cuidado)(accion)
+    comando(cuidado, mundo="minecraft")(accion)
 
 
 for _cuidado in gatito.CUIDADOS:

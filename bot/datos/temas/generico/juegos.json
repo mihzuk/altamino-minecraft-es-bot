@@ -1,0 +1,46 @@
+{
+  "respuestas_8ball": [
+    "Sí, tan seguro como que los gatos caemos de pie",
+    "Mis bigotes dicen que sí",
+    "Sin duda. Lo he soñado en mi siesta",
+    "Sí, pero no te confíes",
+    "Todo apunta a que sí",
+    "Pregúntamelo otra vez después de mi siesta",
+    "Ahora mismo no lo veo claro, estoy persiguiendo un ovillo",
+    "Mejor no te lo digo ahora...",
+    "Concéntrate y vuelve a preguntar",
+    "No cuentes con ello",
+    "Mis bigotes dicen que no",
+    "Ni aunque me des una croqueta",
+    "Lo dudo mucho, y eso que soy un gato optimista"
+  ],
+  "premios_ruleta": [
+    {"premio": "¡un saco de croquetas!", "peso": 6},
+    {"premio": "una croqueta. Por algo se empieza", "peso": 12},
+    {"premio": "un ovillo de lana gigante", "peso": 8},
+    {"premio": "¡una corona de oro! Te queda genial", "peso": 3},
+    {"premio": "un pescado recién cogido", "peso": 10},
+    {"premio": "una caja de cartón. Mi premio favorito", "peso": 10},
+    {"premio": "una siesta de tres horas", "peso": 10},
+    {"premio": "un ratón de juguete", "peso": 12},
+    {"premio": "una galleta con forma de gato", "peso": 8},
+    {"premio": "¡un cofre del tesoro!", "peso": 1},
+    {"premio": "un arcoíris para ti solo", "peso": 8},
+    {"premio": "un calcetín perdido. Nadie sabe de quién es", "peso": 12}
+  ],
+  "frases_ship": [
+    {"desde": 90, "frase": "¡Pareja legendaria! Nada ni nadie los separa"},
+    {"desde": 70, "frase": "Hacen muy buen equipo, se nota a la legua"},
+    {"desde": 50, "frase": "Hay chispa. A ver qué pasa"},
+    {"desde": 30, "frase": "Se llevan bien... a ratos"},
+    {"desde": 10, "frase": "Uy, esto va a costar"},
+    {"desde": 0, "frase": "Ni con todas mis croquetas se arregla esto"}
+  ],
+  "acciones_mascota": [
+    "{mascota} de {nombre} da una vuelta alrededor de su dueño",
+    "{mascota} de {nombre} se queda dormido al sol",
+    "{mascota} de {nombre} trae un calcetín. Nadie sabe de dónde lo ha sacado",
+    "{mascota} de {nombre} persigue su propia sombra",
+    "{mascota} de {nombre} pide comida con cara de pena"
+  ]
+}
