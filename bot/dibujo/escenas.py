@@ -59,6 +59,9 @@ _BASALTO = ((73, 72, 78), (60, 59, 66), (86, 85, 92))
 _PIEDRA_END = ((221, 223, 165), (208, 211, 150), (232, 233, 182), (196, 198, 140))
 _PIZARRA = ((80, 80, 86), (68, 68, 74), (92, 92, 98), (58, 58, 64))
 _HIERBA = ((106, 170, 64), (93, 155, 55), (122, 186, 74))
+#la tierra anaranjada de Green Hill y el suelo metálico de las bases de Eggman
+_TIERRA_GREEN_HILL = ((196, 112, 40), (150, 84, 30), (210, 128, 54), (138, 74, 26))
+_METAL = ((150, 156, 166), (132, 138, 148), (166, 172, 182), (120, 126, 136))
 
 
 # ---------- adornos ----------
@@ -330,7 +333,28 @@ ESCENAS: dict[str, Escena] = {
          _islas((221, 223, 165), ((290, 150), (700, 110), (930, 190)), (58, 40, 84), 0.15)),
         oscura=True,
     ),
+    #los de los jefes de Sonic (bot/datos/temas/sonic/jefes.json)
+    "green_hill": Escena(
+        "Green Hill", ((70, 150, 250), (190, 228, 255)),
+        (Bloque(_TIERRA_GREEN_HILL, _HIERBA, 2), Bloque(_TIERRA_GREEN_HILL), Bloque(_TIERRA)),
+        (_sol(600, 24, 60, (255, 248, 200), (255, 226, 130)),
+         _nubes(((70, 40, 150), (760, 60, 130)), (250, 252, 255)),
+         _mar(40, ((40, 120, 220), (34, 104, 200)), (200, 230, 255)),
+         _montanas((84, 168, 62), 40, 110, 40, 0.3),
+         _arboles((60, 330, 640, 900), (150, 92, 44), ((60, 170, 60), (84, 196, 74)), 0.25)),
+    ),
+    "espacio": Escena(
+        "El espacio", ((4, 6, 22), (18, 24, 58)),
+        (Bloque(_METAL, motas=((230, 60, 50), (255, 210, 70)), prob_motas=0.03), Bloque(_METAL), Bloque(_METAL)),
+        (_estrellas(140, (235, 240, 255), hasta=1.0),
+         _sol(680, 18, 96, (70, 130, 230), (40, 86, 190))),
+        oscura=True,
+    ),
 }
+
+
+#los que solo salen en las tarjetas de los jefes de Sonic: no se venden como fondo de perfil
+SOLO_JEFES = frozenset({"green_hill", "espacio"})
 
 
 def dibujar(lienzo: Image.Image, clave: str, alto: int) -> Escena:

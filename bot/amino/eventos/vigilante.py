@@ -211,7 +211,8 @@ class Vigilante(Miembros, Cuenta):
 
     async def revisar_jefes(self) -> None:
         """Los jefes: los que aparecen solos, el resumen de los golpes y los que se escapan."""
-        for suceso in jefes_mod.revisar(self.db, self.actividad, c.INTERVALO_VIGILANCIA):
+        for suceso in jefes_mod.revisar(self.db, self.actividad, c.INTERVALO_VIGILANCIA,
+                                        carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta):
             combate = suceso.combate
             try:
                 sub_client = self.client.get_community_client(int(combate.com_id))

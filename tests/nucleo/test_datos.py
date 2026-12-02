@@ -107,6 +107,31 @@ class TestDatos(unittest.TestCase):
                 self.assertEqual(desdes[-1], 0)
                 self.assertTrue(all("{mascota}" in f and "{nombre}" in f for f in j["acciones_mascota"]))
 
+    def test_jefes(self):
+        from bot.dibujo.escenas import ESCENAS
+        from bot.funciones.coleccion import coleccion
+        claves = set()
+        for carpeta in CARPETAS:
+            if not datos.tiene(carpeta, "jefes.json"):
+                continue
+            for j in de(carpeta, "jefes.json")["jefes"]:
+                with self.subTest(tema=carpeta, jefe=j.get("clave")):
+                    for campo in ("nombre", "aparece", "contraataque", "huye", "vencido"):
+                        self.assertTrue(j[campo])
+                    self.assertTrue(j["vida"] > 0 and j["premio"] > 0 and j["peso"] > 0)
+                    #el paisaje de la tarjeta tiene que existir (o la llanura de siempre)
+                    self.assertTrue(j["lugar"] in ESCENAS or j["lugar"] == "llanura", j["lugar"])
+                    #la clave, única entre todos los temas: los combates se guardan por ella
+                    self.assertNotIn(j["clave"], claves)
+                    claves.add(j["clave"])
+                    if "dibujo_de" in j:
+                        self.assertIn(j["dibujo_de"], coleccion.catalogo())
+                    else:
+                        self.assertEqual(len(j["dibujo"]), 8)
+                        self.assertTrue(all(len(fila) == 8 for fila in j["dibujo"]))
+                        letras = {c for fila in j["dibujo"] for c in fila} - {"."}
+                        self.assertLessEqual(letras, set(j["colores"]))
+
     def test_si_a_un_tema_le_falta_algo_usa_el_de_siempre(self):
         self.assertEqual(datos.texto("mobs.json", "sonic"), datos.texto("mobs.json", "minecraft"))
         self.assertTrue(datos.cargar("logros")["logros"])

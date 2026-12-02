@@ -296,10 +296,10 @@ def logo_bigotes(lienzo: Image.Image, logo: bytes | None, x: int, y: int, tamano
 
 
 def firma(lienzo: Image.Image, logo: bytes | None, margen: int) -> None:
-    """Bigotes pequeño y "Bigotes · Minecraft ES" abajo a la derecha."""
+    """Bigotes pequeño y su nombre abajo a la derecha (igual en todas las comunidades)."""
     dibujo = ImageDraw.Draw(lienzo)
     fuente = fuente_pixel(500, 24)
-    texto = "Bigotes · Minecraft ES"
+    texto = "Bigotes"
     ancho = dibujo.textlength(texto, font=fuente)
     y = lienzo.height - margen
     x_texto = lienzo.width - margen - ancho

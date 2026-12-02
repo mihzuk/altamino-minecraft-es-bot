@@ -22,8 +22,7 @@ SOLO_MINECRAFT = {
     "server", "wiki", "nether", "superficie", "creeper", "minar", "pescar", "talar", "granja",
     "plantar", "cosechar", "expedicion", "elegir", "inventario", "bolsa", "vender", "recetas",
     "craftear", "misiones", "mercado", "explorar", "coleccion", "mob", "liberar", "intercambiar",
-    "favorito", "adivina", "top-coleccion", "gatito", "alimentar", "jugar", "cepillar", "atacar",
-    "jefe", "top-jefes", "novedades",
+    "favorito", "adivina", "gatito", "alimentar", "jugar", "cepillar", "novedades",
 }
 
 
@@ -102,7 +101,8 @@ class PruebasComandosPorTema(unittest.TestCase):
         ayuda = responder("!ayuda", tema=SONIC)
         self.assertNotIn("coleccion", ayuda)
         self.assertIn("coleccion", responder("!ayuda"))
-        self.assertEqual(responder("!ayuda-jefes", tema=SONIC), textos.NO_EN_ESTA_COMUNIDAD)
+        self.assertEqual(responder("!ayuda-jefes", tema=TEMAS["generico"]), textos.NO_EN_ESTA_COMUNIDAD)
+        self.assertNotEqual(responder("!ayuda-jefes", tema=SONIC), textos.NO_EN_ESTA_COMUNIDAD)
         self.assertEqual(responder("!ayuda nether", tema=SONIC), textos.NO_EN_ESTA_COMUNIDAD)
         #los comandos salen en negrita: se miran por su descripción
         juegos = responder("!ayuda-juegos", tema=SONIC)
@@ -113,13 +113,13 @@ class PruebasComandosPorTema(unittest.TestCase):
     def test_secciones_y_staff_filtrados(self):
         en_sonic = secciones.secciones_de(SONIC)
         #las que se quedan sin comandos no salen
-        for vacia in ("jefes", "coleccion", "bigotes"):
+        for vacia in ("coleccion", "bigotes"):
             self.assertNotIn(vacia, en_sonic)
             self.assertIn(vacia, secciones.secciones_de(MINECRAFT))
         comandos = {fila[0] for _, _, filas in en_sonic.values() for fila in filas}
         self.assertFalse({"!minar", "!server", "!explorar"} & comandos)
         staff = {fila[0].split(" ")[0] for fila in secciones.seccion_staff(SONIC)[2]}
-        self.assertNotIn("!jefe", staff)
+        self.assertNotIn("!novedades", staff)
         self.assertIn("!config", staff)
 
     def test_cada_comando_de_minecraft_dice_su_mundo(self):
@@ -136,6 +136,25 @@ class PruebasComandosPorTema(unittest.TestCase):
         #un tema sin retos.json no tiene reto semanal
         sin_retos = temas.leer("pokemon", {"nombre": "Pokémon"})
         self.assertFalse(disponible("desafio", sin_retos))
+
+    def test_los_jefes_donde_hay_jefes(self):
+        for nombre in ("atacar", "jefe", "top-jefes"):
+            self.assertEqual(COMANDOS[nombre].requiere, "jefes")
+            self.assertTrue(disponible(nombre, MINECRAFT))
+            self.assertTrue(disponible(nombre, SONIC))
+            self.assertFalse(disponible(nombre, TEMAS["generico"]))
+        self.assertFalse(disponible("top-coleccion", SONIC))
+
+    def test_cada_comunidad_saca_sus_jefes(self):
+        import random
+
+        from bot.funciones.jefes import jefes
+        azar = random.Random(1)
+        self.assertEqual({jefes.elegir(azar, "sonic").tema for _ in range(30)}, {"sonic"})
+        self.assertEqual({jefes.elegir(azar).tema for _ in range(30)}, {"minecraft"})
+        self.assertEqual(jefes.buscar("metal", "sonic").clave, "metal_sonic")
+        self.assertIsNone(jefes.buscar("wither", "sonic"))
+        self.assertEqual(jefes.de_tema("generico"), [])
 
     def test_el_reto_con_los_temas_de_su_comunidad(self):
         from bot.funciones.eventos import retos
@@ -208,7 +227,9 @@ class PruebasBlogPorTema(unittest.TestCase):
         texto = blog.contenido(None, "1.2.0", "", tema=SONIC)
         self.assertNotIn("esmerald", texto.lower())
         self.assertNotIn("Minecraft", texto)
-        self.assertNotIn(blog.estilo.titulo_seccion("Jefes"), texto)
+        #los jefes sí, con los de Sonic; la colección de mobs aún no
+        self.assertIn(blog.estilo.titulo_seccion("Jefes"), texto)
+        self.assertNotIn(blog.estilo.titulo_seccion("Colección de mobs"), texto)
         self.assertIn("anillos", texto)
 
 

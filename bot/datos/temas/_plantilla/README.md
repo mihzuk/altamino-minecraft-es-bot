@@ -35,6 +35,7 @@ comunidad tiene la función; si no, no sale ni en `!ayuda`:
 | Archivo | Función |
 |---|---|
 | `retos.json` | El reto semanal (`!desafio`, `!entregar`, `!votarreto`): `{"temas": [...]}`, uno por semana |
+| `jefes.json` | Los jefes del chat (`!atacar`, `!jefe`, `!top-jefes`). Cada uno: `clave` (única, también entre temas), `nombre`, `lugar` (el paisaje de su tarjeta: los de `bot/dibujo/escenas.py`), `vida` y `premio` por persona, `peso` (lo fácil que es que salga), su cara en un `dibujo` de 8 × 8 letras con sus `colores` (`.` es transparente) y sus frases: `aparece`, `contraataque`, `huye` y `vencido`. Mira el de `sonic` |
 
 Para que sus textos encajen, añade en `palabras` de `tema.json` cómo se llama allí el reto: por
 ejemplo `"reto de construcción": "reto de fanart"` y `"Arquitecto de la semana": "Artista de la semana"`

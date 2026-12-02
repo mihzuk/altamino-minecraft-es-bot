@@ -54,7 +54,7 @@ class Base(unittest.TestCase):
 class TestCatalogo(unittest.TestCase):
     def test_cada_fondo_y_marco_tiene_su_dibujo(self):
         fondos = {c.removeprefix("fondo_") for c, a in TIENDA.items() if a.tipo == "fondo"}
-        self.assertEqual(fondos - {"llanura"}, set(escenas.ESCENAS))
+        self.assertEqual(fondos - {"llanura"}, set(escenas.ESCENAS) - escenas.SOLO_JEFES)
         marcos_tienda = {c.removeprefix("marco_") for c, a in TIENDA.items() if a.tipo == "marco"}
         self.assertEqual(marcos_tienda, set(marcos.MARCOS))
         for clave, articulo in TIENDA.items():

@@ -50,7 +50,7 @@ def _registrar_top(nombre: str) -> None:
     async def accion(ctx: Contexto):
         return await _top(ctx, tipo)
 
-    comando(f"top-{nombre}", mundo=ranking.MUNDO_TOP.get(nombre))(accion)
+    comando(f"top-{nombre}", requiere=ranking.REQUIERE_TOP.get(nombre))(accion)
 
 
 for _nombre in ranking.COMANDOS_TOP:

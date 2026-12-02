@@ -90,6 +90,8 @@ class Jefe:
     contraataque: str
     huye: str
     vencido: str
+    #el tema de donde sale (bot/datos/temas/<tema>/jefes.json)
+    tema: str = datos.TEMA_BASE
 
 
 def _icono(datos_jefe: dict) -> tuple:
@@ -102,17 +104,29 @@ def _icono(datos_jefe: dict) -> tuple:
 
 @cache
 def catalogo() -> dict[str, Jefe]:
+    """Los jefes de todos los temas que traen jefes.json, por su clave (única entre todos). Un
+    combate en marcha solo necesita la clave; el tema importa al elegir quién aparece."""
     jefes = {}
-    for j in datos.cargar("jefes")["jefes"]:
-        jefes[j["clave"]] = Jefe(j["clave"], j["nombre"], j["lugar"], j["vida"], j["premio"], j["peso"],
-                                 _icono(j), j["aparece"], j["contraataque"], j["huye"], j["vencido"])
+    for tema in datos.temas():
+        if not datos.tiene(tema, "jefes.json"):
+            continue
+        for j in datos.cargar("jefes", tema)["jefes"]:
+            jefes[j["clave"]] = Jefe(j["clave"], j["nombre"], j["lugar"], j["vida"], j["premio"], j["peso"],
+                                     _icono(j), j["aparece"], j["contraataque"], j["huye"], j["vencido"], tema)
     return jefes
 
 
-def buscar(texto: str) -> Jefe | None:
-    """Un jefe por su clave o su nombre; vale el principio del nombre ("dragón" es el Dragón del End)."""
+def de_tema(carpeta: str | None) -> list[Jefe]:
+    """Los jefes de un tema (sin tema, los de siempre)."""
+    tema = carpeta or datos.TEMA_BASE
+    return [jefe for jefe in catalogo().values() if jefe.tema == tema]
+
+
+def buscar(texto: str, carpeta: str | None = None) -> Jefe | None:
+    """Un jefe del tema por su clave o su nombre; vale el principio del nombre ("dragón" es el
+    Dragón del End)."""
     buscado = coleccion.normalizar(texto)
-    for jefe in catalogo().values():
+    for jefe in de_tema(carpeta):
         nombre = coleccion.normalizar(jefe.nombre)
         if buscado in (jefe.clave, nombre) or nombre.startswith(buscado + "_"):
             return jefe
@@ -190,16 +204,16 @@ def luchadores(db, combate: Combate) -> list[Luchador]:
     return [Luchador(f["user_id"], f["nickname"], f["dano"]) for f in filas]
 
 
-def elegir(azar: random.Random | None = None) -> Jefe:
+def elegir(azar: random.Random | None = None, carpeta: str | None = None) -> Jefe:
     azar = generador(azar)
-    jefes = list(catalogo().values())
+    jefes = de_tema(carpeta)
     return azar.choices(jefes, weights=[j.peso for j in jefes])[0]
 
 
 def aparecer(db, com_id, chat_id: str, personas: int, jefe: Jefe | None = None,
-             azar: random.Random | None = None) -> Combate:
+             azar: random.Random | None = None, carpeta: str | None = None) -> Combate:
     """Saca un jefe en el chat. personas: cuántas han escrito en la última hora."""
-    jefe = jefe or elegir(azar)
+    jefe = jefe or elegir(azar, carpeta)
     vida = jefe.vida * max(MIN_ACTIVOS, personas)
     ahora = db.ahora()
     cursor = db.ejecutar(
@@ -311,8 +325,11 @@ def _vencer(db, combate: Combate, golpe_final: str, azar: random.Random) -> Vict
         if combate.jefe.clave == "dragon":
             #y, si Bigotes es staff, el título de verdad en su perfil de AltAmino
             titulos_amino.pedir(db, combate.com_id, premio.user_id, titulos_amino.DRAGON)
-    mob, brillante = coleccion.tirar(azar, minima=RAREZA_PREMIO)
-    hallazgo = coleccion.guardar(db, combate.com_id, mejor, mob, brillante)
+    #quien más daño hizo encuentra un mob, si el tema del jefe tiene colección
+    hallazgo = None
+    if datos.tiene(combate.jefe.tema, "mobs.json"):
+        mob, brillante = coleccion.tirar(azar, minima=RAREZA_PREMIO)
+        hallazgo = coleccion.guardar(db, combate.com_id, mejor, mob, brillante)
     return Victoria(combate, premios, golpe_final, mejor, hallazgo)
 
 
@@ -404,9 +421,11 @@ def toca_aparecer(db, com_id, chat_id: str, actividad: Actividad, ahora: int, in
     return azar.random() < intervalo / ESPERA_MEDIA
 
 
-def revisar(db, actividad: Actividad, intervalo: float, azar: random.Random | None = None) -> list:
+def revisar(db, actividad: Actividad, intervalo: float, azar: random.Random | None = None,
+            carpeta_de=lambda com_id: None) -> list:
     """Lo que hay que anunciar ahora: jefes que aparecen, golpes y contraataques, y jefes que se
-    escapan. intervalo: cada cuántos segundos se llama (para la probabilidad de aparecer)."""
+    escapan. intervalo: cada cuántos segundos se llama (para la probabilidad de aparecer).
+    carpeta_de(com_id) da el tema de cada comunidad, para que aparezcan sus jefes."""
     azar = generador(azar)
     ahora = db.ahora()
     sucesos = []
@@ -418,7 +437,9 @@ def revisar(db, actividad: Actividad, intervalo: float, azar: random.Random | No
         com_id = clave.removeprefix(CLAVE_CHAT)
         if toca_aparecer(db, com_id, chat_id, actividad, ahora, intervalo, azar):
             personas = actividad.personas(chat_id, 3600)
-            sucesos.append(Aparicion(aparecer(db, com_id, chat_id, personas, azar=azar)))
+            carpeta = carpeta_de(com_id)
+            if de_tema(carpeta):
+                sucesos.append(Aparicion(aparecer(db, com_id, chat_id, personas, azar=azar, carpeta=carpeta)))
     return sucesos
 
 
