@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      version_publicar:
+        description: "Versión ya publicada en GitHub que se debe construir y subir a GHCR (por ejemplo, 1.2.1)"
+        required: false
+        type: string
 
 #escribe el CHANGELOG, las etiquetas y su pull request
 permissions:
@@ -18,8 +23,8 @@ jobs:
     name: Preparar la próxima versión
     runs-on: ubuntu-latest
     outputs:
-      publicada: ${{ steps.release.outputs.release_created }}
-      version: ${{ steps.release.outputs.version }}
+      publicada: ${{ steps.release.outputs.release_created == 'true' || inputs.version_publicar != '' }}
+      version: ${{ inputs.version_publicar || steps.release.outputs.version }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
@@ -39,7 +44,18 @@ jobs:
       contents: read
       packages: write
     steps:
+      - name: Validar la versión solicitada
+        if: inputs.version_publicar != ''
+        env:
+          VERSION: ${{ inputs.version_publicar }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Versión inválida: $VERSION. Usa formato semver, por ejemplo 1.2.1." >&2
+            exit 1
+          fi
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.version_publicar && format('v{0}', inputs.version_publicar) || github.ref }}
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
