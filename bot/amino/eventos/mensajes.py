@@ -45,6 +45,13 @@ class Mensajes(Moderacion):
             await self.enviar(event.sub_client, event.message.chatId,
                               textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel), autor=(autor.userId, autor.nickname))
 
+    async def _revisar_nivel_segundo_plano(self, event, autor) -> None:
+        """Actualiza el nivel sin retrasar el procesamiento del mensaje o su comando."""
+        try:
+            await self.revisar_nivel(event, autor)
+        except Exception:
+            log.exception("No pude revisar el nivel de %s", autor.userId)
+
     def repetido(self, message_id: str | None) -> bool:
         if not message_id:
             return False
@@ -185,7 +192,12 @@ class Mensajes(Moderacion):
         if separado[0] not in comandos.COMANDOS:
             await self.atender_tag(event, msg, autor, separado[0])
             return
-        await self.atender_comando(event, msg, autor, separado, contenido)
+        inicio = time.perf_counter()
+        try:
+            await self.atender_comando(event, msg, autor, separado, contenido)
+        finally:
+            log.debug("Comando %s en %s: %.0f ms", separado[0], event.comId,
+                      (time.perf_counter() - inicio) * 1000)
 
     async def contar(self, event, msg, autor) -> None:
         """Todo mensaje cuenta, sea lo que sea: estadísticas, actividad, nivel y registro de borrados."""
@@ -196,7 +208,11 @@ class Mensajes(Moderacion):
             #así quien monta su Bigotes ve el ID que poner en BOT_COMUNIDAD_ID
             log.info("Trabajando en la comunidad %s", event.comId)
             self.comunidades.add(str(event.comId))
-        await self.revisar_nivel(event, autor)
+        if autor.level is None:
+            asyncio.create_task(self._revisar_nivel_segundo_plano(event, autor))
+        else:
+            #con el nivel en el evento no hay consulta externa ni espera de red
+            await self.revisar_nivel(event, autor)
         #lo recuerdo un rato por si lo borran (solo en memoria)
         self.registro_borrados.guardar(msg.chatId, msg.messageId,
                                   textos.nombre(autor.nickname), msg.content)
@@ -301,8 +317,10 @@ class Mensajes(Moderacion):
         ctx.respondido = self.respondido_de(msg)
         #para firmar las tarjetas con la foto de Bigotes (solo en los comandos que dibujan una)
         con_tarjeta = self.ajustes.de(event.comId).si("tarjetas") and (separado[0] in c.COMANDOS_CON_TARJETA or separado[0].startswith("top"))
+        tarea_escribiendo = None
         if con_tarjeta or separado[0] in c.COMANDOS_LENTOS:
-            await self.escribiendo(event.comId, msg.chatId)
+            #la señal de typing corre junto con las consultas que el comando ya necesita
+            tarea_escribiendo = asyncio.create_task(self.escribiendo(event.comId, msg.chatId))
         if con_tarjeta:
             ctx.foto_bot = await self.foto_del_bot(event.sub_client, event.comId)
         #"!perfil Alex": el nick sin mención se busca y cuenta como si se le hubiera mencionado
@@ -317,6 +335,8 @@ class Mensajes(Moderacion):
             objetivo = comandos.objetivo_perfil(ctx.menciones, autor.userId)
             if objetivo != self.client.userId:
                 ctx.perfil_nativo = await self.consultar_perfil(event.sub_client, objetivo)
+        if tarea_escribiendo is not None:
+            await tarea_escribiendo
         respuesta = comandos.responder(contenido, ctx)
         #los comandos que preguntan a AltAmino (como !top) hay que esperarlos
         if inspect.isawaitable(respuesta):

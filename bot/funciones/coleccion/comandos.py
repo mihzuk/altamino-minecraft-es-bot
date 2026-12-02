@@ -39,9 +39,9 @@ async def _con_tarjeta(ctx: Contexto, texto: str, pie: str, dibujar, datos) -> R
 
 
 def _datos_mob(mob: coleccion.Mob, estado: str, pie: str, brillante: bool = False,
-               silueta: bool = False) -> DatosMob:
+               silueta: bool = False, tema: str = "minecraft") -> DatosMob:
     return DatosMob(mob.nombre, mob.icono, mob.rareza, RAREZAS[mob.rareza].nombre, mob.lugar, mob.dato,
-                    estado, pie, brillante, silueta)
+                    estado, pie, brillante, silueta, tema)
 
 
 def _estado(hallazgo: Hallazgo) -> str:
@@ -82,7 +82,7 @@ async def _anunciar(ctx: Contexto, hallazgo: Hallazgo):
     pie = textos.PIE_HALLAZGO.format(nombre=nombre, lugar=lugar, mob=mob.nombre,
                                      rareza=RAREZAS[mob.rareza].nombre.lower(),
                                      brillo=textos.BRILLO if hallazgo.brillante else "") + extra
-    datos = _datos_mob(mob, _estado(hallazgo), progreso, hallazgo.brillante)
+    datos = _datos_mob(mob, _estado(hallazgo), progreso, hallazgo.brillante, tema=ctx.tema.clave)
     return await _con_tarjeta(ctx, texto, pie, tarjeta_mob, datos)
 
 
@@ -105,7 +105,8 @@ async def _coleccion(ctx: Contexto):
     casillas = [CasillaAlbum(m.icono, m.rareza, suya[m.clave].copias if m.clave in suya else 0,
                              m.clave in suya and suya[m.clave].brillantes > 0) for m in mobs]
     pie = textos.PIE_COLECCION.format(nombre=nombre, tiene=len(suya), total=coleccion.total(ctx.tema.carpeta))
-    return await _con_tarjeta(ctx, texto, pie, tarjeta_album, DatosAlbum(nombre, casillas, rarezas))
+    return await _con_tarjeta(ctx, texto, pie, tarjeta_album,
+                              DatosAlbum(nombre, casillas, rarezas, ctx.tema.clave))
 
 
 @comando("mob", requiere="mobs")
@@ -119,7 +120,8 @@ async def _mob(ctx: Contexto):
     pie = textos.MOB_VALOR.format(valor=rareza.valor)
     texto = textos.ficha_mob(mob.nombre, rareza.nombre, coleccion.LUGARES.get(mob.lugar, mob.lugar), mob.dato,
                              estado, pie)
-    datos = _datos_mob(mob, estado, pie, brillante=bool(entrada and entrada.brillantes), silueta=entrada is None)
+    datos = _datos_mob(mob, estado, pie, brillante=bool(entrada and entrada.brillantes), silueta=entrada is None,
+                       tema=ctx.tema.clave)
     return await _con_tarjeta(ctx, texto, textos.PIE_MOB.format(mob=mob.nombre), tarjeta_mob, datos)
 
 
@@ -238,7 +240,7 @@ async def _adivina(ctx: Contexto):
     texto = textos.ADIVINA_INICIO.format(lugar=lugar, segundos=adivina.CADA_PISTA * (adivina.PISTAS + 1))
     icono = adivina.icono_a_medias(mob.icono, adivina.REVELADO, f"{ctx.chat_id}{partida.empezada}")
     datos = DatosMob(textos.ADIVINA_NOMBRE, icono, "comun", textos.ADIVINA_ETIQUETA, mob.lugar,
-                     textos.ADIVINA_DATO.format(lugar=lugar), textos.ADIVINA_ESTADO)
+                     textos.ADIVINA_DATO.format(lugar=lugar), textos.ADIVINA_ESTADO, tema=ctx.tema.clave)
     return await _con_tarjeta(ctx, texto, texto, tarjeta_mob, datos)
 
 

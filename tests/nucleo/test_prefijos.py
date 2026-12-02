@@ -39,7 +39,10 @@ class PruebasPrefijos(unittest.TestCase):
         self.assertEqual(ajustes.de("150").valor("prefijo"), "!")
         self.assertEqual(ajustes.de("150").poner("prefijo", "."), ".")
         self.assertIsNone(ajustes.de("150").poner("prefijo", "¡"))
+        self.assertEqual(ajustes.de("150").valor("prefijo"), ".")
         self.assertEqual(ajustes.de("302").valor("prefijo"), "!")
+        self.assertEqual(prefijos.a_interno(".ayuda", ajustes.de("150").valor("prefijo")), "!ayuda")
+        self.assertIsNone(prefijos.a_interno(".ayuda", ajustes.de("302").valor("prefijo")))
 
 
 if __name__ == "__main__":

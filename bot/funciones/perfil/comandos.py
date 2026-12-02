@@ -87,6 +87,7 @@ def _datos_tarjeta(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparien
         marco=puesto.marco.removeprefix("marco_") if puesto.marco else None,
         insignias=[iconos.POR_NOMBRE.get(logro.icono, iconos.ESTRELLA) for logro in insignias],
         favorito=favorito.icono if favorito else None,
+        tema=ctx.tema.clave,
     )
 
 

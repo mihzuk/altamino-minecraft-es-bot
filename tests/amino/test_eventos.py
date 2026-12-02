@@ -111,7 +111,7 @@ _IDS = itertools.count(1)
 
 
 def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
-           rol=None, menciones=(), nivel=None, message_id=None):
+           rol=None, menciones=(), nivel=None, message_id=None, reply=None):
     message_id = message_id or f"msg-auto-{next(_IDS)}"
     autor_datos = {"uid": autor, "nickname": nick}
     if nivel is not None:
@@ -122,6 +122,8 @@ def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat=
                "messageId": message_id, "author": autor_datos}
     if menciones:
         mensaje["extensions"] = {"mentionedArray": [{"uid": m} for m in menciones]}
+    if reply is not None:
+        mensaje["replyMessage"] = reply
     return {"t": 1000, "o": {"ndcId": comId, "chatMessage": mensaje}}
 
 
@@ -306,6 +308,26 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento("!ayuda", comId=123))
         self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.AYUDA))
 
+        #el prefijo se guarda y se responde por comunidad
+        await client.call(evento("!config prefijo .", comId=456, rol=100))
+        self.assertIn(".ayuda", sub.enviados[-1]["mensaje"])
+        antes = len(sub.enviados)
+        await client.call(evento("!ayuda", comId=456))
+        self.assertEqual(len(sub.enviados), antes)
+        await client.call(evento(".ayuda", comId=456))
+        self.assertIn(".ayuda", sub.enviados[-1]["mensaje"])
+        await client.call(evento("!ayuda", comId=123))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.AYUDA))
+
+        #el detector heurístico no pisa un prefijo elegido manualmente
+        await client.call(evento(".ayuda", comId=456, autor="uid-a", message_id="cmd-a"))
+        await client.call(evento(".ayuda", comId=456, autor="uid-b", message_id="cmd-b"))
+        await client.call(evento("respuesta", comId=456, autor="uid-otro-bot", message_id="r-a",
+                                 reply={"messageId": "cmd-a"}))
+        await client.call(evento("respuesta", comId=456, autor="uid-otro-bot", message_id="r-b",
+                                 reply={"messageId": "cmd-b"}))
+        self.assertEqual(Ajustes(self.db).de("456").valor("prefijo"), ".")
+
     async def test_antispam_comandos(self):
         client, sub = self.preparar()
         for _ in range(5):
@@ -371,6 +393,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         sub.perfiles["uid-usuario"] = {"level": 3}
         await client.call(evento("uno"))
         await client.call(evento("dos"))
+        #la consulta de nivel ya no bloquea el procesamiento del mensaje
+        await asyncio.sleep(0.05)
         #solo una consulta aunque haya dos mensajes
         self.assertEqual(sub.consultas.count("uid-usuario"), 1)
         self.assertEqual(self.db.usuario("123", "uid-usuario").nivel, 3)

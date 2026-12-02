@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from PIL import Image, ImageDraw
 
-from bot.dibujo import escenas
+from bot.dibujo import visuales
 from bot.dibujo.iconos import ESTRELLA
 from bot.dibujo.piezas import (
     AZUL_NOCHE,
@@ -18,15 +18,12 @@ from bot.dibujo.piezas import (
     TEXTO_GRIS,
     TEXTO_OSCURO,
     a_jpeg,
-    cielo,
     dibujar_icono,
     firma,
     fuente_pixel,
     fuente_redonda,
     nombre_dibujable,
-    panel,
     recortar,
-    suelo,
     texto_con_sombra,
 )
 
@@ -96,13 +93,14 @@ class DatosMob:
     brillante: bool = False
     #si aún no lo tiene, se ve su sombra
     silueta: bool = False
+    tema: str = "minecraft"
 
 
 def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
     ancho, alto, margen = 1000, 600, 48
     altura_suelo = 330
     lienzo = Image.new("RGB", (ancho, alto))
-    oscuro = escenas.paisaje(lienzo, datos.lugar, altura_suelo)
+    oscuro = visuales.dibujar_fondo(lienzo, datos.tema, altura_suelo, datos.lugar)
     dibujo = ImageDraw.Draw(lienzo)
     color = COLOR_RAREZA.get(datos.rareza, BLANCO)
 
@@ -110,7 +108,8 @@ def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
     pixel = 24
     lado = 8 * pixel
     x, y = margen + 32, altura_suelo - lado - 30
-    panel(dibujo, (x - 14, y - 14, x + lado + 14, y + lado + 14), (color, BLANCO, color), 6)
+    visuales.panel(dibujo, (x - 14, y - 14, x + lado + 14, y + lado + 14), datos.tema,
+                   (color, BLANCO, color), 6)
     dibujo.rectangle((x - 4, y - 4, x + lado + 4, y + lado + 4), fill=FONDO_CASILLA)
     dibujar_icono(lienzo, _silueta(datos.icono) if datos.silueta else datos.icono, x, y, pixel)
     if datos.silueta:
@@ -122,11 +121,12 @@ def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
     x_texto = x + lado + 60
     ancho_texto = ancho - x_texto - margen
     etiqueta = datos.nombre_rareza.upper() + (" · BRILLANTE" if datos.brillante else "")
-    fuente_etiqueta = fuente_pixel(700, 28)
+    fuente_etiqueta = visuales.fuente_titulo(datos.tema, 700, 28)
     largo = dibujo.textlength(etiqueta, font=fuente_etiqueta)
-    panel(dibujo, (x_texto, y + 4, x_texto + largo + 36, y + 50), (color, BLANCO, (40, 40, 40)), 3)
+    visuales.panel(dibujo, (x_texto, y + 4, x_texto + largo + 36, y + 50), datos.tema,
+                   (color, BLANCO, (40, 40, 40)), 3)
     dibujo.text((x_texto + 18, y + 28), etiqueta, font=fuente_etiqueta, fill=(20, 20, 20), anchor="lm")
-    fuente_nombre = fuente_pixel(700, 66)
+    fuente_nombre = visuales.fuente_titulo(datos.tema, 700, 66)
     texto_con_sombra(dibujo, (x_texto, y + 138), recortar(dibujo, nombre_dibujable(datos.nombre), fuente_nombre,
                                                            ancho_texto), fuente_nombre)
     fuente_estado = fuente_redonda(900, 30)
@@ -135,7 +135,7 @@ def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
 
     #abajo, en la tierra: el dato curioso y la colección
     caja = (margen, altura_suelo + 50, ancho - margen, altura_suelo + 196)
-    panel(dibujo, caja)
+    visuales.panel(dibujo, caja, datos.tema)
     fuente_dato = fuente_redonda(800, 27)
     lineas = _partir(dibujo, datos.dato, fuente_dato, caja[2] - caja[0] - 56, 2)
     for i, linea in enumerate(lineas):
@@ -143,7 +143,7 @@ def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
     if datos.pie:
         dibujo.text((caja[2] - 28, caja[3] - 24), datos.pie, font=fuente_pixel(500, 24), fill=TEXTO_GRIS, anchor="rs")
 
-    firma(lienzo, logo, 30)
+    firma(lienzo, logo, 30, datos.tema)
     return a_jpeg(lienzo)
 
 
@@ -164,6 +164,7 @@ class DatosAlbum:
     casillas: list[CasillaAlbum]
     #por rareza: (clave, cuántos distintos tiene, cuántos hay)
     rarezas: list[tuple[str, int, int]] = field(default_factory=list)
+    tema: str = "minecraft"
 
 
 def tarjeta_album(datos: DatosAlbum, logo: bytes | None = None) -> bytes:
@@ -174,13 +175,12 @@ def tarjeta_album(datos: DatosAlbum, logo: bytes | None = None) -> bytes:
     y_rejilla = altura_suelo + 70
     alto = y_rejilla + filas * (lado + hueco) - hueco + 110
     lienzo = Image.new("RGB", (ancho, alto))
-    cielo(lienzo, altura_suelo, nubes=((680, 30, 150), (520, 150, 100)))
-    suelo(lienzo, altura_suelo)
+    visuales.dibujar_fondo(lienzo, datos.tema, altura_suelo)
     dibujo = ImageDraw.Draw(lienzo)
 
     #cabecera: de quién es, cuántos tiene y cuántos por rareza
     tiene = sum(1 for c in datos.casillas if c.copias)
-    fuente_titulo = fuente_pixel(700, 54)
+    fuente_titulo = visuales.fuente_titulo(datos.tema, 700, 54)
     titulo = recortar(dibujo, f"Colección de {nombre_dibujable(datos.nombre)}", fuente_titulo, ancho - 2 * margen - 200)
     texto_con_sombra(dibujo, (margen, 82), titulo, fuente_titulo)
     texto_con_sombra(dibujo, (ancho - margen, 82), f"{tiene}/{len(datos.casillas)}", fuente_redonda(900, 56),
@@ -196,13 +196,13 @@ def tarjeta_album(datos: DatosAlbum, logo: bytes | None = None) -> bytes:
     #la rejilla, sobre un panel del inventario
     ancho_rejilla = columnas * lado + (columnas - 1) * hueco
     x0 = (ancho - ancho_rejilla) // 2
-    panel(dibujo, (x0 - 24, y_rejilla - 24, x0 + ancho_rejilla + 24, y_rejilla + filas * (lado + hueco) - hueco + 24),
-          PANEL, 4)
+    visuales.panel(dibujo, (x0 - 24, y_rejilla - 24, x0 + ancho_rejilla + 24,
+                            y_rejilla + filas * (lado + hueco) - hueco + 24), datos.tema, PANEL, 4)
     fuente_copias = fuente_redonda(900, 22)
     for i, casilla in enumerate(datos.casillas):
         fila, columna = divmod(i, columnas)
         cx, cy = x0 + columna * (lado + hueco), y_rejilla + fila * (lado + hueco)
-        panel(dibujo, (cx, cy, cx + lado, cy + lado), CASILLA, 4)
+        visuales.panel(dibujo, (cx, cy, cx + lado, cy + lado), datos.tema, CASILLA, 4)
         pixel = 9
         margen_icono = (lado - 8 * pixel) // 2
         if casilla.copias:
@@ -217,5 +217,5 @@ def tarjeta_album(datos: DatosAlbum, logo: bytes | None = None) -> bytes:
             texto_con_sombra(dibujo, (cx + lado - 8, cy + lado - 10), f"x{casilla.copias}", fuente_copias,
                              desplazamiento=2, anchor="rs")
 
-    firma(lienzo, logo, 34)
+    firma(lienzo, logo, 34, datos.tema)
     return a_jpeg(lienzo)

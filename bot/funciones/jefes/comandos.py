@@ -66,7 +66,7 @@ async def _invocar(ctx: Contexto):
         return textos.JEFE_NO_EXISTE.format(jefes=", ".join(j.nombre for j in jefes.de_tema(ctx.tema.carpeta)))
     personas = ctx.actividad.personas(ctx.chat_id, 3600) if ctx.actividad else 0
     combate = jefes.aparecer(ctx.db, ctx.com_id, ctx.chat_id, personas, jefe, carpeta=ctx.tema.carpeta)
-    return await anuncio(Aparicion(combate), ctx.foto_bot, ctx.tarjetas, ctx.db.ahora())
+    return await anuncio(Aparicion(combate), ctx.foto_bot, ctx.tarjetas, ctx.db.ahora(), ctx.tema.clave)
 
 
 # ---------- !atacar ----------
@@ -86,10 +86,10 @@ async def _atacar(ctx: Contexto):
     if golpe.victoria is None:
         #los golpes se cuentan todos juntos cada poco (lo hace el vigilante), así no se llena el chat
         return None
-    return await _anunciar_victoria(golpe.victoria, ctx.foto_bot, ctx.tarjetas)
+    return await _anunciar_victoria(golpe.victoria, ctx.foto_bot, ctx.tarjetas, ctx.tema.clave)
 
 
-async def _anunciar_victoria(victoria: Victoria, foto_bot: str | None, tarjetas: bool):
+async def _anunciar_victoria(victoria: Victoria, foto_bot: str | None, tarjetas: bool, tema: str):
     combate = victoria.combate
     nombres = {p.user_id: textos.nombre(p.nickname) for p in victoria.premios}
     filas = [(nombres[p.user_id], miles(p.dano), miles(p.esmeraldas)) for p in victoria.premios]
@@ -103,13 +103,14 @@ async def _anunciar_victoria(victoria: Victoria, foto_bot: str | None, tarjetas:
                                  nombres[victoria.mejor], jefes.EXTRA_GOLPE_FINAL, jefes.EXTRA_MEJOR) + mob_texto + exclusivo
     pie = textos.PIE_VICTORIA.format(jefe=combate.jefe.nombre, personas=len(filas)) + mob_texto + exclusivo
     datos = DatosJefe(combate.jefe.nombre, combate.jefe.icono, combate.jefe.lugar, textos.TITULO_VENCIDO, 0,
-                      combate.vida_max, [(n, textos.DANO.format(dano=d)) for n, d, _ in filas[:3]])
+                      combate.vida_max, [(n, textos.DANO.format(dano=d)) for n, d, _ in filas[:3]], tema=tema)
     return await _con_tarjeta(texto, pie, datos, foto_bot, tarjetas, [p.user_id for p in victoria.premios])
 
 
 # ---------- los anuncios del vigilante ----------
 
-async def anuncio(suceso, foto_bot: str | None, tarjetas: bool, ahora: int) -> Respuesta | str:
+async def anuncio(suceso, foto_bot: str | None, tarjetas: bool, ahora: int,
+                  tema: str = "minecraft") -> Respuesta | str:
     """El mensaje de algo que ha pasado solo: un jefe que aparece, el resumen de los golpes o un
     jefe que se escapa."""
     combate = suceso.combate
@@ -117,7 +118,8 @@ async def anuncio(suceso, foto_bot: str | None, tarjetas: bool, ahora: int) -> R
     if isinstance(suceso, Aparicion):
         texto = textos.aparicion_jefe(jefe.aparece, jefe.nombre, miles(combate.vida_max), _minutos(combate, ahora))
         datos = DatosJefe(jefe.nombre, jefe.icono, jefe.lugar, textos.TITULO_APARECE, combate.vida_max,
-                          combate.vida_max, pie=textos.PIE_TARJETA_JEFE.format(minutos=_minutos(combate, ahora)))
+                          combate.vida_max, pie=textos.PIE_TARJETA_JEFE.format(minutos=_minutos(combate, ahora)),
+                          tema=tema)
         return await _con_tarjeta(texto, textos.PIE_APARECE.format(frase=jefe.aparece), datos, foto_bot, tarjetas)
     if isinstance(suceso, Resumen):
         golpes = [(textos.nombre(g.nickname), g.dano, g.critico) for g in suceso.golpes]

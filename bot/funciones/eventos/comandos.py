@@ -247,7 +247,8 @@ def aviso_evento(db, evento: agenda.Evento, nivel: int) -> Respuesta:
 
 
 #resumen semanal
-async def mensaje_resumen(db, com_id, sub_client, foto_bot: str | None, con_tarjeta: bool):
+async def mensaje_resumen(db, com_id, sub_client, foto_bot: str | None, con_tarjeta: bool,
+                          tema: str = "minecraft"):
     """El resumen de la semana: texto, y la tarjeta de los más activos si se puede."""
     datos_semana = resumen.de_la_semana(db, com_id)
     if datos_semana.vacio:
@@ -260,7 +261,7 @@ async def mensaje_resumen(db, com_id, sub_client, foto_bot: str | None, con_tarj
         return texto
     try:
         imagen = await tarjeta_ranking(sub_client, foto_bot, textos.TITULO_RESUMEN, textos.SUBTITULO_RESUMEN,
-                                       [(n, str(m), "mensajes", None, u) for u, n, m in datos_semana.activos])
+                                       [(n, str(m), "mensajes", None, u) for u, n, m in datos_semana.activos], tema)
     except Exception:
         return texto
     return Respuesta(texto, imagen=imagen, respaldo=texto)
@@ -276,7 +277,7 @@ async def _resumen(ctx: Contexto):
             return textos.SOLO_STAFF
         resumen.poner_chat(ctx.db, ctx.com_id, ctx.chat_id if opcion != "no" else None)
         return textos.RESUMEN_AQUI if opcion != "no" else textos.RESUMEN_QUITADO
-    return await mensaje_resumen(ctx.db, ctx.com_id, ctx.sub_client, ctx.foto_bot, ctx.tarjetas)
+    return await mensaje_resumen(ctx.db, ctx.com_id, ctx.sub_client, ctx.foto_bot, ctx.tarjetas, ctx.tema.clave)
 
 
 #reto semanal de construcción

@@ -1,10 +1,10 @@
-"""Tarjetas como imagen para !perfil y !top, con aire de Minecraft.
+"""Tarjetas como imagen para !perfil, !top y otros comandos, según el tema de la comunidad.
 
 Aquí solo se dibuja: las funciones reciben los datos ya preparados (y las fotos en bytes) y
 devuelven la imagen en JPEG. No hay red ni AltAmino, así se pueden probar solas.
 
-Las piezas comunes (paneles, cielo, suelo, fuentes, fotos) están en piezas.py y los dibujos
-de pixel art en iconos.py.
+Las piezas comunes (paneles, cielo, suelo, fuentes, fotos) están en piezas.py y visuales.py;
+los dibujos de pixel art están en iconos.py.
 
 Criterios de diseño:
 - Lo más importante, la foto y el nombre, se ve primero y en grande.
@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
-from bot.dibujo import escenas, marcos
-from bot.dibujo.iconos import CORAZON, CORAZON_GRIS, DIAMANTE, ESMERALDA, HIERRO, LIBRO, ORO
+from bot.dibujo import marcos, visuales
+from bot.dibujo.iconos import CORAZON, CORAZON_GRIS
 from bot.dibujo.piezas import (
     AZUL_NOCHE,
     CASILLA,
@@ -28,7 +28,6 @@ from bot.dibujo.piezas import (
     VERDE_XP,
     a_jpeg,
     abrir,
-    cielo,
     dibujar_icono,
     firma,
     foto_cuadrada,
@@ -36,23 +35,11 @@ from bot.dibujo.piezas import (
     fuente_pixel,
     fuente_redonda,
     logo_bigotes,
-    panel,
     recortar,
-    suelo,
     texto_con_contorno,
     texto_con_sombra,
 )
 from bot.dibujo.piezas import nombre_dibujable as nombre_dibujable
-
-#los tres primeros del ranking
-#los iconos pueden ser una textura de Minetest (con su dibujo propio por si falta) o un
-#dibujo propio, como la esmeralda, que Minetest no tiene
-TROFEOS = {1: ("default_diamond", DIAMANTE), 2: ("default_gold_ingot", ORO),
-           3: ("default_steel_ingot", HIERRO)}
-#el icono de cada dato del perfil
-ICONOS_DATOS = {"reputación": ESMERALDA, "mensajes": ("default_book", LIBRO),
-                "trivia": ("default_diamond", DIAMANTE), "gracias": ("default_gold_ingot", ORO)}
-
 
 # ---------- tarjeta de perfil ----------
 
@@ -84,7 +71,7 @@ class DatosPerfil:
     datos: list[tuple[str, str]] = field(default_factory=list)
     #una línea debajo del nombre, por ejemplo "Le conozco desde el 29/11/2026"
     subtitulo: str | None = None
-    #el fondo de su perfil (o la portada de su galería); si no hay, el paisaje de Minecraft
+    #el fondo de su perfil (o la portada de su galería); si no hay, el del tema de la comunidad
     fondo: bytes | None = None
     #lo comprado en la tienda: un paisaje de escenas.py (va antes que el fondo de su perfil;
     #"llanura" es el paisaje de siempre) y un marco de marcos.py para la foto
@@ -94,27 +81,28 @@ class DatosPerfil:
     insignias: list = field(default_factory=list)
     #la cara de su mob favorito, en la esquina de la foto
     favorito: tuple | None = None
+    #el tema visual de la comunidad
+    tema: str = "minecraft"
 
 
 def _cielo_y_suelo(lienzo: Image.Image, datos: DatosPerfil, alto: int) -> bool:
     """El paisaje de arriba. Devuelve True si es oscuro (entonces el texto va en claro)."""
-    if datos.escena in escenas.ESCENAS:
-        return escenas.dibujar(lienzo, datos.escena, alto).oscura
-    #el fondo de su perfil si tiene (y no ha elegido la llanura); si no, el cielo de Minecraft
-    con_fondo = datos.escena is None and _fondo_perfil(lienzo, datos.fondo, alto)
-    if not con_fondo:
-        cielo(lienzo, alto)
-    suelo(lienzo, alto)
-    return con_fondo
+    if datos.escena is not None:
+        if datos.escena == "llanura":
+            return visuales.dibujar_fondo(lienzo, datos.tema, alto)
+        return visuales.dibujar_fondo(lienzo, datos.tema, alto, datos.escena, permitir_escena=True)
+    if _fondo_perfil(lienzo, datos.fondo, alto):
+        return True
+    return visuales.dibujar_fondo(lienzo, datos.tema, alto)
 
 
-def _insignias(lienzo: Image.Image, iconos: list, x_derecha: int, y: int) -> None:
+def _insignias(lienzo: Image.Image, iconos: list, x_derecha: int, y: int, tema: str) -> None:
     """Las insignias en casillas pequeñas, de derecha a izquierda."""
     lado, hueco, pixel = 64, 14, 4
     dibujo = ImageDraw.Draw(lienzo)
     for i, icono in enumerate(reversed(iconos)):
         x = x_derecha - (i + 1) * lado - i * hueco
-        panel(dibujo, (x, y, x + lado, y + lado), CASILLA, 4)
+        visuales.panel(dibujo, (x, y, x + lado, y + lado), tema, CASILLA, 4)
         margen = (lado - 12 * pixel) // 2
         dibujar_icono(lienzo, icono, x + margen, y + margen, pixel)
 
@@ -134,21 +122,21 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
     if datos.marco in marcos.MARCOS:
         marcos.foto_con_marco(lienzo, foto, x_foto, y_foto, datos.marco)
     else:
-        foto_en_casilla(lienzo, foto, x_foto, y_foto, 6)
+        foto_en_casilla(lienzo, foto, x_foto, y_foto, 6, datos.tema)
     if datos.favorito:
         #como un objeto en la mano: una casilla pequeña sobre la esquina de abajo de la foto
         lado, pixel = 76, 8
         x, y = x_foto + tam_foto - lado + 22, y_foto + tam_foto - lado + 22
-        panel(dibujo, (x, y, x + lado, y + lado), CASILLA, 4)
+        visuales.panel(dibujo, (x, y, x + lado, y + lado), datos.tema, CASILLA, 4)
         hueco = (lado - 8 * pixel) // 2
         dibujar_icono(lienzo, datos.favorito, x + hueco, y + hueco, pixel)
     if datos.insignias:
-        _insignias(lienzo, datos.insignias, ancho - margen, 26)
+        _insignias(lienzo, datos.insignias, ancho - margen, 26, datos.tema)
 
     #nombre, nivel y subtítulo en el cielo, a la derecha de la foto
     x_texto = x_foto + tam_foto + 44
     ancho_texto = ancho - x_texto - margen
-    fuente_nombre = fuente_pixel(700, 64)
+    fuente_nombre = visuales.fuente_titulo(datos.tema, 700, 64)
     texto_con_sombra(dibujo, (x_texto, y_foto + 62), recortar(dibujo, nombre, fuente_nombre, ancho_texto),
                       fuente_nombre)
     y_linea = y_foto + 122
@@ -165,7 +153,7 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
     #el inventario con una casilla por dato
     if datos.datos:
         caja = (margen, altura_suelo + 58, ancho - margen, altura_suelo + 222)
-        panel(dibujo, caja)
+        visuales.panel(dibujo, caja, datos.tema)
         cantidad = len(datos.datos)
         #hasta 3 datos van en una fila; con más, en dos columnas, como un inventario de 2 x 2
         columnas = cantidad if cantidad <= 3 else 2
@@ -175,13 +163,13 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
         grande = filas == 1
         tam_casilla = 104 if grande else 64
         fuente_valor = fuente_redonda(900, 48 if grande else 36)
-        fuente_etiqueta = fuente_pixel(500, 26 if grande else 22)
+        fuente_etiqueta = visuales.fuente_titulo(datos.tema, 500, 26 if grande else 22)
         for i, (etiqueta, valor) in enumerate(datos.datos):
             fila, columna = divmod(i, columnas)
             x0 = caja[0] + columna * ancho_columna + 26
             y0 = caja[1] + fila * alto_fila + (alto_fila - tam_casilla) // 2
-            panel(dibujo, (x0, y0, x0 + tam_casilla, y0 + tam_casilla), CASILLA, 4)
-            icono = ICONOS_DATOS.get(etiqueta)
+            visuales.panel(dibujo, (x0, y0, x0 + tam_casilla, y0 + tam_casilla), datos.tema, CASILLA, 4)
+            icono = visuales.icono_dato(datos.tema, etiqueta)
             if icono:
                 pixel = 6 if grande else 4
                 hueco = (tam_casilla - 12 * pixel) // 2
@@ -194,7 +182,7 @@ def tarjeta_perfil(datos: DatosPerfil, logo: bytes | None = None) -> bytes:
             dibujo.text((x_valor, y0 + y_etiqueta), etiqueta, font=fuente_etiqueta, fill=TEXTO_GRIS,
                         anchor="ls")
 
-    firma(lienzo, logo, 34)
+    firma(lienzo, logo, 34, datos.tema)
     return a_jpeg(lienzo)
 
 
@@ -209,29 +197,29 @@ class FilaTop:
     foto: bytes | None = None
 
 
-def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes | None = None) -> bytes:
+def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes | None = None,
+                tema: str = "minecraft") -> bytes:
     ancho, margen = 1000, 52
     altura_suelo, alto_fila, hueco = 190, 86, 16
     inicio = altura_suelo + 66
     alto = inicio + len(filas) * (alto_fila + hueco) + 66
     lienzo = Image.new("RGB", (ancho, alto))
-    cielo(lienzo, altura_suelo, nubes=((640, 26, 140), (500, 150, 110)))
-    suelo(lienzo, altura_suelo)
+    visuales.dibujar_fondo(lienzo, tema, altura_suelo)
     dibujo = ImageDraw.Draw(lienzo)
 
     #cabecera en el cielo: título, subtítulo y Bigotes a la derecha
-    texto_con_sombra(dibujo, (margen, 104), titulo, fuente_pixel(700, 66))
+    texto_con_sombra(dibujo, (margen, 104), titulo, visuales.fuente_titulo(tema, 700, 66))
     dibujo.text((margen, 150), subtitulo, font=fuente_redonda(800, 28), fill=AZUL_NOCHE, anchor="ls")
-    logo_bigotes(lienzo, logo, ancho - margen - 104, 44, 104)
+    logo_bigotes(lienzo, logo, ancho - margen - 104, 44, 104, tema)
 
     for i, fila in enumerate(filas):
         puesto = i + 1
         y = inicio + i * (alto_fila + hueco)
-        panel(dibujo, (margen, y, ancho - margen, y + alto_fila))
+        visuales.panel(dibujo, (margen, y, ancho - margen, y + alto_fila), tema)
         centro_y = y + alto_fila / 2
 
         #los tres primeros con diamante, oro y hierro; el resto con su número
-        trofeo = TROFEOS.get(puesto)
+        trofeo = visuales.trofeo(tema, puesto)
         if trofeo:
             dibujar_icono(lienzo, trofeo, margen + 22, int(centro_y - 30), 5)
         else:
@@ -242,7 +230,8 @@ def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes |
         nombre = nombre_dibujable(fila.nombre)
         tam_foto = 60
         x_foto = margen + 104
-        foto_en_casilla(lienzo, foto_cuadrada(fila.foto, nombre, tam_foto), x_foto, int(centro_y - tam_foto / 2), 4)
+        foto_en_casilla(lienzo, foto_cuadrada(fila.foto, nombre, tam_foto), x_foto,
+                        int(centro_y - tam_foto / 2), 4, tema)
 
         #el número y su unidad, a la derecha
         fuente_valor = fuente_redonda(900, 40)
@@ -263,7 +252,7 @@ def tarjeta_top(titulo: str, subtitulo: str, filas: list[FilaTop], logo: bytes |
         dibujo.text((x_nombre, centro_y), recortar(dibujo, nombre, fuente_nombre, espacio),
                     font=fuente_nombre, fill=TEXTO_OSCURO, anchor="lm")
 
-    firma(lienzo, logo, 32)
+    firma(lienzo, logo, 32, tema)
     return a_jpeg(lienzo)
 
 
@@ -283,14 +272,14 @@ class DatosShip:
     frase: str
     foto_a: bytes | None = None
     foto_b: bytes | None = None
+    tema: str = "minecraft"
 
 
 def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
     ancho, alto, margen = 1000, 600, 48
     altura_suelo = 330
     lienzo = Image.new("RGB", (ancho, alto))
-    cielo(lienzo, altura_suelo, nubes=((380, 30, 120), (560, 60, 160)))
-    suelo(lienzo, altura_suelo)
+    visuales.dibujar_fondo(lienzo, datos.tema, altura_suelo)
     dibujo = ImageDraw.Draw(lienzo)
 
     #las dos fotos, "de pie" sobre la hierba, una a cada lado
@@ -299,7 +288,7 @@ def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
     nombres = (nombre_dibujable(datos.nombre_a), nombre_dibujable(datos.nombre_b))
     for x, foto, nombre in ((margen + 8, datos.foto_a, nombres[0]),
                             (ancho - margen - 8 - tam_foto, datos.foto_b, nombres[1])):
-        foto_en_casilla(lienzo, foto_cuadrada(foto, nombre, tam_foto), x, y_foto, 6)
+        foto_en_casilla(lienzo, foto_cuadrada(foto, nombre, tam_foto), x, y_foto, 6, datos.tema)
 
     #en medio, el corazón y el porcentaje
     centro = ancho // 2
@@ -308,13 +297,13 @@ def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
     dibujar_icono(lienzo, corazon, centro - 6 * pixel, 46, pixel)
     texto_con_sombra(dibujo, (centro, 236), f"{datos.porcentaje}%", fuente_redonda(900, 72), anchor="ms")
     espacio_medio = ancho - 2 * (margen + 8 + tam_foto) - 40
-    fuente_pareja = fuente_pixel(700, 34)
+    fuente_pareja = visuales.fuente_titulo(datos.tema, 700, 34)
     texto_con_sombra(dibujo, (centro, 290), recortar(dibujo, datos.pareja, fuente_pareja, espacio_medio),
                       fuente_pareja, desplazamiento=3, anchor="ms")
 
     #abajo, en la tierra: los nombres, la barra de experiencia y la frase
     caja = (margen, altura_suelo + 40, ancho - margen, altura_suelo + 196)
-    panel(dibujo, caja)
+    visuales.panel(dibujo, caja, datos.tema)
     fuente_nombre = fuente_redonda(900, 30)
     mitad = (caja[2] - caja[0]) / 2 - 40
     dibujo.text((caja[0] + 28, caja[1] + 44), recortar(dibujo, nombres[0], fuente_nombre, mitad),
@@ -323,14 +312,15 @@ def tarjeta_ship(datos: DatosShip, logo: bytes | None = None) -> bytes:
                 font=fuente_nombre, fill=TEXTO_OSCURO, anchor="rs")
     #la barra, como la de experiencia del juego
     barra = (caja[0] + 28, caja[1] + 62, caja[2] - 28, caja[1] + 86)
-    panel(dibujo, barra, CASILLA, 3)
+    visuales.panel(dibujo, barra, datos.tema, CASILLA, 3)
     lleno = barra[0] + 3 + round((barra[2] - barra[0] - 6) * datos.porcentaje / 100)
     if lleno > barra[0] + 3:
-        dibujo.rectangle((barra[0] + 3, barra[1] + 3, lleno, barra[3] - 3), fill=VERDE_XP)
+        dibujo.rectangle((barra[0] + 3, barra[1] + 3, lleno, barra[3] - 3),
+                         fill=visuales.acento(datos.tema))
     fuente_frase = fuente_redonda(800, 26)
     dibujo.text(((caja[0] + caja[2]) / 2, caja[1] + 128),
                 recortar(dibujo, datos.frase, fuente_frase, caja[2] - caja[0] - 56),
                 font=fuente_frase, fill=TEXTO_GRIS, anchor="ms")
 
-    firma(lienzo, logo, 34)
+    firma(lienzo, logo, 34, datos.tema)
     return a_jpeg(lienzo)

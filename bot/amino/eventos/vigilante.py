@@ -127,7 +127,8 @@ class Vigilante(Miembros, Cuenta):
                 sub_client = self.client.get_community_client(int(com_id))
                 foto = await self.foto_del_bot(sub_client, com_id) if self.ajustes.de(com_id).si("tarjetas") else None
                 respuesta = await comandos.mensaje_resumen(self.db, com_id, sub_client, foto,
-                                                           self.ajustes.de(com_id).si("tarjetas"))
+                                                           self.ajustes.de(com_id).si("tarjetas"),
+                                                           temas.de(self.ajustes.de(com_id)).clave)
                 if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
                     await self.enviar_imagen(sub_client, chat_id, textos.PIE_TOP.format(
                         subtitulo=textos.SUBTITULO_RESUMEN), respuesta.imagen)
@@ -225,7 +226,8 @@ class Vigilante(Miembros, Cuenta):
                 sub_client = self.client.get_community_client(int(combate.com_id))
                 tarjetas = self.ajustes.de(combate.com_id).si("tarjetas") and isinstance(suceso, jefes_mod.Aparicion)
                 foto = await self.foto_del_bot(sub_client, combate.com_id) if tarjetas else None
-                respuesta = await comandos.jefes.anuncio(suceso, foto, tarjetas, self.db.ahora())
+                tema = temas.de(self.ajustes.de(combate.com_id)).clave
+                respuesta = await comandos.jefes.anuncio(suceso, foto, tarjetas, self.db.ahora(), tema)
                 await self.contestar(sub_client, combate.chat_id, respuesta)
                 if isinstance(suceso, jefes_mod.Aparicion):
                     log.info("Ha aparecido %s en %s", combate.jefe.nombre, combate.chat_id)

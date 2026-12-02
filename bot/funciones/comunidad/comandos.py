@@ -107,7 +107,7 @@ async def _top(ctx: Contexto, tipo: str):
 
     try:
         imagen = await tarjeta_ranking(ctx.sub_client, ctx.foto_bot, textos.TITULO_TOP, textos.TOP_SUBTITULOS[tipo],
-                                       [(p[0], p[2], p[3], p[4], p[5]) for p in puestos])
+                                       [(p[0], p[2], p[3], p[4], p[5]) for p in puestos], ctx.tema.clave)
     except Exception:
         return texto
     return Respuesta(textos.PIE_TOP.format(subtitulo=textos.TOP_SUBTITULOS[tipo]), imagen=imagen,
