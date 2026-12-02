@@ -7,7 +7,8 @@ Todo lo que cambia en Bigotes, versión a versión.
 
 ### Novedades
 
-* tarjetas con tema y comandos más ágiles ([8ab2497](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/8ab2497975b7075a4ed6cb9a416ca014a58ab9bd))
+* Las tarjetas de perfil, rankings, `!ship`, colección y jefes siguen el tema de la comunidad (Minecraft, Sonic o genérico) ([8ab2497](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/8ab2497975b7075a4ed6cb9a416ca014a58ab9bd)).
+* Menos espera en los comandos: las consultas de nivel con AltAmino ya no bloquean la respuesta y el indicador de escritura corre en paralelo con las consultas existentes.
 
 ## [1.1.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.0.0...v1.1.0) (2026-12-02)
 
