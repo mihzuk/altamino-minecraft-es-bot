@@ -69,10 +69,10 @@ class Tema:
         for palabra, cambio in self.palabras:
             patron = re.compile(_patron_tema(palabra), re.IGNORECASE)
 
-            def reemplazar(m: re.Match[str]) -> str:
+            def reemplazar(m: re.Match[str], sustitucion: str = cambio) -> str:
                 if any(c in _LETRAS_VERSALITAS for c in m.group(0)):
-                    return versalitas(cambio)
-                return _como(m.group(0), cambio)
+                    return versalitas(sustitucion)
+                return _como(m.group(0), sustitucion)
 
             texto = patron.sub(reemplazar, texto)
         return texto

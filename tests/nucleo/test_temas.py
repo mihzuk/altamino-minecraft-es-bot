@@ -105,7 +105,7 @@ class PruebasComandosPorTema(unittest.TestCase):
         self.assertEqual(responder("!ayuda nether", tema=SONIC), textos.NO_EN_ESTA_COMUNIDAD)
         #los comandos salen en negrita: se miran por su descripción
         juegos = responder("!ayuda-juegos", tema=SONIC)
-        self.assertIn("una pregunta de", juegos)
+        self.assertIn("preguntas del tema", juegos)
         self.assertNotIn("dónde poner el portal", juegos)
         self.assertIn("dónde poner el portal", responder("!ayuda-juegos"))
 

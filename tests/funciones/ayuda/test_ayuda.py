@@ -62,7 +62,7 @@ class TestComandos(unittest.TestCase):
 
     def test_ayuda_de_un_comando(self):
         respuesta = responder("!ayuda trivia")
-        self.assertIn("◆ !𝘁𝗿𝗶𝘃𝗶𝗮 ── una pregunta de Minecraft", respuesta)
+        self.assertIn("◆ !𝘁𝗿𝗶𝘃𝗶𝗮 ── preguntas del tema de la comunidad", respuesta)
         self.assertIn("primer intento", respuesta)
         #con el ! delante y en mayúsculas también
         self.assertEqual(responder("!ayuda !TRIVIA"), respuesta)
@@ -87,7 +87,7 @@ class TestComandos(unittest.TestCase):
     def test_cada_seccion_con_su_comando(self):
         juegos = responder("!ayuda-juegos")
         self.assertIn("[CB]୨ ᴊᴜᴇɢᴏꜱ ୧", juegos)
-        self.assertIn("[C]◆ !𝘁𝗿𝗶𝘃𝗶𝗮 ── una pregunta de Minecraft", juegos)
+        self.assertIn("[C]◆ !𝘁𝗿𝗶𝘃𝗶𝗮 ── preguntas del tema de la comunidad", juegos)
         self.assertNotIn("!reglas", unicodedata.normalize("NFKC", juegos))
         #también con espacio
         self.assertEqual(responder("!ayuda juegos"), juegos)

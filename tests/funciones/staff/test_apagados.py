@@ -41,7 +41,7 @@ class PruebasApagados(unittest.TestCase):
         self.assertIn("!ruleta", self.c("!comandos"))
         juegos = self.c("!ayuda-juegos")
         self.assertNotIn("a ver qué te toca", juegos)
-        self.assertIn("una pregunta de", juegos)
+        self.assertIn("preguntas del tema", juegos)
         #con tilde, mayúsculas o el ! delante también vale
         self.c("!comandos encender !RULETA")
         self.assertNotEqual(self.c("!ruleta"), textos.APAGADO)
