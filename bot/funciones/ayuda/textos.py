@@ -270,11 +270,13 @@ DETALLES_AYUDA = {
     "voy": f"{P}voy 3 te apunta al evento 3; {P}voy solo, al próximo de este chat. {P}novoy para borrarte.",
     "evento": f"{P}evento 5/12 18:00 Torneo de construcción crea un evento en este chat (con la hora de "
               f"la comunidad). {P}evento borrar 3 lo cancela y avisa a los apuntados.",
-    "regla": f"{P}regla añadir texto pone una norma nueva, {P}regla quitar 2 quita la segunda y "
+    "regla": f"{P}regla añadir texto pone una norma nueva, {P}regla editar 2 texto cambia la segunda, "
+             f"{P}regla mover 3 1 sube la tercera al primer puesto, {P}regla quitar 2 quita la segunda y "
              f"{P}regla restaurar vuelve a las de siempre. Salen en {P}reglas y en la bienvenida. El "
              f"enlace al blog de normas se pone con {P}config normas.",
-    "config": f"{P}config enseña los ajustes. {P}config tarjetas no cambia uno y {P}config tarjetas "
-              "quitar lo deja como estaba.",
+    "config": f"{P}config enseña los apartados y {P}config moderacion (o comunidad, bigotes, ia) los ajustes "
+              f"de uno. {P}config tarjetas cuenta para qué sirve, {P}config tarjetas no lo cambia y "
+              f"{P}config tarjetas quitar lo deja como estaba. Cada comunidad tiene los suyos.",
     "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
                      "en mi biografía y me apago. Al encenderme otra vez, aviso de que he vuelto.",
     "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",

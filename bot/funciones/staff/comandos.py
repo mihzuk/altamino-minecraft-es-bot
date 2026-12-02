@@ -310,7 +310,7 @@ def _config(ctx: Contexto) -> str:
 
 @comando("regla", solo_staff=True)
 def _regla(ctx: Contexto) -> str:
-    """!regla añadir texto, !regla quitar 2 o !regla restaurar."""
+    """!regla añadir texto, !regla editar 2 texto, !regla mover 3 1, !regla quitar 2 o !regla restaurar."""
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion in ("añadir", "anadir", "poner", "nueva"):
         if not normas.anadir(ctx.db, ctx.com_id, " ".join(ctx.args[1:]), ctx.tema.carpeta):
@@ -321,6 +321,19 @@ def _regla(ctx: Contexto) -> str:
             return textos.REGLA_FORMATO
         quitada = normas.quitar(ctx.db, ctx.com_id, int(ctx.args[1]), ctx.tema.carpeta)
         return textos.REGLA_QUITADA.format(texto=quitada) if quitada else textos.REGLA_NO_EXISTE
+    if opcion in ("editar", "cambiar"):
+        if len(ctx.args) < 3 or not ctx.args[1].isdigit():
+            return textos.REGLA_FORMATO
+        nuevo = " ".join(ctx.args[2:])
+        if normas.editar(ctx.db, ctx.com_id, int(ctx.args[1]), nuevo, ctx.tema.carpeta) is None:
+            return textos.REGLA_NO_EDITADA
+        return textos.REGLA_EDITADA.format(numero=ctx.args[1], texto=" ".join(nuevo.split()))
+    if opcion == "mover":
+        if len(ctx.args) < 3 or not (ctx.args[1].isdigit() and ctx.args[2].isdigit()):
+            return textos.REGLA_FORMATO
+        if not normas.mover(ctx.db, ctx.com_id, int(ctx.args[1]), int(ctx.args[2]), ctx.tema.carpeta):
+            return textos.REGLA_NO_EXISTE
+        return textos.REGLA_MOVIDA.format(desde=ctx.args[1], hasta=ctx.args[2])
     if opcion == "restaurar":
         normas.restaurar(ctx.db, ctx.com_id)
         return textos.REGLAS_RESTAURADAS

@@ -108,12 +108,22 @@ def staff_actual(lideres: list[str], curadores: list[str]) -> str:
 
 
 STAFF_DESCONOCIDO = "Ahora mismo no puedo ver quién es el staff. Prueba en un rato."
-REGLA_FORMATO = (f"Así: {P}regla añadir texto, {P}regla quitar 2 o {P}regla restaurar "
-                 "(vuelve a las de siempre)")
+REGLA_FORMATO = bloque(
+    seccion("Las normas"),
+    f"[C]{VIÑETA} {P}regla añadir texto ── una nueva al final",
+    f"[C]{VIÑETA} {P}regla editar 2 texto ── cambia la 2",
+    f"[C]{VIÑETA} {P}regla mover 3 1 ── la 3 pasa a ser la primera",
+    f"[C]{VIÑETA} {P}regla quitar 2 ── la quita",
+    f"[C]{VIÑETA} {P}regla restaurar ── vuelven las de siempre",
+    f"[CI]Las ves con {P}reglas. El enlace al blog de normas: {P}config normas",
+)
 REGLA_ANADIDA = "Hecho, norma añadida. Ya hay {total}."
 REGLA_NO_ANADIDA = "No he podido añadirla: como mucho 15 normas de 200 letras cada una."
 REGLA_QUITADA = "Hecho, quitada la norma: {texto}"
 REGLA_NO_EXISTE = f"No hay norma con ese número. Mira la lista con {P}reglas"
+REGLA_EDITADA = "Hecho, la norma {numero} ahora dice: {texto}"
+REGLA_NO_EDITADA = f"No he podido cambiarla: mira el número en {P}reglas (y como mucho 200 letras)."
+REGLA_MOVIDA = "Hecho, la norma {desde} ahora es la {hasta}."
 REGLAS_RESTAURADAS = "Hecho, vuelven a estar las normas de siempre."
 
 
