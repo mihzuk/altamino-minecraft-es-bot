@@ -38,7 +38,7 @@ class Base(unittest.TestCase):
         self.addCleanup(self.db.cerrar)
         self.db.registrar_mensaje("123", "uid-steve", "Steve")
         self.db.registrar_mensaje("123", "uid-alex", "Alex")
-        self.mobs = coleccion.catalogo()
+        self.mobs = coleccion.de_tema()
 
     def c(self, texto, autor="uid-steve", nick="Steve", **datos):
         ctx = comandos.Contexto(args=[], autor_id=autor, autor_nick=nick, com_id="123", db=self.db, **datos)
@@ -56,7 +56,7 @@ class Base(unittest.TestCase):
 
 class TestCatalogo(unittest.TestCase):
     def test_bien_escrito(self):
-        mobs = coleccion.catalogo()
+        mobs = coleccion.de_tema()
         self.assertEqual(len(mobs), 40)
         for mob in mobs.values():
             self.assertIn(mob.rareza, RAREZAS, mob.clave)
@@ -156,7 +156,7 @@ class TestExplorar(Base):
 
 class TestComandos(Base):
     def test_explorar_texto_y_espera(self):
-        with mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None: (self.mobs["creeper"], False)):
+        with mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None, **_: (self.mobs["creeper"], False)):
             texto = self.c("!explorar")
         self.assertIn("[CB]Creeper", texto)
         self.assertIn(textos.MOB_NUEVO, texto)
@@ -165,7 +165,7 @@ class TestComandos(Base):
         self.assertEqual(self.c("!explorar pagar"), textos.EXPLORAR_POBRE.format(precio=60, tienes="0"))
 
     def test_explorar_con_tarjeta(self):
-        with mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None: (self.mobs["warden"], True)):
+        with mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None, **_: (self.mobs["warden"], True)):
             respuesta = self.c("!explorar", tarjetas=True)
         self.assertIsInstance(respuesta, comandos.Respuesta)
         self.assertEqual(abrir(respuesta.imagen).format, "JPEG")

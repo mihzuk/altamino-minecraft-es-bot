@@ -353,8 +353,8 @@ ESCENAS: dict[str, Escena] = {
 }
 
 
-#los que solo salen en las tarjetas de los jefes de Sonic: no se venden como fondo de perfil
-SOLO_JEFES = frozenset({"green_hill", "espacio"})
+#los de Sonic (sus jefes y su colección): salen en las tarjetas, pero no se venden como fondo de perfil
+NO_SE_VENDEN = frozenset({"green_hill", "espacio"})
 
 
 def dibujar(lienzo: Image.Image, clave: str, alto: int) -> Escena:

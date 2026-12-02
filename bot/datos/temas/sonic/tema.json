@@ -9,6 +9,16 @@
     "masculina": true
   },
   "palabras": {
+    "!mob creeper": "!mob tails",
+    "!favorito creeper": "!favorito tails",
+    "creeper: su ficha": "tails: su ficha",
+    "creeper: sale en tu perfil": "tails: sale en tu perfil",
+    "tu creeper por su enderman": "tu tails por su knuckles",
+    "creeper por enderman": "tails por knuckles",
+    "warden": "tails",
+    "zombi": "flicky",
+    "mobs": "personajes",
+    "mob": "personaje",
     "Las espadas pegan más fuerte y el escudo a veces para sus golpes: mira las !recetas. ": "",
     "(o !jefe invocar dragón)": "(o !jefe invocar metal)",
     "Construye algo": "Dibuja algo",

@@ -328,7 +328,7 @@ def _vencer(db, combate: Combate, golpe_final: str, azar: random.Random) -> Vict
     #quien más daño hizo encuentra un mob, si el tema del jefe tiene colección
     hallazgo = None
     if datos.tiene(combate.jefe.tema, "mobs.json"):
-        mob, brillante = coleccion.tirar(azar, minima=RAREZA_PREMIO)
+        mob, brillante = coleccion.tirar(azar, minima=RAREZA_PREMIO, carpeta=combate.jefe.tema)
         hallazgo = coleccion.guardar(db, combate.com_id, mejor, mob, brillante)
     return Victoria(combate, premios, golpe_final, mejor, hallazgo)
 

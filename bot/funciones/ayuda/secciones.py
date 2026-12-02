@@ -13,8 +13,11 @@ Seccion = tuple[str, str, list[tuple[str, str]]]
 
 
 def _filtrar(seccion: Seccion, tema: Tema) -> Seccion:
+    """Solo los comandos del tema, y con sus palabras ya puestas: los títulos se escriben luego en
+    versalitas (ᴍᴏʙꜱ) y ahí el tema ya no los reconocería."""
     titulo, de_que_va, filas = seccion
-    return titulo, de_que_va, [fila for fila in filas if disponible(fila[0], tema)]
+    return (tema.adaptar(titulo), tema.adaptar(de_que_va),
+            [(tema.adaptar(comando), tema.adaptar(texto)) for comando, texto in filas if disponible(comando, tema)])
 
 
 def secciones_de(tema: Tema = MINECRAFT) -> dict[str, Seccion]:

@@ -92,7 +92,7 @@ def _datos_tarjeta(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparien
 
 def _favorito(ctx: Contexto, user_id: str, puesto: Apariencia) -> coleccion.Mob | None:
     """Su mob favorito, si aún lo tiene (puede haberlo cambiado o liberado)."""
-    if puesto.favorito is None or puesto.favorito not in coleccion.de(ctx.db, ctx.com_id, user_id):
+    if puesto.favorito is None or puesto.favorito not in coleccion.de(ctx.db, ctx.com_id, user_id, ctx.tema.carpeta):
         return None
     return coleccion.catalogo()[puesto.favorito]
 

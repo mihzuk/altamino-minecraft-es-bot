@@ -99,7 +99,7 @@ SECCIONES_AYUDA = {
         (f"{P}dar", "@alguien 50, o 3 diamante"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
-    "coleccion": ("Colección de mobs", "explora y colecciona los 40 mobs", [
+    "coleccion": ("Colección de mobs", "explora y colecciona todos los mobs", [
         (f"{P}explorar", "sal a buscar mobs"),
         (f"{P}coleccion", "tu álbum o el de @alguien"),
         (f"{P}mob", "creeper: su ficha"),
@@ -314,8 +314,8 @@ DETALLES_AYUDA = {
             f"{P}jefe invocar (o {P}jefe invocar dragón) saca uno ahora.",
     "explorar": f"Sales a explorar y te encuentras un mob, que se queda en tu colección. Gratis cada "
                 f"3 horas; si no quieres esperar, {P}explorar pagar cuesta 60 esmeraldas (hasta 10 veces al "
-                "día). Hay 40 mobs: comunes, poco comunes, raros, épicos y legendarios, y a veces salen "
-                "brillantes. Con los 40, título y marco exclusivos.",
+                "día). Hay mobs comunes, poco comunes, raros, épicos y legendarios, y a veces salen "
+                "brillantes. Si los consigues todos, título y marco exclusivos.",
     "coleccion": f"Tu álbum de mobs, o el de otro con {P}coleccion @alguien. {P}top-coleccion, los mejores.",
     "adivina": "Enseño la cara de un mob a medias y quien primero escriba su nombre en el chat gana 15 "
                "esmeraldas. Cada 20 segundos doy una pista; al minuto, digo cuál era.",

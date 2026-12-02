@@ -35,6 +35,7 @@ comunidad tiene la función; si no, no sale ni en `!ayuda`:
 | Archivo | Función |
 |---|---|
 | `retos.json` | El reto semanal (`!desafio`, `!entregar`, `!votarreto`): `{"temas": [...]}`, uno por semana |
+| `mobs.json` | La colección (`!explorar`, `!coleccion`, `!mob`, `!adivina`...): personajes, criaturas o lo que se coleccione en tu comunidad. Cada uno: `clave` (única, también entre temas), `nombre`, `rareza` (`comun`, `poco_comun`, `raro`, `epico` o `legendario`; al menos uno de cada), `lugar` (el paisaje de su tarjeta), un `dato` curioso y su cara en un `dibujo` de 8 × 8 con sus `colores`. Si en tu tema no se llaman «mobs», añade `"mobs": "personajes"` y `"mob": "personaje"` a las `palabras` |
 | `jefes.json` | Los jefes del chat (`!atacar`, `!jefe`, `!top-jefes`). Cada uno: `clave` (única, también entre temas), `nombre`, `lugar` (el paisaje de su tarjeta: los de `bot/dibujo/escenas.py`), `vida` y `premio` por persona, `peso` (lo fácil que es que salga), su cara en un `dibujo` de 8 × 8 letras con sus `colores` (`.` es transparente) y sus frases: `aparece`, `contraataque`, `huye` y `vencido`. Mira el de `sonic` |
 
 Para que sus textos encajen, añade en `palabras` de `tema.json` cómo se llama allí el reto: por

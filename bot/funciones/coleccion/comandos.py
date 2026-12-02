@@ -52,11 +52,12 @@ def _estado(hallazgo: Hallazgo) -> str:
 
 # ---------- !explorar ----------
 
-@comando("explorar", mundo="minecraft")
+@comando("explorar", requiere="mobs")
 async def _explorar(ctx: Contexto):
     pagar = bool(ctx.args) and ctx.args[0].lower() in ("pagar", "ya")
     dia = tiempo.hoy().isoformat()
-    resultado = coleccion.explorar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, dia, pagar=pagar)
+    resultado = coleccion.explorar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, dia, pagar=pagar,
+                                   carpeta=ctx.tema.carpeta)
     if isinstance(resultado, Espera):
         return textos.EXPLORAR_ESPERA.format(
             cuando=escribir_duracion(resultado.hasta - ctx.db.ahora()), precio=coleccion.PRECIO_EXPLORAR,
@@ -74,7 +75,7 @@ async def _anunciar(ctx: Contexto, hallazgo: Hallazgo):
     mob = hallazgo.mob
     nombre = textos.nombre(ctx.autor_nick)
     lugar = coleccion.LUGARES.get(mob.lugar, mob.lugar)
-    progreso = textos.PROGRESO.format(tiene=hallazgo.distintos, total=coleccion.total())
+    progreso = textos.PROGRESO.format(tiene=hallazgo.distintos, total=coleccion.total(ctx.tema.carpeta))
     extra = textos.COLECCION_COMPLETA if hallazgo.completada else ""
     texto = textos.hallazgo(nombre, lugar, mob.nombre, RAREZAS[mob.rareza].nombre, _estado(hallazgo), mob.dato,
                             progreso, hallazgo.brillante) + extra
@@ -87,32 +88,32 @@ async def _anunciar(ctx: Contexto, hallazgo: Hallazgo):
 
 # ---------- !coleccion y !mob ----------
 
-@comando("coleccion", persona=True, mundo="minecraft")
+@comando("coleccion", persona=True, requiere="mobs")
 async def _coleccion(ctx: Contexto):
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
-    suya = coleccion.de(ctx.db, ctx.com_id, user_id)
+    suya = coleccion.de(ctx.db, ctx.com_id, user_id, ctx.tema.carpeta)
     if not suya:
         return textos.COLECCION_VACIA if user_id == ctx.autor_id else textos.COLECCION_VACIA_OTRO.format(nombre=nombre)
-    mobs = coleccion.catalogo().values()
+    mobs = coleccion.de_tema(ctx.tema.carpeta).values()
     rarezas = [(r, sum(1 for m in mobs if m.rareza == r and m.clave in suya), sum(1 for m in mobs if m.rareza == r))
                for r in coleccion.ORDEN]
     texto = textos.album(
-        nombre, len(suya), coleccion.total(),
+        nombre, len(suya), coleccion.total(ctx.tema.carpeta),
         [(RAREZAS[r].nombre, [(e.mob.nombre, e.copias, e.brillantes > 0) for e in suya.values() if e.mob.rareza == r],
           todos) for r, _, todos in rarezas])
     casillas = [CasillaAlbum(m.icono, m.rareza, suya[m.clave].copias if m.clave in suya else 0,
                              m.clave in suya and suya[m.clave].brillantes > 0) for m in mobs]
-    pie = textos.PIE_COLECCION.format(nombre=nombre, tiene=len(suya), total=coleccion.total())
+    pie = textos.PIE_COLECCION.format(nombre=nombre, tiene=len(suya), total=coleccion.total(ctx.tema.carpeta))
     return await _con_tarjeta(ctx, texto, pie, tarjeta_album, DatosAlbum(nombre, casillas, rarezas))
 
 
-@comando("mob", mundo="minecraft")
+@comando("mob", requiere="mobs")
 async def _mob(ctx: Contexto):
-    mob = coleccion.buscar(" ".join(ctx.args)) if ctx.args else None
+    mob = coleccion.buscar(" ".join(ctx.args), ctx.tema.carpeta) if ctx.args else None
     if mob is None:
         return textos.MOB_FORMATO
-    entrada = coleccion.de(ctx.db, ctx.com_id, ctx.autor_id).get(mob.clave)
+    entrada = coleccion.de(ctx.db, ctx.com_id, ctx.autor_id, ctx.tema.carpeta).get(mob.clave)
     estado = textos.MOB_TIENES.format(copias=entrada.copias) if entrada else textos.MOB_NO_TIENES
     rareza = RAREZAS[mob.rareza]
     pie = textos.MOB_VALOR.format(valor=rareza.valor)
@@ -124,14 +125,14 @@ async def _mob(ctx: Contexto):
 
 # ---------- !liberar y !favorito ----------
 
-@comando("liberar", mundo="minecraft")
+@comando("liberar", requiere="mobs")
 def _liberar(ctx: Contexto) -> str:
     palabras = list(ctx.args)
     cantidad: int | None = 1
     if palabras and (palabras[-1].isdigit() or palabras[-1].lower() == "todos"):
         cantidad = None if palabras[-1].lower() == "todos" else int(palabras[-1])
         palabras = palabras[:-1]
-    mob = coleccion.buscar(" ".join(palabras)) if palabras else None
+    mob = coleccion.buscar(" ".join(palabras), ctx.tema.carpeta) if palabras else None
     if mob is None or cantidad == 0:
         return textos.LIBERAR_FORMATO
     liberados = coleccion.liberar(ctx.db, ctx.com_id, ctx.autor_id, mob, cantidad)
@@ -142,17 +143,17 @@ def _liberar(ctx: Contexto) -> str:
                                     total=miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id)))
 
 
-@comando("favorito", mundo="minecraft")
+@comando("favorito", requiere="mobs")
 def _favorito(ctx: Contexto) -> str:
     if not ctx.args:
         return textos.FAVORITO_FORMATO
     if ctx.args[0].lower() == "quitar":
         apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, "favorito", None)
         return textos.FAVORITO_QUITADO
-    mob = coleccion.buscar(" ".join(ctx.args))
+    mob = coleccion.buscar(" ".join(ctx.args), ctx.tema.carpeta)
     if mob is None:
         return textos.MOB_FORMATO
-    if mob.clave not in coleccion.de(ctx.db, ctx.com_id, ctx.autor_id):
+    if mob.clave not in coleccion.de(ctx.db, ctx.com_id, ctx.autor_id, ctx.tema.carpeta):
         return textos.FAVORITO_NO_LO_TIENES.format(mob=mob.nombre)
     apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, "favorito", mob.clave)
     return textos.FAVORITO_OK.format(mob=mob.nombre)
@@ -160,16 +161,16 @@ def _favorito(ctx: Contexto) -> str:
 
 # ---------- !intercambiar ----------
 
-def _mob_al_final(palabras: list[str]) -> coleccion.Mob | None:
+def _mob_al_final(palabras: list[str], carpeta: str | None) -> coleccion.Mob | None:
     """El mob escrito al final, aunque delante esté el nick: "@Steve gólem de hierro"."""
     for inicio in range(len(palabras)):
-        mob = coleccion.buscar(" ".join(palabras[inicio:]))
+        mob = coleccion.buscar(" ".join(palabras[inicio:]), carpeta)
         if mob is not None:
             return mob
     return None
 
 
-@comando("intercambiar", persona=True, mundo="minecraft")
+@comando("intercambiar", persona=True, requiere="mobs")
 async def _intercambiar(ctx: Contexto):
     """!intercambiar @alguien creeper por enderman: le ofreces tu creeper por su enderman."""
     palabras = list(ctx.args)
@@ -177,7 +178,7 @@ async def _intercambiar(ctx: Contexto):
     if not ctx.menciones or "por" not in minusculas:
         return textos.INTERCAMBIO_FORMATO
     corte = len(minusculas) - 1 - minusculas[::-1].index("por")
-    da, pide = _mob_al_final(palabras[:corte]), coleccion.buscar(" ".join(palabras[corte + 1:]))
+    da, pide = _mob_al_final(palabras[:corte], ctx.tema.carpeta), coleccion.buscar(" ".join(palabras[corte + 1:]), ctx.tema.carpeta)
     para = ctx.menciones[0]
     if da is None or pide is None:
         return textos.INTERCAMBIO_FORMATO
@@ -225,13 +226,13 @@ def _tapar(dato: str, mob: coleccion.Mob) -> str:
     return dato
 
 
-@comando("adivina", mundo="minecraft")
+@comando("adivina", requiere="mobs")
 async def _adivina(ctx: Contexto):
     if ctx.adivinanzas is None:
         return textos.ADIVINA_NO_DISPONIBLE
     if ctx.adivinanzas.activa(ctx.chat_id) is not None:
         return textos.ADIVINA_YA
-    partida = ctx.adivinanzas.empezar(ctx.chat_id, ctx.com_id)
+    partida = ctx.adivinanzas.empezar(ctx.chat_id, ctx.com_id, carpeta=ctx.tema.carpeta)
     mob = partida.mob
     lugar = coleccion.LUGARES.get(mob.lugar, mob.lugar)
     texto = textos.ADIVINA_INICIO.format(lugar=lugar, segundos=adivina.CADA_PISTA * (adivina.PISTAS + 1))

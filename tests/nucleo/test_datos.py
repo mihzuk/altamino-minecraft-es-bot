@@ -132,8 +132,32 @@ class TestDatos(unittest.TestCase):
                         letras = {c for fila in j["dibujo"] for c in fila} - {"."}
                         self.assertLessEqual(letras, set(j["colores"]))
 
+    def test_colecciones(self):
+        from bot.dibujo.escenas import ESCENAS
+        from bot.funciones.coleccion import coleccion
+        claves = set()
+        for carpeta in CARPETAS:
+            if not datos.tiene(carpeta, "mobs.json"):
+                continue
+            rarezas = set()
+            for m in de(carpeta, "mobs.json")["mobs"]:
+                with self.subTest(tema=carpeta, mob=m.get("clave")):
+                    self.assertTrue(m["nombre"] and m["dato"])
+                    self.assertIn(m["rareza"], coleccion.RAREZAS)
+                    rarezas.add(m["rareza"])
+                    self.assertIn(m["lugar"], coleccion.LUGARES)
+                    self.assertTrue(m["lugar"] in ESCENAS or m["lugar"] == "llanura", m["lugar"])
+                    self.assertNotIn(m["clave"], claves)
+                    claves.add(m["clave"])
+                    self.assertEqual(len(m["dibujo"]), 8)
+                    self.assertTrue(all(len(fila) == 8 for fila in m["dibujo"]))
+                    letras = {c for fila in m["dibujo"] for c in fila} - {"."}
+                    self.assertLessEqual(letras, set(m["colores"]))
+            #al menos uno de cada rareza: los premios de los jefes son épicos o legendarios
+            self.assertEqual(rarezas, set(coleccion.RAREZAS), carpeta)
+
     def test_si_a_un_tema_le_falta_algo_usa_el_de_siempre(self):
-        self.assertEqual(datos.texto("mobs.json", "sonic"), datos.texto("mobs.json", "minecraft"))
+        self.assertEqual(datos.texto("expediciones.json", "sonic"), datos.texto("expediciones.json", "minecraft"))
         self.assertTrue(datos.cargar("logros")["logros"])
 
 

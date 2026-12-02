@@ -21,8 +21,7 @@ SONIC = TEMAS["sonic"]
 SOLO_MINECRAFT = {
     "server", "wiki", "nether", "superficie", "creeper", "minar", "pescar", "talar", "granja",
     "plantar", "cosechar", "expedicion", "elegir", "inventario", "bolsa", "vender", "recetas",
-    "craftear", "misiones", "mercado", "explorar", "coleccion", "mob", "liberar", "intercambiar",
-    "favorito", "adivina", "gatito", "alimentar", "jugar", "cepillar", "novedades",
+    "craftear", "misiones", "mercado", "gatito", "alimentar", "jugar", "cepillar", "novedades",
 }
 
 
@@ -98,7 +97,7 @@ class PruebasComandosPorTema(unittest.TestCase):
         self.assertIsNone(responder("!anillos", db=db))
 
     def test_la_ayuda_solo_ensena_lo_que_hay(self):
-        ayuda = responder("!ayuda", tema=SONIC)
+        ayuda = responder("!ayuda", tema=TEMAS["generico"])
         self.assertNotIn("coleccion", ayuda)
         self.assertIn("coleccion", responder("!ayuda"))
         self.assertEqual(responder("!ayuda-jefes", tema=TEMAS["generico"]), textos.NO_EN_ESTA_COMUNIDAD)
@@ -113,11 +112,12 @@ class PruebasComandosPorTema(unittest.TestCase):
     def test_secciones_y_staff_filtrados(self):
         en_sonic = secciones.secciones_de(SONIC)
         #las que se quedan sin comandos no salen
-        for vacia in ("coleccion", "bigotes"):
+        for vacia in ("bigotes",):
             self.assertNotIn(vacia, en_sonic)
             self.assertIn(vacia, secciones.secciones_de(MINECRAFT))
         comandos = {fila[0] for _, _, filas in en_sonic.values() for fila in filas}
-        self.assertFalse({"!minar", "!server", "!explorar"} & comandos)
+        self.assertFalse({"!minar", "!server", "!granja"} & comandos)
+        self.assertIn("!explorar", comandos)
         staff = {fila[0].split(" ")[0] for fila in secciones.seccion_staff(SONIC)[2]}
         self.assertNotIn("!novedades", staff)
         self.assertIn("!config", staff)
@@ -143,7 +143,7 @@ class PruebasComandosPorTema(unittest.TestCase):
             self.assertTrue(disponible(nombre, MINECRAFT))
             self.assertTrue(disponible(nombre, SONIC))
             self.assertFalse(disponible(nombre, TEMAS["generico"]))
-        self.assertFalse(disponible("top-coleccion", SONIC))
+        self.assertFalse(disponible("top-coleccion", TEMAS["generico"]))
 
     def test_cada_comunidad_saca_sus_jefes(self):
         import random
@@ -155,6 +155,40 @@ class PruebasComandosPorTema(unittest.TestCase):
         self.assertEqual(jefes.buscar("metal", "sonic").clave, "metal_sonic")
         self.assertIsNone(jefes.buscar("wither", "sonic"))
         self.assertEqual(jefes.de_tema("generico"), [])
+
+    def test_la_coleccion_donde_hay_coleccion(self):
+        for nombre in ("explorar", "coleccion", "mob", "liberar", "intercambiar", "favorito", "adivina",
+                       "top-coleccion"):
+            self.assertEqual(COMANDOS[nombre].requiere, "mobs", nombre)
+            self.assertTrue(disponible(nombre, MINECRAFT))
+            self.assertTrue(disponible(nombre, SONIC))
+            self.assertFalse(disponible(nombre, TEMAS["generico"]))
+
+    def test_cada_comunidad_con_sus_personajes(self):
+        import random
+
+        from bot.funciones.coleccion import coleccion
+        azar = random.Random(3)
+        self.assertEqual({coleccion.tirar(azar, carpeta="sonic")[0].tema for _ in range(50)}, {"sonic"})
+        self.assertEqual({coleccion.tirar(azar)[0].tema for _ in range(50)}, {"minecraft"})
+        self.assertEqual(coleccion.buscar("tails", "sonic").clave, "tails")
+        self.assertIsNone(coleccion.buscar("creeper", "sonic"))
+        self.assertEqual(coleccion.total("sonic"), len(coleccion.de_tema("sonic")))
+        self.assertNotEqual(coleccion.total("sonic"), coleccion.total())
+        #como premio de un jefe, de rareza épica o más
+        self.assertIn(coleccion.tirar(azar, minima="epico", carpeta="sonic")[0].rareza, ("epico", "legendario"))
+
+    def test_completar_la_coleccion_de_sonic(self):
+        from bot.funciones.coleccion import coleccion
+        db = nueva_db()
+        personajes = list(coleccion.de_tema("sonic").values())
+        for mob in personajes[:-1]:
+            self.assertFalse(coleccion.guardar(db, "150", "uid", mob, False).completada)
+        ultimo = coleccion.guardar(db, "150", "uid", personajes[-1], False)
+        self.assertTrue(ultimo.completada)
+        self.assertEqual(ultimo.distintos, coleccion.total("sonic"))
+        self.assertEqual(SONIC.adaptar("Adivina el mob"), "Adivina el personaje")
+        self.assertEqual(SONIC.adaptar("!mob creeper"), "!mob tails")
 
     def test_el_reto_con_los_temas_de_su_comunidad(self):
         from bot.funciones.eventos import retos
@@ -186,7 +220,7 @@ class PruebasComandosPorTema(unittest.TestCase):
         db = nueva_db()
         en_sonic = [paso.clave for paso, _ in tutorial.progreso(db, "150", "uid", SONIC)]
         self.assertNotIn("materiales", en_sonic)
-        self.assertNotIn("mob", en_sonic)
+        self.assertIn("mob", en_sonic)
         self.assertIn("diario", en_sonic)
         self.assertEqual(len(tutorial.progreso(db, "302", "uid")), len(tutorial.PASOS))
 
@@ -227,8 +261,9 @@ class PruebasBlogPorTema(unittest.TestCase):
         texto = blog.contenido(None, "1.2.0", "", tema=SONIC)
         self.assertNotIn("esmerald", texto.lower())
         self.assertNotIn("Minecraft", texto)
-        #los jefes sí, con los de Sonic; la colección de mobs aún no
+        #los jefes y la colección, con los de Sonic
         self.assertIn(blog.estilo.titulo_seccion("Jefes"), texto)
+        self.assertIn(blog.estilo.titulo_seccion("Colección de personajes"), texto)
         self.assertNotIn(blog.estilo.titulo_seccion("Colección de mobs"), texto)
         self.assertIn("anillos", texto)
 

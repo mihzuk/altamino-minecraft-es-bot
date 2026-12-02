@@ -60,7 +60,7 @@ PREMIOS_COMPLETA = ("coleccionista", "marco_coleccionista")
 LUGARES = {
     "llanura": "la llanura", "cerezos": "un bosque de cerezos", "desierto": "el desierto",
     "tundra": "la tundra nevada", "oceano": "el océano", "cueva": "una cueva",
-    "nether": "el Nether", "end": "el End",
+    "nether": "el Nether", "end": "el End", "green_hill": "Green Hill", "espacio": "el espacio",
 }
 
 
@@ -76,6 +76,8 @@ class Mob:
     #el dibujo de su cara: 8 filas de letras, y el color de cada letra ("." es transparente)
     dibujo: tuple[str, ...]
     colores: tuple[tuple[str, tuple[int, int, int]], ...]
+    #el tema de donde sale (bot/datos/temas/<tema>/mobs.json)
+    tema: str = datos.TEMA_BASE
 
     @property
     def icono(self) -> tuple[list[str], dict]:
@@ -90,17 +92,28 @@ def _color(hexadecimal: str) -> tuple[int, int, int]:
 
 @cache
 def catalogo() -> dict[str, Mob]:
-    """Todos los mobs, en el orden del archivo (de comunes a legendarios)."""
+    """Los mobs de todos los temas que traen mobs.json, por su clave (única entre todos), en el
+    orden de cada archivo (de comunes a legendarios). Lo que ya tiene alguien se busca por la
+    clave; el tema importa al explorar, en el álbum y para completar la colección."""
     mobs = {}
-    for m in datos.cargar("mobs")["mobs"]:
-        colores = tuple((letra, _color(valor)) for letra, valor in m["colores"].items())
-        mobs[m["clave"]] = Mob(m["clave"], m["nombre"], m["rareza"], m["lugar"], m["dato"],
-                               tuple(m["dibujo"]), colores)
+    for tema in datos.temas():
+        if not datos.tiene(tema, "mobs.json"):
+            continue
+        for m in datos.cargar("mobs", tema)["mobs"]:
+            colores = tuple((letra, _color(valor)) for letra, valor in m["colores"].items())
+            mobs[m["clave"]] = Mob(m["clave"], m["nombre"], m["rareza"], m["lugar"], m["dato"],
+                                   tuple(m["dibujo"]), colores, tema)
     return mobs
 
 
-def total() -> int:
-    return len(catalogo())
+def de_tema(carpeta: str | None = None) -> dict[str, Mob]:
+    """Los mobs (o personajes) de la colección de un tema (sin tema, los de siempre)."""
+    tema = carpeta or datos.TEMA_BASE
+    return {clave: mob for clave, mob in catalogo().items() if mob.tema == tema}
+
+
+def total(carpeta: str | None = None) -> int:
+    return len(de_tema(carpeta))
 
 
 def normalizar(texto: str) -> str:
@@ -108,24 +121,28 @@ def normalizar(texto: str) -> str:
     return "".join(c for c in sin_tildes if not unicodedata.combining(c)).replace(" ", "_")
 
 
-def buscar(texto: str) -> Mob | None:
-    """Un mob por su nombre o su clave, sin importar tildes, mayúsculas ni plurales sencillos."""
+def buscar(texto: str, carpeta: str | None = None) -> Mob | None:
+    """Un mob del tema por su nombre o su clave, sin importar tildes, mayúsculas ni plurales
+    sencillos."""
     buscado = normalizar(texto)
-    for mob in catalogo().values():
+    for mob in de_tema(carpeta).values():
         nombre = normalizar(mob.nombre)
         if buscado in (mob.clave, nombre, nombre + "s", nombre + "es"):
             return mob
     return None
 
 
-def tirar(azar: random.Random | None = None, minima: str | None = None) -> tuple[Mob, bool]:
-    """Un mob al azar según las rarezas, y si sale brillante. minima: la rareza más baja que
-    puede salir (por ejemplo, "epico" como premio)."""
+def tirar(azar: random.Random | None = None, minima: str | None = None,
+          carpeta: str | None = None) -> tuple[Mob, bool]:
+    """Un mob del tema al azar según las rarezas, y si sale brillante. minima: la rareza más
+    baja que puede salir (por ejemplo, "epico" como premio)."""
     azar = generador(azar)
+    mobs = de_tema(carpeta).values()
     desde = ORDEN.index(minima) if minima else 0
-    rarezas = ORDEN[desde:]
+    #solo las rarezas que tiene el tema
+    rarezas = [r for r in ORDEN[desde:] if any(m.rareza == r for m in mobs)]
     rareza = azar.choices(rarezas, weights=[RAREZAS[r].probabilidad for r in rarezas])[0]
-    mob = azar.choice([m for m in catalogo().values() if m.rareza == rareza])
+    mob = azar.choice([m for m in mobs if m.rareza == rareza])
     return mob, azar.random() < PROB_BRILLANTE
 
 
@@ -150,16 +167,16 @@ class Entrada:
         return self.cantidad + self.brillantes
 
 
-def de(db, com_id, user_id: str) -> dict[str, Entrada]:
-    """Lo que tiene, por clave de mob (solo los que tiene)."""
+def de(db, com_id, user_id: str, carpeta: str | None = None) -> dict[str, Entrada]:
+    """Lo que tiene de la colección del tema, por clave de mob (solo los que tiene)."""
     filas = db.filas("SELECT mob, cantidad, brillantes FROM coleccion WHERE com_id = ? AND user_id = ? "
                      "AND cantidad + brillantes > 0", (str(com_id), user_id))
-    mobs = catalogo()
+    mobs = de_tema(carpeta)
     return {f["mob"]: Entrada(mobs[f["mob"]], f["cantidad"], f["brillantes"]) for f in filas if f["mob"] in mobs}
 
 
-def distintos(db, com_id, user_id: str) -> int:
-    return len(de(db, com_id, user_id))
+def distintos(db, com_id, user_id: str, carpeta: str | None = None) -> int:
+    return len(de(db, com_id, user_id, carpeta))
 
 
 def mejores(db, com_id, cantidad: int) -> list[tuple[str, str | None, int]]:
@@ -181,9 +198,10 @@ def _sumar(con, com_id, user_id: str, mob: str, cantidad: int, brillantes: int, 
         (str(com_id), user_id, mob, cantidad, brillantes, ahora))
 
 
-def _premiar_si_completa(db, com_id, user_id: str) -> bool:
-    """Si ya tiene todos los mobs, le da los premios (una sola vez). True si es la primera vez."""
-    if distintos(db, com_id, user_id) < total():
+def _premiar_si_completa(db, com_id, user_id: str, carpeta: str | None = None) -> bool:
+    """Si ya tiene todos los mobs del tema, le da los premios (una sola vez). True si es la
+    primera vez."""
+    if distintos(db, com_id, user_id, carpeta) < total(carpeta):
         return False
     nuevos = 0
     for articulo in PREMIOS_COMPLETA:
@@ -210,14 +228,14 @@ class Hallazgo:
 
 def guardar(db, com_id, user_id: str, mob: Mob, brillante: bool) -> Hallazgo:
     """Mete un mob en su colección."""
-    antes = de(db, com_id, user_id).get(mob.clave)
+    antes = de(db, com_id, user_id, mob.tema).get(mob.clave)
     with db.transaccion() as con:
         _sumar(con, com_id, user_id, mob.clave, 0 if brillante else 1, 1 if brillante else 0, db.ahora())
     if antes is None:
         temporada.sumar(db, com_id, user_id, None, "mob_nuevo")
-    completada = antes is None and _premiar_si_completa(db, com_id, user_id)
+    completada = antes is None and _premiar_si_completa(db, com_id, user_id, mob.tema)
     return Hallazgo(mob, brillante, antes is None, (antes.copias if antes else 0) + 1,
-                    distintos(db, com_id, user_id), completada)
+                    distintos(db, com_id, user_id, mob.tema), completada)
 
 
 # ---------- !explorar ----------
@@ -241,7 +259,7 @@ def _pagadas(db, com_id, user_id: str, dia: str) -> int:
 
 
 def explorar(db, com_id, user_id: str, nickname: str | None, dia: str, pagar: bool = False,
-             azar: random.Random | None = None) -> Hallazgo | Espera | Fallo:
+             azar: random.Random | None = None, carpeta: str | None = None) -> Hallazgo | Espera | Fallo:
     """Una exploración. Si toca la gratis, es gratis (aunque pida pagar). Si no: sin pagar,
     devuelve cuándo toca; pagando, cobra si le llega y no ha pasado del tope del día."""
     ahora = db.ahora()
@@ -260,7 +278,7 @@ def explorar(db, com_id, user_id: str, nickname: str | None, dia: str, pagar: bo
             (str(com_id), user_id, dia))
     else:
         db.poner_espera(com_id, user_id, "explorar", ahora + ESPERA_GRATIS)
-    mob, brillante = tirar(azar)
+    mob, brillante = tirar(azar, carpeta=carpeta)
     return guardar(db, com_id, user_id, mob, brillante)
 
 
@@ -274,7 +292,7 @@ def liberar(db, com_id, user_id: str, mob: Mob, cantidad: int | None) -> tuple[i
     """Libera repetidos normales (nunca el último ni los brillantes) a cambio de esmeraldas.
     cantidad None: todos los repetidos. Devuelve (cuántos, esmeraldas), o None si no tiene
     repetidos que liberar."""
-    entrada = de(db, com_id, user_id).get(mob.clave)
+    entrada = de(db, com_id, user_id, mob.tema).get(mob.clave)
     if entrada is None:
         return None
     #si tiene alguno brillante, puede liberar todos los normales; si no, se queda con uno
@@ -354,4 +372,4 @@ def hacer(db, com_id, intercambio: Intercambio) -> list[str] | None:
             con.execute("UPDATE coleccion SET cantidad = cantidad - 1 WHERE com_id = ? AND user_id = ? AND mob = ?",
                         (str(com_id), quien, sale.clave))
             _sumar(con, com_id, quien, entra.clave, 1, 0, ahora)
-    return [quien for quien in (i.de_id, i.para_id) if _premiar_si_completa(db, com_id, quien)]
+    return [quien for quien in (i.de_id, i.para_id) if _premiar_si_completa(db, com_id, quien, i.da.tema)]

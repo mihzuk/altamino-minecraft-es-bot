@@ -22,13 +22,13 @@ class TestAdivina(unittest.TestCase):
         self.gestor = GestorAdivina(reloj=lambda: self.ahora[0])
         self.db = BaseDeDatos()
         self.addCleanup(self.db.cerrar)
-        self.mobs = coleccion.catalogo()
+        self.mobs = coleccion.de_tema()
 
     def c(self, texto, **datos):
         ctx = comandos.Contexto(args=[], autor_id="uid-steve", autor_nick="Steve", com_id="123", db=self.db,
                                 chat_id="chat-1", adivinanzas=self.gestor, **datos)
         with mock.patch("bot.amino.fotos.descargar_varias", sin_fotos), \
-                mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None: (self.mobs["golem_hierro"], False)):
+                mock.patch("bot.funciones.coleccion.coleccion.tirar", lambda azar=None, **_: (self.mobs["golem_hierro"], False)):
             return asyncio.run(comandos.responder(texto, ctx))
 
     def test_cara_a_medias(self):
