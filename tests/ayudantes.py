@@ -4,6 +4,7 @@ módulo, con tearDownModule), el contexto de un comando y AltAmino de mentira.""
 import asyncio
 import io
 import unittest
+import unittest.mock as mock
 from datetime import UTC
 from types import SimpleNamespace
 

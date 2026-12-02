@@ -1,9 +1,9 @@
 """Pruebas de !estadisticas (staff)."""
 
 import unittest
+import unittest.mock as mock
 from contextlib import contextmanager
 from datetime import date, datetime
-import unittest.mock as mock
 
 from bot import comandos, textos
 from bot.funciones.eventos import resumen

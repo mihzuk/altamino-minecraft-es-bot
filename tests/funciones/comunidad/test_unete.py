@@ -3,8 +3,8 @@
 import asyncio
 import time
 import unittest
-from types import SimpleNamespace
 import unittest.mock as mock
+from types import SimpleNamespace
 
 from bot import comandos, textos
 from tests.ayudantes import (

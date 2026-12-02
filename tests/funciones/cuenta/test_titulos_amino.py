@@ -2,9 +2,9 @@
 
 import asyncio
 import unittest
+import unittest.mock as mock
 from datetime import date
 from types import SimpleNamespace
-import unittest.mock as mock
 
 from bot.funciones.coleccion import coleccion
 from bot.funciones.cuenta import titulos_amino

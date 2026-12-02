@@ -4,9 +4,9 @@ import asyncio
 import io
 import random
 import unittest
+import unittest.mock as mock
 from collections import Counter
 from types import SimpleNamespace
-import unittest.mock as mock
 
 from PIL import Image
 

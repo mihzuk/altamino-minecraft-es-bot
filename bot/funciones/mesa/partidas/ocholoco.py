@@ -125,7 +125,11 @@ class OchoLoco(Partida):
             return Jugada(False, "Con el 8 elige palo: 8p c (picas, corazones, diamantes o tréboles).")
         self.manos[yo].remove(carta)
         self.mesa = carta
-        self.palo = elegido if carta[0] == "8" else carta[1]
+        if carta[0] == "8":
+            assert elegido is not None
+            self.palo = elegido
+        else:
+            self.palo = carta[1]
         self.pases_seguidos = 0
         if not self.manos[yo]:
             return Jugada(True, terminada=True, ganador=self.jugadores[yo])

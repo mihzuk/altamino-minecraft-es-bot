@@ -8,8 +8,8 @@ import base64
 import itertools
 import time
 import unittest
-from datetime import UTC, datetime
 import unittest.mock as mock
+from datetime import UTC, datetime
 
 from altamino.utils import exceptions
 

@@ -3,8 +3,8 @@
 import asyncio
 import random
 import unittest
-from datetime import date, datetime
 import unittest.mock as mock
+from datetime import date, datetime
 
 from bot import comandos, textos
 from bot.funciones.economia import reglas_economia
