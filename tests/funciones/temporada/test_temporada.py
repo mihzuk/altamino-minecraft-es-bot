@@ -3,7 +3,7 @@
 import random
 import unittest
 from datetime import date
-from unittest import mock
+import unittest.mock as mock
 
 from bot import comandos, textos
 from bot.funciones.coleccion import coleccion

@@ -11,7 +11,6 @@
 """
 
 from bot.amino.eventos.bigotes import Bigotes
-from bot.amino.eventos.constantes import *  # noqa: F403
 from bot.amino.eventos.constantes import es_staff
 
 

@@ -1,7 +1,7 @@
 """Pruebas: Misiones."""
 
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 from tests.ayudantes import (
     nueva_db,

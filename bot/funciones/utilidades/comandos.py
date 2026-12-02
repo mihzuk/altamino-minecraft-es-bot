@@ -127,8 +127,8 @@ async def _sugerir(ctx: Contexto) -> str:
         try:
             await ctx.enviar_a(chat_staff, textos.sugerencia_para_staff(
                 sugerencia.id, textos.nombre(sugerencia.nickname), sugerencia.texto))
-        except Exception:
-            pass
+        except Exception as error:
+            log.debug("No pude enviar la sugerencia al chat del staff: %s", error)
     return textos.SUGERIR_OK.format(numero=sugerencia.id)
 
 

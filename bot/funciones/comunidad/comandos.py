@@ -1,5 +1,5 @@
 """Perfil, rankings, agradecimientos, cumpleaños, reglas y llevar a Bigotes a otros chats."""
-
+import logging
 
 from bot import textos
 from bot.amino import api
@@ -19,6 +19,8 @@ from bot.funciones.comunidad import bienvenidas, cumpleanos, equipo, logros, nor
 from bot.funciones.jefes import jefes
 from bot.funciones.staff import chats
 from bot.nucleo import tiempo
+
+log = logging.getLogger(__name__)
 
 
 @comando("reglas")
@@ -247,8 +249,8 @@ async def _unete(ctx: Contexto) -> str:
     if ctx.enviar_a is not None:
         try:
             await ctx.enviar_a(chat_id, textos.SALUDO_UNETE.format(nombre=textos.nombre(ctx.autor_nick)))
-        except Exception:
-            pass
+        except Exception as error:
+            log.debug("No pude enviar el saludo al chat al que me uni: %s", error)
     return textos.UNETE_OK.format(titulo=titulo)
 
 

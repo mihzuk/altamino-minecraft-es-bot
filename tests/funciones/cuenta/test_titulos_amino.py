@@ -4,7 +4,7 @@ import asyncio
 import unittest
 from datetime import date
 from types import SimpleNamespace
-from unittest import mock
+import unittest.mock as mock
 
 from bot.funciones.coleccion import coleccion
 from bot.funciones.cuenta import titulos_amino

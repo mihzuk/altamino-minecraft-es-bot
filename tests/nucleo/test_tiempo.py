@@ -2,7 +2,7 @@
 
 import os
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 from bot.nucleo import tiempo
 from bot.nucleo.tiempo import escribir_duracion, leer_duracion

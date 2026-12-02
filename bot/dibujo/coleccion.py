@@ -143,7 +143,7 @@ def tarjeta_mob(datos: DatosMob, logo: bytes | None = None) -> bytes:
     if datos.pie:
         dibujo.text((caja[2] - 28, caja[3] - 24), datos.pie, font=fuente_pixel(500, 24), fill=TEXTO_GRIS, anchor="rs")
 
-    firma(lienzo, logo, 30, datos.tema)
+    firma(lienzo, logo, 30, datos.tema, visuales.panel)
     return a_jpeg(lienzo)
 
 
@@ -217,5 +217,5 @@ def tarjeta_album(datos: DatosAlbum, logo: bytes | None = None) -> bytes:
             texto_con_sombra(dibujo, (cx + lado - 8, cy + lado - 10), f"x{casilla.copias}", fuente_copias,
                              desplazamiento=2, anchor="rs")
 
-    firma(lienzo, logo, 34, datos.tema)
+    firma(lienzo, logo, 34, datos.tema, visuales.panel)
     return a_jpeg(lienzo)

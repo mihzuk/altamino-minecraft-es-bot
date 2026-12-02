@@ -2,7 +2,7 @@
 
 import asyncio
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 from bot import comandos, textos
 from bot.funciones.coleccion import coleccion

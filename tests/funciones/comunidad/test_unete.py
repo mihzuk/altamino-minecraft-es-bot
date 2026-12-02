@@ -4,7 +4,7 @@ import asyncio
 import time
 import unittest
 from types import SimpleNamespace
-from unittest import mock
+import unittest.mock as mock
 
 from bot import comandos, textos
 from tests.ayudantes import (

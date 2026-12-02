@@ -3,7 +3,7 @@
 import unittest
 from contextlib import contextmanager
 from datetime import date, datetime
-from unittest import mock
+import unittest.mock as mock
 
 from bot import comandos, textos
 from bot.funciones.eventos import resumen

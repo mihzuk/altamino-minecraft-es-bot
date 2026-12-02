@@ -7,6 +7,7 @@ puntos en la mano.
 
 import random
 import re
+from dataclasses import dataclass
 
 from bot.funciones.mesa.partidas.base import Jugada, Jugador, Partida
 
@@ -14,6 +15,25 @@ FICHAS_POR_JUGADOR = 7
 _FICHA = re.compile(r"^([0-6])\s*[-|/ ]\s*([0-6])(?:\s+(izq\w*|der\w*))?$")
 ROBAR = {"robar", "roba", "robo"}
 PASAR = {"pasar", "paso", "pasa"}
+
+
+@dataclass(frozen=True)
+class Robar:
+    """El jugador roba una ficha."""
+
+
+@dataclass(frozen=True)
+class Pasar:
+    """El jugador pasa porque no puede jugar."""
+
+
+@dataclass(frozen=True)
+class PonerFicha:
+    ficha: tuple[int, int]
+    lado: str | None
+
+
+Movimiento = Robar | Pasar | PonerFicha
 
 
 def ficha_texto(ficha: tuple[int, int]) -> str:
@@ -58,12 +78,12 @@ class Domino(Partida):
     def puede_poner(self, jugador: int) -> bool:
         return any(self._encajes(f) for f in self.manos[jugador])
 
-    def leer(self, texto: str):
+    def leer(self, texto: str) -> Movimiento | None:
         texto = " ".join(texto.strip().lower().split())
         if texto in ROBAR:
-            return ("robar",)
+            return Robar()
         if texto in PASAR:
-            return ("pasar",)
+            return Pasar()
         m = _FICHA.match(texto)
         if not m:
             return None
@@ -71,11 +91,11 @@ class Domino(Partida):
         lado = None
         if m.group(3):
             lado = "izquierda" if m.group(3).startswith("izq") else "derecha"
-        return ("poner", (a, b), lado)
+        return PonerFicha((a, b), lado)
 
-    def aplicar(self, movimiento) -> Jugada:
+    def aplicar(self, movimiento: Movimiento) -> Jugada:
         yo = self.turno
-        if movimiento[0] == "robar":
+        if isinstance(movimiento, Robar):
             if self.puede_poner(yo):
                 return Jugada(False, "Tienes alguna ficha que encaja: no hace falta robar.")
             if not self.pozo:
@@ -84,7 +104,7 @@ class Domino(Partida):
             self.manos[yo].sort()
             #robar no pasa el turno: sigue hasta que pueda poner o el pozo se acabe
             return Jugada(True, repite=True)
-        if movimiento[0] == "pasar":
+        if isinstance(movimiento, Pasar):
             if self.puede_poner(yo):
                 return Jugada(False, "Tienes alguna ficha que encaja: no puedes pasar.")
             if self.pozo:
@@ -94,7 +114,7 @@ class Domino(Partida):
             if self.pases_seguidos >= len(self.jugadores):
                 return self._cerrada()
             return Jugada(True)
-        _, ficha, lado = movimiento
+        ficha, lado = movimiento.ficha, movimiento.lado
         if ficha not in self.manos[yo]:
             return Jugada(False, f"No tienes la ficha {ficha_texto(ficha)}.")
         lados = self._encajes(ficha)
