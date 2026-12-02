@@ -56,5 +56,5 @@ async def mensaje(db, ajustes, sub_client, com_id, nick: str | None, en_muro: bo
     y el staff actual. en_muro elige la versión del muro o la del chat."""
     actual = await equipo.actual(sub_client, com_id)
     plantilla = textos.bienvenida_muro if en_muro else textos.bienvenida
-    return plantilla(textos.nombre(nick), normas.lista(db), ajustes.valor("normas"),
+    return plantilla(textos.nombre(nick), normas.lista(db, com_id), ajustes.de(com_id).valor("normas"),
                      actual.lideres, actual.curadores)

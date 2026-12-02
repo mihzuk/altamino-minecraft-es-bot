@@ -16,10 +16,10 @@ log = logging.getLogger("bot")
 class Envio(Estado):
     """Todo lo que escribe Bigotes: formato, mensajes largos partidos, imágenes, privados y el "escribiendo...". Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
-    def dar_formato(self, texto: str, destacando: bool = True) -> str:
+    def dar_formato(self, texto: str, destacando: bool = True, com_id=None) -> str:
         """Todo lo que escribe Bigotes pasa por aquí: centrado, compacto y con lo importante
-        destacado, o sin códigos si el formato está apagado con !config formato no."""
-        if self.ajustes.si("formato"):
+        destacado, o sin códigos si esa comunidad lo apagó con !config formato no."""
+        if self.ajustes.de(com_id).si("formato"):
             return estilo.vestir(texto, destacando)
         return estilo.quitar_formato(texto)
 
@@ -86,7 +86,9 @@ class Envio(Estado):
         va en el primero y cada mención en el trozo donde sale su nombre. Con autor, su nombre
         se etiqueta de verdad (ver etiquetar)."""
         texto, menciones = self.etiquetar(texto, opciones.pop("mentionUserIds", None), autor)
-        trozos = estilo.partir(self.dar_formato(texto, destacando), int(self.ajustes.numero("lineas-mensaje")))
+        com_id = sub_client.comId
+        trozos = estilo.partir(self.dar_formato(texto, destacando, com_id),
+                               int(self.ajustes.de(com_id).numero("lineas-mensaje")))
         try:
             for i, trozo in enumerate(trozos):
                 if i:
@@ -102,7 +104,9 @@ class Envio(Estado):
                             autor: tuple[str, str | None] | None = None) -> None:
         """Imagen y texto en un mismo mensaje (si el texto es largo, lo que no cabe va detrás)."""
         texto, menciones = self.etiquetar(texto, menciones, autor)
-        trozos = estilo.partir(self.dar_formato(texto), int(self.ajustes.numero("lineas-mensaje")))
+        com_id = sub_client.comId
+        trozos = estilo.partir(self.dar_formato(texto, com_id=com_id),
+                               int(self.ajustes.de(com_id).numero("lineas-mensaje")))
         try:
             await api.enviar_imagen(sub_client, sub_client.comId, chat_id, trozos[0], imagen, reply_id, menciones)
             for trozo in trozos[1:]:
@@ -143,7 +147,7 @@ class Envio(Estado):
         no sirve (porque esa persona lo dejó), se abre otro."""
         com_id = str(sub_client.comId)
         clave = f"privado:{com_id}:{user_id}"
-        texto = self.dar_formato(texto)
+        texto = self.dar_formato(texto, com_id=com_id)
         chat_privado = self.db.ajuste(clave)
         if chat_privado:
             try:

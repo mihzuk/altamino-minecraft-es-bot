@@ -301,15 +301,15 @@ def _regla(ctx: Contexto) -> str:
     """!regla añadir texto, !regla quitar 2 o !regla restaurar."""
     opcion = ctx.args[0].lower() if ctx.args else ""
     if opcion in ("añadir", "anadir", "poner", "nueva"):
-        if not normas.anadir(ctx.db, " ".join(ctx.args[1:])):
+        if not normas.anadir(ctx.db, ctx.com_id, " ".join(ctx.args[1:])):
             return textos.REGLA_NO_ANADIDA
-        return textos.REGLA_ANADIDA.format(total=len(normas.lista(ctx.db)))
+        return textos.REGLA_ANADIDA.format(total=len(normas.lista(ctx.db, ctx.com_id)))
     if opcion in ("quitar", "borrar"):
         if len(ctx.args) < 2 or not ctx.args[1].isdigit():
             return textos.REGLA_FORMATO
-        quitada = normas.quitar(ctx.db, int(ctx.args[1]))
+        quitada = normas.quitar(ctx.db, ctx.com_id, int(ctx.args[1]))
         return textos.REGLA_QUITADA.format(texto=quitada) if quitada else textos.REGLA_NO_EXISTE
     if opcion == "restaurar":
-        normas.restaurar(ctx.db)
+        normas.restaurar(ctx.db, ctx.com_id)
         return textos.REGLAS_RESTAURADAS
     return textos.REGLA_FORMATO

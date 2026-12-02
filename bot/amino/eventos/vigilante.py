@@ -122,8 +122,9 @@ class Vigilante(Miembros, Cuenta):
         for com_id, chat_id in resumen.toca_publicar(self.db):
             try:
                 sub_client = self.client.get_community_client(int(com_id))
-                foto = await self.foto_del_bot(sub_client, com_id) if self.ajustes.si("tarjetas") else None
-                respuesta = await comandos.mensaje_resumen(self.db, com_id, sub_client, foto, self.ajustes.si("tarjetas"))
+                foto = await self.foto_del_bot(sub_client, com_id) if self.ajustes.de(com_id).si("tarjetas") else None
+                respuesta = await comandos.mensaje_resumen(self.db, com_id, sub_client, foto,
+                                                           self.ajustes.de(com_id).si("tarjetas"))
                 if isinstance(respuesta, comandos.Respuesta) and respuesta.imagen:
                     await self.enviar_imagen(sub_client, chat_id, textos.PIE_TOP.format(
                         subtitulo=textos.SUBTITULO_RESUMEN), respuesta.imagen)
@@ -213,7 +214,7 @@ class Vigilante(Miembros, Cuenta):
             combate = suceso.combate
             try:
                 sub_client = self.client.get_community_client(int(combate.com_id))
-                tarjetas = self.ajustes.si("tarjetas") and isinstance(suceso, jefes_mod.Aparicion)
+                tarjetas = self.ajustes.de(combate.com_id).si("tarjetas") and isinstance(suceso, jefes_mod.Aparicion)
                 foto = await self.foto_del_bot(sub_client, combate.com_id) if tarjetas else None
                 respuesta = await comandos.jefes.anuncio(suceso, foto, tarjetas, self.db.ahora())
                 await self.contestar(sub_client, combate.chat_id, respuesta)

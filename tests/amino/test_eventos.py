@@ -201,7 +201,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento(tipo=101, nick="Alex"))
         #quien entra queda etiquetado de verdad (le llega el aviso)
         self.assertEqual(sub.enviados[0]["mensaje"],
-                         v(textos.bienvenida(mencion("Alex"), normas.lista(self.db), "", [], [])))
+                         v(textos.bienvenida(mencion("Alex"), normas.lista(self.db, "123"), "", [], [])))
         self.assertEqual(sub.enviados[0]["menciones"], ["uid-usuario"])
 
     async def test_filtra_por_comunidad(self):
@@ -210,6 +210,23 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados, [])
         await client.call(evento("!ayuda", comId=999))
         self.assertEqual(len(sub.enviados), 1)
+
+    async def test_varias_comunidades_cada_una_con_sus_ajustes(self):
+        client, sub = self.preparar(comunidad_id="123,456", espera=0)
+
+        #como el de verdad: el cliente de cada comunidad lleva su comId
+        def cliente_de(comId=None, aminoId=None):
+            sub.comId = comId
+            return sub
+        client.get_community_client = cliente_de
+        await client.call(evento("!ayuda", comId=789))
+        self.assertEqual(sub.enviados, [])
+        #el staff de la 456 apaga el formato allí; en la 123 sigue igual
+        await client.call(evento("!config formato no", comId=456, rol=100))
+        await client.call(evento("!ayuda", comId=456))
+        self.assertNotIn("[C", sub.enviados[-1]["mensaje"])
+        await client.call(evento("!ayuda", comId=123))
+        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.AYUDA))
 
     async def test_antispam_comandos(self):
         client, sub = self.preparar()

@@ -23,7 +23,7 @@ from bot.nucleo import tiempo
 @comando("reglas")
 def _reglas(ctx: Contexto) -> str:
     enlace = ctx.ajustes.valor("normas") if ctx.ajustes else ""
-    return textos.reglas(normas.lista(ctx.db), enlace)
+    return textos.reglas(normas.lista(ctx.db, ctx.com_id), enlace)
 
 
 @comando("staff")

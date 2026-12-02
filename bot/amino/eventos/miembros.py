@@ -19,11 +19,12 @@ class Miembros(Mensajes):
     async def revisar_bienvenidas(self) -> None:
         """Da la bienvenida en el muro a quien ha entrado en la comunidad desde la última vez. De
         paso cuenta la gente nueva para el anti-raid."""
-        dar_bienvenida, anti_raid = self.ajustes.si("bienvenida-muro"), self.ajustes.si("anti-raid")
-        if not dar_bienvenida and not anti_raid:
-            return
         ahora = time.time()
         for com_id in list(self.comunidades):
+            ajustes = self.ajustes.de(com_id)
+            dar_bienvenida, anti_raid = ajustes.si("bienvenida-muro"), ajustes.si("anti-raid")
+            if not dar_bienvenida and not anti_raid:
+                continue
             if ahora - self.ultima_revision_miembros.get(com_id, 0) < c.INTERVALO_BIENVENIDAS:
                 continue
             self.ultima_revision_miembros[com_id] = ahora
@@ -43,7 +44,7 @@ class Miembros(Mensajes):
             for user_id, nick in saludar:
                 try:
                     texto = await bienvenidas_mod.mensaje(self.db, self.ajustes, sub_client, com_id, nick, en_muro=True)
-                    texto = self.dar_formato(texto)
+                    texto = self.dar_formato(texto, com_id=com_id)
                     await api.comentar_en_muro(sub_client, com_id, user_id, texto)
                     log.info("Bienvenida en el muro de %s", textos.nombre(nick))
                 except Exception as error:
@@ -51,7 +52,7 @@ class Miembros(Mensajes):
 
     def al_borrarse(self, por_moderacion: bool):
         async def manejador(event):
-            if self.config.comunidad_id and str(event.comId) != str(self.config.comunidad_id):
+            if not self.config.atiende(event.comId):
                 return
             msg = event.message
             message_id = msg.messageId or (msg.data or {}).get("deletedMessageId")
@@ -85,7 +86,7 @@ class Miembros(Mensajes):
         chat_id = aviso.chatId
         if not chat_id or event.sub_client is None:
             return
-        if self.config.comunidad_id and str(event.comId) != str(self.config.comunidad_id):
+        if not self.config.atiende(event.comId):
             return
         quien = aviso.nickname or aviso.author.nickname
         fallo, titulo, tipo = await comandos.comunidad.entrar_en_chat(
@@ -107,7 +108,7 @@ class Miembros(Mensajes):
         await self.enviar(event.sub_client, chat_id, saludo)
 
     async def al_salir_alguien(self, event):
-        if not self.ajustes.si("despedida") or self.debe_ignorar(event):
+        if not self.ajustes.de(event.comId).si("despedida") or self.debe_ignorar(event):
             return
         if not self.limite_despedidas.permitir(event.message.chatId, event.message.author.userId):
             return

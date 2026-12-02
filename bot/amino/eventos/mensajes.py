@@ -59,7 +59,7 @@ class Mensajes(Moderacion):
         #y los eventos que no tienen comunidad
         if event.message.author.userId == self.client.userId:
             return True
-        if self.config.comunidad_id and str(event.comId) != str(self.config.comunidad_id):
+        if not self.config.atiende(event.comId):
             return True
         if event.sub_client is None:
             return True
@@ -177,7 +177,7 @@ class Mensajes(Moderacion):
                                   textos.nombre(autor.nickname), msg.content)
         #para que las tarjetas salgan antes: la foto de quien escribe y la de Bigotes se van
         #descargando en segundo plano, y cuando alguien pida !perfil o !top ya están listas
-        if self.ajustes.si("tarjetas"):
+        if self.ajustes.de(event.comId).si("tarjetas"):
             fotos.precargar(getattr(autor, "icon", None))
             asyncio.create_task(self.precargar_foto_bot(event.sub_client, event.comId))
 
@@ -209,7 +209,7 @@ class Mensajes(Moderacion):
         """Un movimiento de una partida, el blackjack, la encadenada, adivina el mob o una letra
         del ahorcado. True si algún juego se ha quedado con el mensaje."""
         respuesta_juego = comandos.mesa.jugar_mensaje(self.db, self.partidas, str(event.comId), msg.chatId,
-                                                      autor.userId, msg.content, self.ajustes.si("tarjetas"))
+                                                      autor.userId, msg.content, self.ajustes.de(event.comId).si("tarjetas"))
         if respuesta_juego is None:
             respuesta_juego = comandos.casino.jugar_blackjack(self.db, self.blackjack, str(event.comId), msg.chatId,
                                                               autor.userId, autor.nickname, msg.content)
@@ -228,7 +228,7 @@ class Mensajes(Moderacion):
 
     async def atender_mencion(self, event, msg, autor) -> None:
         """Si mencionan a Bigotes (y su IA está encendida), contesta. Gasta el anti-spam."""
-        if self.client.userId in (msg.mentionUserIds or []) and self.ajustes.si("ia") and msg.content:
+        if self.client.userId in (msg.mentionUserIds or []) and self.ajustes.de(event.comId).si("ia") and msg.content:
             self.limite_comandos.espera = self.ajustes.numero("espera")
             if not self.limite_comandos.permitir(msg.chatId, autor.userId):
                 return
@@ -236,7 +236,7 @@ class Mensajes(Moderacion):
             if pregunta:
                 await self.escribiendo(event.comId, msg.chatId)
                 texto = await comandos.utilidades.charlar(
-                    self.db, self.ajustes, self.cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
+                    self.db, self.ajustes.de(event.comId), self.cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
                     pregunta)
                 if texto:
                     await self.enviar(event.sub_client, msg.chatId, texto, autor=(autor.userId, autor.nickname), replyId=msg.messageId)
@@ -269,7 +269,7 @@ class Mensajes(Moderacion):
             event.sub_client, chat_id, texto, mentionUserIds=menciones or None)
         ctx.respondido = self.respondido_de(msg)
         #para firmar las tarjetas con la foto de Bigotes (solo en los comandos que dibujan una)
-        con_tarjeta = self.ajustes.si("tarjetas") and (separado[0] in c.COMANDOS_CON_TARJETA or separado[0].startswith("top"))
+        con_tarjeta = self.ajustes.de(event.comId).si("tarjetas") and (separado[0] in c.COMANDOS_CON_TARJETA or separado[0].startswith("top"))
         if con_tarjeta or separado[0] in c.COMANDOS_LENTOS:
             await self.escribiendo(event.comId, msg.chatId)
         if con_tarjeta:
@@ -315,8 +315,8 @@ class Mensajes(Moderacion):
             trivia=self.trivia,
             encuestas=self.encuestas,
             sub_client=event.sub_client,
-            tarjetas=self.ajustes.si("tarjetas"),
-            ajustes=self.ajustes,
+            tarjetas=self.ajustes.de(event.comId).si("tarjetas"),
+            ajustes=self.ajustes.de(event.comId),
             propuestas=self.propuestas,
             partidas=self.partidas,
             ahorcados=self.ahorcados,

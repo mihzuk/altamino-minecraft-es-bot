@@ -49,6 +49,9 @@ def _numero(nombre: str, por_defecto: float) -> float:
 
 @dataclass(frozen=True)
 class Config:
+    """La configuración de arranque. comunidad_id es BOT_COMUNIDAD_ID tal cual: una comunidad
+    (302), varias separadas por comas (302,150) o vacío (cualquiera donde esté)."""
+
     email: str
     password: str
     device_id: str | None
@@ -73,6 +76,15 @@ class Config:
     #solo va en el .env del servidor
     ia_clave: str = ""
     ia_url: str = "https://api.groq.com/openai/v1/chat/completions"
+
+    @property
+    def comunidades(self) -> tuple[str, ...]:
+        """Las comunidades de BOT_COMUNIDAD_ID, en su orden (la primera es la principal)."""
+        return tuple(c.strip() for c in str(self.comunidad_id).split(",") if c.strip())
+
+    def atiende(self, com_id) -> bool:
+        """Si Bigotes trabaja en esa comunidad (sin BOT_COMUNIDAD_ID, en todas)."""
+        return not self.comunidades or str(com_id) in self.comunidades
 
     @classmethod
     def desde_entorno(cls) -> "Config":
