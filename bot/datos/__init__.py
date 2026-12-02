@@ -43,6 +43,12 @@ def texto(archivo: str, tema: str | None = None) -> str:
     raise FileNotFoundError(f"No hay {archivo} en ningún tema ni en bot/datos")
 
 
+def tiene(tema: str, archivo: str) -> bool:
+    """Si el tema trae ese archivo él mismo (sin mirar el de siempre): así sabe Bigotes qué
+    funciones hay en cada comunidad (con retos.json, el reto semanal)."""
+    return os.path.isfile(os.path.join(CARPETA_TEMAS, tema, archivo))
+
+
 def temas() -> list[str]:
     """Las carpetas de temas (sin la plantilla ni nada que empiece por _)."""
     return sorted(nombre for nombre in os.listdir(CARPETA_TEMAS)

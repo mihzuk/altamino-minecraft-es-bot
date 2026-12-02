@@ -27,6 +27,19 @@ sus datos curiosos, sus frases. Crear uno no necesita programar:
 | `roleplay.json` | Las frases de cada acción (`!abrazar`, `!bailar`...). `{de}` es quien lo hace y `{para}`, a quien. Tienen que estar todas las acciones de la plantilla |
 | `personalidad.txt` | Cómo habla Bigotes con la IA (`!bigotes`). Deja las normas del final tal cual |
 
+## Archivos que dan funciones (opcionales)
+
+Algunas funciones solo están en los temas que traen sus datos. Si tu tema trae el archivo, tu
+comunidad tiene la función; si no, no sale ni en `!ayuda`:
+
+| Archivo | Función |
+|---|---|
+| `retos.json` | El reto semanal (`!desafio`, `!entregar`, `!votarreto`): `{"temas": [...]}`, uno por semana |
+
+Para que sus textos encajen, añade en `palabras` de `tema.json` cómo se llama allí el reto: por
+ejemplo `"reto de construcción": "reto de fanart"` y `"Arquitecto de la semana": "Artista de la semana"`
+(mira el `tema.json` de `sonic`).
+
 ## tema.json
 
 ```json

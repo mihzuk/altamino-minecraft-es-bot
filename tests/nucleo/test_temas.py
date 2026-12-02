@@ -23,7 +23,7 @@ SOLO_MINECRAFT = {
     "plantar", "cosechar", "expedicion", "elegir", "inventario", "bolsa", "vender", "recetas",
     "craftear", "misiones", "mercado", "explorar", "coleccion", "mob", "liberar", "intercambiar",
     "favorito", "adivina", "top-coleccion", "gatito", "alimentar", "jugar", "cepillar", "atacar",
-    "jefe", "top-jefes", "desafio", "entregar", "entregas", "votarreto", "novedades",
+    "jefe", "top-jefes", "novedades",
 }
 
 
@@ -127,6 +127,22 @@ class PruebasComandosPorTema(unittest.TestCase):
             self.assertEqual(COMANDOS[nombre].mundo, "minecraft", nombre)
             self.assertTrue(disponible(nombre, MINECRAFT))
             self.assertFalse(disponible(nombre, SONIC), nombre)
+
+    def test_lo_que_necesita_datos_esta_si_el_tema_los_trae(self):
+        for nombre in ("desafio", "entregar", "entregas", "votarreto"):
+            self.assertEqual(COMANDOS[nombre].requiere, "retos")
+            for clave in ("minecraft", "sonic", "generico"):
+                self.assertTrue(disponible(nombre, TEMAS[clave]), (nombre, clave))
+        #un tema sin retos.json no tiene reto semanal
+        sin_retos = temas.leer("pokemon", {"nombre": "Pokémon"})
+        self.assertFalse(disponible("desafio", sin_retos))
+
+    def test_el_reto_con_los_temas_de_su_comunidad(self):
+        from bot.funciones.eventos import retos
+        self.assertIn("Sonic en pixel art", retos.temas("sonic"))
+        self.assertNotIn("Sonic en pixel art", retos.temas("minecraft"))
+        self.assertEqual(SONIC.adaptar("un reto de construcción"), "un reto de fanart")
+        self.assertEqual(SONIC.adaptar("se pone a construir"), "se pone a construir")
 
     def test_lo_general_esta_en_todas(self):
         for nombre in ("ayuda", "diario", "trivia", "perfil", "config", "gracias", "encuesta"):

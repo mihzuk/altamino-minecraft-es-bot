@@ -1,8 +1,28 @@
 {
   "nombre": "Sonic",
-  "mundos": ["sonic"],
-  "moneda": {"singular": "anillo", "plural": "anillos", "masculina": true},
-  "palabras": {"Minecraft": "Sonic", "creepers": "badniks", "creeper": "badnik"},
-  "alias": {"anillos": "esmeraldas", "top-anillos": "top-esmeraldas"},
+  "mundos": [
+    "sonic"
+  ],
+  "moneda": {
+    "singular": "anillo",
+    "plural": "anillos",
+    "masculina": true
+  },
+  "palabras": {
+    "Construye algo": "Dibuja algo",
+    "¡a construir!": "¡a dibujar!",
+    "por construir": "por participar",
+    "reto de construcción": "reto de fanart",
+    "tema de construcción": "tema de fanart",
+    "tu construcción": "tu fanart",
+    "Arquitecto de la semana": "Artista de la semana",
+    "Minecraft": "Sonic",
+    "creepers": "badniks",
+    "creeper": "badnik"
+  },
+  "alias": {
+    "anillos": "esmeraldas",
+    "top-anillos": "top-esmeraldas"
+  },
   "presentacion": "También tengo trivia de Sonic, juegos para dos, anillos, casino, clanes, temporadas, encuestas, sorteos y eventos."
 }

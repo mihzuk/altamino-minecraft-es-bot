@@ -138,7 +138,7 @@ class Vigilante(Miembros, Cuenta):
 
     async def revisar_retos(self) -> None:
         """Cada lunes: los resultados del reto de la semana pasada y el tema del nuevo."""
-        for resultados, nuevo in retos_mod.toca(self.db):
+        for resultados, nuevo in retos_mod.toca(self.db, carpeta_de=lambda com_id: temas.de(self.ajustes.de(com_id)).carpeta):
             sub_client = self.client.get_community_client(int(nuevo.com_id))
             for resultado in resultados:
                 try:
