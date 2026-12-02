@@ -111,6 +111,17 @@ horas, súbelo a un hosting de Python (Bigotes vive en [Wispbyte](https://wispby
 plan gratis), a un VPS o a un ordenador que no se apague. En el servidor, el `.env` se crea a mano
 igual que en el paso 2.
 
+**Con Docker** (en un VPS o en casa) no hace falta instalar Python: basta con el `.env` del paso
+2 y el [`docker-compose.yml`](docker-compose.yml) del repositorio, en la misma carpeta:
+
+```bash
+docker compose up -d        # lo enciende y lo vuelve a encender si se cae
+docker compose logs -f      # su consola
+```
+
+Cada versión publica su imagen en `ghcr.io/mihzuk/altamino-minecraft-es-bot`. Para actualizar:
+`docker compose pull && docker compose up -d`. La base de datos queda en la carpeta `datos/`.
+
 ### Hacerlo de tu comunidad
 
 Bigotes viene pensado para Minecraft, pero casi todo lo propio de Minecraft está en archivos JSON

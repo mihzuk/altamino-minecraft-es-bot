@@ -25,6 +25,7 @@ pip install -r requirements-dev.txt
    python -m unittest
    ruff check .
    mypy
+   coverage run -m unittest && coverage report   # que no baje del 90 %
    ```
    Para probar solo un área: `python -m unittest discover -s tests/funciones/clanes -t .`
 4. Haz el commit empezando por su tipo ([Conventional Commits](https://www.conventionalcommits.org/es/)),
@@ -48,10 +49,21 @@ comparten (bases de datos en memoria, el contexto de un comando, AltAmino de men
 El bot en vivo se despliega desde la rama **`production`**, nunca desde `main`:
 
 ```
-push a main ──► GitHub Actions: ruff + mypy + pruebas (Linux 3.11 y 3.13, Windows 3.13)
+push a main ──► GitHub Actions comprueba, cada cosa en paralelo:
+                  · ruff y actionlint (estilo del código y de los workflows)
+                  · mypy (tipos)
+                  · pruebas en Linux 3.11 y 3.13 y en Windows 3.13
+                  · cobertura: las pruebas recorren al menos el 90 % del código
+                  · pip-audit: ninguna librería con fallos de seguridad conocidos
+                  · arranque desde cero, como alguien nuevo con el README
+                  · la imagen Docker se construye y arranca
                    ├── todo pasa ──► Actions avanza production a ese commit ──► se despliega
                    └── algo falla ──► production no se toca: el bot sigue con la versión buena
 ```
+
+Aparte, CodeQL analiza la seguridad del código en cada push y una vez por semana (los avisos
+salen en la pestaña Security), y Dependabot propone cada mes las versiones nuevas de las
+librerías, de las actions y de la imagen de Python.
 
 - Nadie hace push a `production` a mano: la mueve el último paso del workflow («Pasar a
   production»), y solo hacia delante. `mypy` revisa los tipos (la configuración está en
