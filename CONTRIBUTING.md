@@ -1,6 +1,17 @@
 # Contribuir
 
-¡Gracias por querer mejorar el bot!
+¡Gracias por querer mejorar el bot! Antes de nada, lee el [código de conducta](CODE_OF_CONDUCT.md).
+
+## Formas de ayudar
+
+- **Avisar de un fallo**: abre un issue con la plantilla «Algo no funciona».
+- **Proponer una idea**: con la plantilla «Idea o comando nuevo». Las ideas van al
+  [tablero](https://github.com/users/mihzuk/projects/8).
+- **Preguntar**: con la plantilla «Pregunta», por ejemplo para montar Bigotes en tu comunidad.
+- **Escribir código**: los issues con la etiqueta `good first issue` son buenos para empezar.
+  Haz un fork, una rama, el cambio con sus pruebas y un pull request (los pasos, abajo).
+
+Los problemas de seguridad nunca en un issue público: lee [SECURITY.md](SECURITY.md).
 
 ## Preparar el entorno
 

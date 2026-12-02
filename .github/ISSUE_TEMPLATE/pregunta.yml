@@ -1,0 +1,25 @@
+name: Pregunta
+description: Dudas sobre cómo usar Bigotes o cómo montarlo en tu comunidad
+labels: [pregunta]
+body:
+  - type: textarea
+    id: pregunta
+    attributes:
+      label: Tu pregunta
+      placeholder: ¿Cómo hago que Bigotes solo responda en mi comunidad?
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde usas Bigotes
+      options:
+        - En Minecraft ES (el Bigotes de la comunidad)
+        - En mi propia comunidad (lo monté yo)
+        - Todavía no lo uso
+  - type: textarea
+    id: consola
+    attributes:
+      label: Lo que salió en la consola (si tiene que ver)
+      description: Borra antes cualquier correo, contraseña o Device ID
+      render: text
