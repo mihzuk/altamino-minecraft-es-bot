@@ -2,6 +2,13 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.2.1](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.0...v1.2.1) (2026-12-02)
+
+
+### Arreglos
+
+* Reduce la deuda técnica detectada por CodeQL: desacopla los paneles temáticos, registra fallos recuperables, tipa las jugadas de dominó y ocho loco, y limpia los imports de producción y pruebas ([#16](https://github.com/mihzuk/altamino-minecraft-es-bot/pull/16)).
+
 ## [1.2.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 
