@@ -2,6 +2,26 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.1.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.0.0...v1.1.0) (2026-12-02)
+
+
+### Novedades
+
+* Bigotes atiende varias comunidades a la vez, cada una con sus propios ajustes y normas ([3888549](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/38885492241c62792ae3547cf18fd52100a8f796))
+* Bigotes en varias comunidades, cada una con su tema ([2b87e54](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/2b87e5462edadc0e71f486937a39b66f0d1dfd4f))
+* Bigotes en varias comunidades, cada una con su tema ([2b87e54](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/2b87e5462edadc0e71f486937a39b66f0d1dfd4f))
+* Bigotes publica un blog con todo lo que sabe hacer y lo mantiene al día con cada versión ([0f94619](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/0f9461988f8b595ae2dd8efcfb66182e5f47da3d)), closes [#4](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/4)
+* cada comunidad elige su tema con !config tema (Minecraft o Sonic): moneda, datos y comandos propios ([b5ebfde](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/b5ebfde7f6ad090ccfc4e4b8c1c8f70aa2fd58c4))
+* colección de personajes de Sonic (31, de Flicky a Super Sonic) con sus caras en píxeles ([5cd5390](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/5cd539052045e0df6dcaa916c4f113f213dbdd11))
+* completar los ajustes de comunidad en !config ([#10](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/10)) ([6219b44](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/6219b4491409e46de6155eee2ff140c71adf516f))
+* el reto semanal también en Sonic (fanart) y en el tema genérico (reto creativo) ([3874fec](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/3874fec08576437cde56305fe7d55f94a21338f3))
+* jefes de Sonic (Eggman, Chaos, Metal Sonic, Death Egg Robot e Infinite) con sus paisajes ([a60eec7](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/a60eec73b35cb3e3e7558fbc6e01083745048c43))
+
+
+### Arreglos
+
+* la base de datos vuelve a llamarse datos/bot.db sin perder lo guardado desde el 29/11 ([27de38c](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/27de38c29642a3c7c29539fe34bf1cdb2f62e7b7))
+
 ## 1.0.0 (2026-12-01)
 
 La primera versión con número: todo lo que Bigotes sabe hacer hasta hoy.
