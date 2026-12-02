@@ -306,7 +306,7 @@ async def nick_y_foto(ctx: Contexto, user_id: str) -> tuple[str | None, str | No
 
 
 async def tarjeta_ranking(sub_client, foto_bot: str | None, titulo: str, subtitulo: str,
-                          puestos: list[tuple]) -> bytes:
+                          puestos: list[tuple], tema: str = "minecraft") -> bytes:
     """La tarjeta de un ranking (!top, el resumen semanal...). Cada puesto: (nombre, número,
     unidad, enlace de la foto o None, ID del usuario para buscar la foto si no se sabe)."""
     enlaces = [p[3] for p in puestos]
@@ -320,4 +320,4 @@ async def tarjeta_ranking(sub_client, foto_bot: str | None, titulo: str, subtitu
                 enlaces[i] = getattr(perfil, "icon", None)
     *fotos_puestos, logo = await fotos.descargar_varias([*enlaces, foto_bot])
     filas = [FilaTop(textos.nombre(p[0]), p[1], p[2], foto) for p, foto in zip(puestos, fotos_puestos, strict=True)]
-    return await asyncio.to_thread(tarjeta_top, titulo, subtitulo[:1].upper() + subtitulo[1:], filas, logo)
+    return await asyncio.to_thread(tarjeta_top, titulo, subtitulo[:1].upper() + subtitulo[1:], filas, logo, tema)

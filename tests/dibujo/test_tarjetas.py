@@ -5,8 +5,10 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from PIL import Image
+
 from bot import comandos
-from bot.dibujo import tarjetas
+from bot.dibujo import coleccion, iconos, jefes, tarjetas, visuales
 from tests.ayudantes import (
     abrir,
     foto_de_prueba,
@@ -57,6 +59,32 @@ class TestTarjetas(unittest.TestCase):
         self.assertEqual(comandos.fondo_de_perfil(solo_galeria), "https://f/galeria.png")
         self.assertIsNone(comandos.fondo_de_perfil(nada))
         self.assertIsNone(comandos.fondo_de_perfil(None))
+
+    def test_los_temas_de_comunidad_cambian_el_fondo_de_tarjetas(self):
+        fondos = []
+        for tema in ("minecraft", "sonic", "generico"):
+            lienzo = Image.new("RGB", (1000, 320))
+            visuales.dibujar_fondo(lienzo, tema, 240)
+            fondos.append(lienzo)
+        self.assertNotEqual(fondos[0].getpixel((0, 0)), fondos[1].getpixel((0, 0)))
+        self.assertNotEqual(fondos[0].getpixel((0, 0)), fondos[2].getpixel((0, 0)))
+        self.assertNotEqual(visuales.icono_dato("minecraft", "reputación"),
+                            visuales.icono_dato("sonic", "reputación"))
+
+    def test_todas_las_tarjetas_se_dibujan_en_los_tres_temas(self):
+        for tema in ("minecraft", "sonic", "generico"):
+            imagenes = (
+                tarjetas.tarjeta_top("Top", "Reputación", [tarjetas.FilaTop("Alex", "12")], tema=tema),
+                tarjetas.tarjeta_ship(tarjetas.DatosShip("Alex", "Sonic", 80, "Alexonic", "¡Buena pareja!",
+                                                          tema=tema)),
+                coleccion.tarjeta_mob(coleccion.DatosMob("Flicky", iconos.ANILLO, "comun", "Común",
+                                                          "green_hill", "Un amigo veloz", "¡Nuevo!", tema=tema)),
+                coleccion.tarjeta_album(coleccion.DatosAlbum(
+                    "Alex", [coleccion.CasillaAlbum(iconos.ANILLO, "comun", 1)], tema=tema)),
+                jefes.tarjeta_jefe(jefes.DatosJefe("Eggman", iconos.ANILLO, "green_hill", "¡Apareció!",
+                                                    100, 100, pie="¡A luchar!", tema=tema)),
+            )
+        self.assertTrue(all(abrir(imagen).format == "JPEG" for imagen in imagenes), tema)
 
     def test_nombres_que_se_pueden_dibujar(self):
         casos = {"𝑀𝒶𝓇𝒾𝒾𝓂𝒾𝒶𝓊𝓋✨": "Mariimiauv", "León ‼️": "León !!", "  Steve  ": "Steve",

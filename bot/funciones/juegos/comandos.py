@@ -92,7 +92,7 @@ async def _ship(ctx: Contexto):
     try:
         imagen_a, imagen_b, logo = await fotos.descargar_varias([foto_a, foto_b, ctx.foto_bot])
         imagen = await asyncio.to_thread(tarjeta_ship, DatosShip(
-            nombre_a, nombre_b, porcentaje, pareja, frase, imagen_a, imagen_b), logo)
+            nombre_a, nombre_b, porcentaje, pareja, frase, imagen_a, imagen_b, ctx.tema.clave), logo)
     except Exception:
         return texto
     return Respuesta(textos.PIE_SHIP.format(a=nombre_a, b=nombre_b, porcentaje=porcentaje),

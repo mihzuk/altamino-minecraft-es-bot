@@ -277,25 +277,32 @@ def foto_cuadrada(foto: bytes | None, nombre: str, tamano: int) -> Image.Image:
     return lienzo
 
 
-def foto_en_casilla(lienzo: Image.Image, foto: Image.Image, x: int, y: int, borde: int = 4) -> None:
-    """La foto dentro de una casilla hundida, como un objeto en el inventario."""
-    panel(ImageDraw.Draw(lienzo), (x - borde, y - borde, x + foto.width + borde - 1,
-                                    y + foto.height + borde - 1), CASILLA, borde)
+def foto_en_casilla(lienzo: Image.Image, foto: Image.Image, x: int, y: int, borde: int = 4,
+                    tema: str = "minecraft") -> None:
+    """La foto con el marco visual de la comunidad."""
+    caja = (x - borde, y - borde, x + foto.width + borde - 1, y + foto.height + borde - 1)
+    if tema == "minecraft":
+        panel(ImageDraw.Draw(lienzo), caja, CASILLA, borde)
+    else:
+        from bot.dibujo.visuales import panel as panel_tematico
+
+        panel_tematico(ImageDraw.Draw(lienzo), caja, tema, borde=borde)
     lienzo.paste(foto, (x, y))
 
 
-def logo_bigotes(lienzo: Image.Image, logo: bytes | None, x: int, y: int, tamano: int) -> None:
+def logo_bigotes(lienzo: Image.Image, logo: bytes | None, x: int, y: int, tamano: int,
+                 tema: str = "minecraft") -> None:
     """La foto de perfil de Bigotes en AltAmino; si no se pudo descargar, el gatito dibujado."""
     imagen = abrir(logo)
     if imagen is not None:
         foto_en_casilla(lienzo, ImageOps.fit(imagen, (tamano, tamano), Image.Resampling.LANCZOS),
-                         x, y, 3)
+                         x, y, 3, tema)
         return
     pixel = max(tamano // 16, 1)
     dibujar_icono(lienzo, GATO, x, y + (tamano - 13 * pixel) // 2, pixel)
 
 
-def firma(lienzo: Image.Image, logo: bytes | None, margen: int) -> None:
+def firma(lienzo: Image.Image, logo: bytes | None, margen: int, tema: str = "minecraft") -> None:
     """Bigotes pequeño y su nombre abajo a la derecha (igual en todas las comunidades)."""
     dibujo = ImageDraw.Draw(lienzo)
     fuente = fuente_pixel(500, 24)
@@ -304,7 +311,7 @@ def firma(lienzo: Image.Image, logo: bytes | None, margen: int) -> None:
     y = lienzo.height - margen
     x_texto = lienzo.width - margen - ancho
     texto_con_sombra(dibujo, (x_texto, y), texto, fuente, desplazamiento=2, anchor="lm")
-    logo_bigotes(lienzo, logo, int(x_texto - 50), int(y - 18), 36)
+    logo_bigotes(lienzo, logo, int(x_texto - 50), int(y - 18), 36, tema)
 
 
 #se dibuja a 1000 px de ancho y se reduce a 800 al guardar: en el móvil se ve igual y la
