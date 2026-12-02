@@ -2,6 +2,13 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.2.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+
+### Novedades
+
+* tarjetas con tema y comandos más ágiles ([8ab2497](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/8ab2497975b7075a4ed6cb9a416ca014a58ab9bd))
+
 ## [1.1.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.0.0...v1.1.0) (2026-12-02)
 
 
