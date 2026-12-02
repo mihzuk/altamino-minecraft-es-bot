@@ -2,6 +2,16 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.2.1](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.0...v1.2.1) (2026-12-02)
+
+
+### Arreglos
+
+* ordenar imports y estrechar el tipo de jugada ([2421d41](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/2421d41b1f69aa76a31ee382f4042be283c8d3b7))
+* quitar import de prueba sin uso ([ed319cf](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/ed319cf42b6a03b3c0715bb50e7e30c6239bb8d4))
+* reducir deuda tecnica y alertas de CodeQL ([14ebda4](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/14ebda4d7bdd081827cb5175cc55833970b9145d))
+* reducir deuda técnica y alertas de CodeQL ([79f6194](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/79f61943bc477b192f87aacb2890d5d093cfe15f))
+
 ## [1.2.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 
