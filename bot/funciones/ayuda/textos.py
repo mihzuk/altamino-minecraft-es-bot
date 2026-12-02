@@ -35,10 +35,10 @@ SECCIONES_AYUDA = {
         (f"{P}clanes", "la clasificación de clanes"),
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
-        (f"{P}trivia", "una pregunta de Minecraft"),
+        (f"{P}trivia", "preguntas del tema de la comunidad"),
         (f"{P}juegos", "ajedrez, damas, dominó, ocho loco..."),
         (f"{P}reto", "3raya @alguien: reta a alguien"),
-        (f"{P}ahorcado", "palabras de Minecraft"),
+        (f"{P}ahorcado", "adivina palabras del tema"),
         (f"{P}encadenada", "cada palabra empieza por la última letra"),
         (f"{P}queprefieres", "un dilema para votar"),
         (f"{P}top-trivia", "los que más aciertan"),
@@ -49,7 +49,7 @@ SECCIONES_AYUDA = {
         (f"{P}wiki", "algo: lo busco en la wiki"),
         (f"{P}nether", "x y z: dónde poner el portal"),
         (f"{P}dado", "tiro un dado con la patita"),
-        (f"{P}consejo", "un consejo de minero"),
+        (f"{P}consejo", "un consejo curioso"),
         (f"{P}creeper", "...ssssss"),
     ]),
     "roleplay": ("Roleplay", "abrazos, regalos y más", [
@@ -150,7 +150,7 @@ SECCIONES_AYUDA = {
         (f"{P}entregar", "enlace: tu construcción"),
         (f"{P}entregas", "las de esta semana"),
         (f"{P}votarreto", "2: vota una (fin de semana)"),
-        (f"{P}dato", "un dato curioso de Minecraft"),
+        (f"{P}dato", "un dato curioso del tema"),
     ]),
 }
 #solo para líderes y curadores
@@ -211,7 +211,7 @@ DETALLES_AYUDA = {
             f"tu blog o foto; el fin de semana se vota con {P}votarreto y el número ({P}entregas las muestra). "
             "Quien gane se lleva 300 esmeraldas y el título «Arquitecto de la semana», y todo el que "
             f"participe gana 25. Staff: {P}desafio aquí, {P}desafio no y {P}desafio tema texto.",
-    "dato": f"Un dato curioso de Minecraft. Con {P}dato aquí (staff), uno cada día a mediodía en ese chat.",
+    "dato": f"Un dato curioso del tema de la comunidad. Con {P}dato aquí (staff), uno cada día a mediodía en ese chat.",
     "wiki": f"{P}wiki ajolote busca en la Minecraft Wiki en español y te da el resumen con el enlace.",
     "nether": f"{P}nether 800 64 -240 pasa coordenadas de la Superficie al Nether (se divide entre 8). "
               f"{P}superficie hace lo contrario. La altura es opcional.",

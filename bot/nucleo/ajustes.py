@@ -58,9 +58,11 @@ def grupo_de(clave: str) -> str:
 
 
 AJUSTES: dict[str, Ajuste] = {
-    "prefijo": Ajuste("con qué empiezan los comandos de Bigotes aquí; cámbialo si otro bot ya usa ! (vale "
-                      "uno de " + " ".join(prefijos.SIMBOLOS) + ", o una letra y uno, como b!)", "prefijo",
-                      prefijos.INTERNO),
+    "prefijo": Ajuste("con qué empiezan los comandos de Bigotes aquí; vale uno de "
+                      + " ".join(prefijos.SIMBOLOS)
+                      + ", o una letra y uno, como b!. Si no lo cambias y otra cuenta responde a "
+                      "comandos recientes de dos personas, pruebo automáticamente otro prefijo",
+                      "prefijo", prefijos.INTERNO),
     "formato": Ajuste("usar los códigos de formato de Amino ([C], [B]...)", "si-no", "si", "formato"),
     "lineas-mensaje": Ajuste("cuántas líneas caben en un mensaje antes de que Amino lo corte con «…ver todo» "
                              "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "29"),

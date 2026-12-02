@@ -168,7 +168,7 @@ TOP_SUBTITULOS = {
     "semana": "los más activos de la semana en AltAmino",
     "check": "días seguidos de check-in en AltAmino",
     "quiz": "los mejores en los quizzes de AltAmino",
-    "trivia": "aciertos en la trivia de Minecraft",
+    "trivia": "aciertos en la trivia",
     "mensajes": "mensajes que les he visto escribir",
     "gracias": f"gracias recibidas con {P}gracias",
     "esmeraldas": "los que más esmeraldas tienen",

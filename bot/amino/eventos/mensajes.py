@@ -154,10 +154,24 @@ class Mensajes(Moderacion):
         autor = msg.author
         await self.contar(event, msg, autor)
         await self.revisar_automod(event, msg, autor)
+        ajustes = self.ajustes.de(event.comId)
+        prefijo = ajustes.valor("prefijo")
+        if (not ajustes.cambiado("prefijo") and self.colisiones_prefijo.respuesta_a_comando(
+                event.comId, msg.chatId, msg.messageId, autor.userId, self.client.userId,
+                msg.replyMessage, time.time())):
+            nuevo = prefijos.siguiente(prefijo)
+            ajustes.poner("prefijo", nuevo)
+            await self.enviar(event.sub_client, msg.chatId,
+                              textos.PREFIJO_AUTOMATICO.format(prefijo=nuevo))
+            log.info("Posible choque de prefijo en %s; Bigotes cambia a %s", event.comId, nuevo)
+            return
         #el comando con el prefijo de la comunidad (!config prefijo) pasa a «!»; con otro, es de
         #otro bot y no es para Bigotes (pero cuenta igual para la trivia o el ahorcado)
-        contenido = prefijos.a_interno(msg.content, self.ajustes.de(event.comId).valor("prefijo"))
+        contenido = prefijos.a_interno(msg.content, prefijo)
         separado = comandos.separar(contenido)
+        if separado is not None:
+            self.colisiones_prefijo.registrar(event.comId, msg.chatId, msg.messageId, autor.userId,
+                                              msg.content, prefijo, time.time())
         await self.revisar_afk(event, msg, autor, separado)
         if await self.atender_trivia(event, msg, autor):
             return

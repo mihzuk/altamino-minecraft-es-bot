@@ -314,7 +314,7 @@ def resultado_reto(tema: str, ganadores: list[tuple[str, int]], participantes: i
 
 
 #el dato curioso
-DATO_AQUI = "Hecho: cada día a mediodía publicaré aquí un dato curioso de Minecraft."
+DATO_AQUI = "Hecho: cada día a mediodía publicaré aquí un dato curioso del tema de la comunidad."
 DATO_QUITADO = "Hecho: ya no publico el dato del día."
 
 

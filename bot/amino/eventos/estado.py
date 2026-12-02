@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from bot.nucleo.antispam import Limitador
     from bot.nucleo.config import Config
     from bot.nucleo.db import BaseDeDatos
+    from bot.nucleo.prefijos import DetectorColision
 
 
 class Estado:
@@ -44,6 +45,8 @@ class Estado:
     apagar: Callable[[], None] | None
     #los ajustes de !config
     ajustes: Ajustes
+    #respuestas recientes a comandos, para detectar choques de prefijo sin cambiar uno manual
+    colisiones_prefijo: DetectorColision
 
     #límites de tiempo: entre comandos, bienvenidas y despedidas, avisos de AFK y consultas de nivel
     limite_comandos: Limitador

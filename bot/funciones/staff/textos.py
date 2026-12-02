@@ -271,6 +271,10 @@ def chats_limpiados(dias: int, titulos: list[str]) -> str:
 #al cambiar el prefijo: que se sepa cómo se usa ahora (y cómo recuperarlo)
 PREFIJO_CAMBIADO = ("[C]Desde ahora mis comandos aquí empiezan por {prefijo}: {prefijo}ayuda, {prefijo}config...\n"
                     "[CI]Si alguien lo olvida, que me mencione con la palabra prefijo y se lo digo.")
+PREFIJO_AUTOMATICO = ("[C]Parece que hay otro bot con mi prefijo: una cuenta respondió a comandos de varias "
+                      "personas. Cambio al prefijo {prefijo}: {prefijo}ayuda, {prefijo}config.\n"
+                      "[CI]Si no era otro bot, el staff puede recuperar el prefijo anterior con "
+                      "{prefijo}config prefijo quitar.")
 
 
 #!comandos: lo que el staff apaga en su comunidad

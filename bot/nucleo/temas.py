@@ -19,10 +19,10 @@ género bien puesto («las esmeraldas ganadas» -> «los anillos ganados»).
 
 import json
 import re
-from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from bot import datos
+from bot.dibujo.estilo import versalitas
 
 #el tema de siempre: el de los textos y los datos tal como están escritos
 BASE = datos.TEMA_BASE
@@ -58,20 +58,40 @@ class Tema:
         return self.alias.get(nombre, nombre)
 
     def adaptar(self, texto: str) -> str:
-        """El texto con la moneda y las palabras de esta comunidad."""
+        """El texto con la moneda y las palabras de esta comunidad.
+
+        También reconoce las versalitas de los encabezados. Algunos textos ya llegan aquí con
+        ese estilo aplicado (por ejemplo, los títulos), así que buscar solo las letras normales
+        dejaba escapar nombres como «Minecraft» en los temas de Sonic y genérico.
+        """
         if self.moneda:
             texto = _cambiar_moneda(texto, *self.moneda, self.moneda_masculina)
         for palabra, cambio in self.palabras:
-            texto = re.sub(_patron(palabra), _cambiar_por(cambio), texto, flags=re.IGNORECASE)
+            patron = re.compile(_patron_tema(palabra), re.IGNORECASE)
+
+            def reemplazar(m: re.Match[str]) -> str:
+                if any(c in _LETRAS_VERSALITAS for c in m.group(0)):
+                    return versalitas(cambio)
+                return _como(m.group(0), cambio)
+
+            texto = patron.sub(reemplazar, texto)
         return texto
 
 
-def _patron(palabra: str) -> str:
-    """La palabra entera (no «creeper» dentro de «creepers», ni dentro de !creeper). Si empieza
-    o acaba en espacio (« de Minecraft»), ese lado no hace falta mirarlo."""
+def _patron_tema(palabra: str) -> str:
+    """Una palabra normal o escrita con las versalitas que usa estilo.encabezado()."""
     antes = r"(?<![!\w-])" if palabra[:1].isalnum() else ""
     despues = r"(?!\w)" if palabra[-1:].isalnum() else ""
-    return antes + re.escape(palabra) + despues
+    letras = []
+    for caracter in palabra:
+        if caracter.isalpha():
+            letras.append(f"(?:{re.escape(caracter)}|{re.escape(versalitas(caracter))})")
+        else:
+            letras.append(re.escape(caracter))
+    return antes + "".join(letras) + despues
+
+
+_LETRAS_VERSALITAS = frozenset(versalitas(letra) for letra in "abcdefghijklmnopqrstuvwxyz")
 
 
 def leer(clave: str, info: dict) -> Tema:
@@ -124,11 +144,6 @@ def _como(original: str, nuevo: str) -> str:
     if original[:1].isupper():
         return nuevo[:1].upper() + nuevo[1:]
     return nuevo
-
-
-def _cambiar_por(cambio: str) -> Callable[[re.Match[str]], str]:
-    """Lo que pone re.sub en cada palabra encontrada: el cambio, con sus mayúsculas."""
-    return lambda m: _como(m.group(0), cambio)
 
 
 def _cambiar_moneda(texto: str, singular: str, plural: str, masculina: bool) -> str:
