@@ -81,13 +81,13 @@ def reglas(normas: list[str], enlace: str = "") -> str:
 NORMAS_EN_BIENVENIDA = 3
 
 
-def _resumen_normas(normas: list[str], enlace: str) -> list[str]:
+def resumen_normas(normas: list[str], enlace: str) -> list[str]:
     lineas = [f"{i}. {norma}" for i, norma in enumerate(normas[:NORMAS_EN_BIENVENIDA], start=1)]
     lineas.append(f"[I]Todas las normas: {enlace}" if enlace else f"[I]Todas las normas: {P}reglas")
     return lineas
 
 
-def _lineas_staff(lideres: list[str], curadores: list[str]) -> list[str]:
+def lineas_staff(lideres: list[str], curadores: list[str]) -> list[str]:
     lineas = []
     if lideres:
         lineas.append(f"{VIÑETA} Líderes: " + ", ".join(nombre(n) for n in lideres))
@@ -101,7 +101,7 @@ def staff_actual(lideres: list[str], curadores: list[str]) -> str:
         return STAFF_DESCONOCIDO
     return bloque(
         seccion("El staff de la comunidad"),
-        *_lineas_staff(lideres, curadores),
+        *lineas_staff(lideres, curadores),
         "",
         "Si tienes un problema o una duda, escríbeles",
     )
@@ -120,13 +120,13 @@ REGLAS_RESTAURADAS = "Hecho, vuelven a estar las normas de siempre."
 def bienvenida(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
                curadores: list[str]) -> str:
     """Bienvenida en el chat a quien entra: las normas más importantes, el staff y por dónde empezar."""
-    staff = _lineas_staff(lideres, curadores)
+    staff = lineas_staff(lideres, curadores)
     return bloque(
         encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de la comunidad")
         .replace("{nombre}", nombre_nuevo),
         "",
         seccion("Lo más importante"),
-        *_resumen_normas(normas, enlace),
+        *resumen_normas(normas, enlace),
         *(["", seccion("El staff"), *staff] if staff else []),
         "",
         centrado(f"¿Por dónde empiezo? Escribe {P}empezar y te guío (con premio)"),
@@ -137,13 +137,13 @@ def bienvenida(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[
 def bienvenida_muro(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
                     curadores: list[str]) -> str:
     """Bienvenida en el muro de quien entra en la comunidad."""
-    staff = _lineas_staff(lideres, curadores)
+    staff = lineas_staff(lideres, curadores)
     return bloque(
         encabezado("¡Bienvenido/a, {nombre}!", "a la comunidad").replace("{nombre}", nombre_nuevo),
         centrado("Soy " + NOMBRE_BOT + ", el gato guardián de por aquí"),
         "",
         seccion("Lo más importante"),
-        *_resumen_normas(normas, enlace),
+        *resumen_normas(normas, enlace),
         *(["", seccion("El staff"), *staff] if staff else []),
         "",
         centrado("Pásate por el chat general y escribe " + P + "empezar: te guío paso a paso"),
@@ -313,6 +313,47 @@ DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrar
 
 #cuando alguien se va de un chat (solo si BOT_DESPEDIDA=si)
 DESPEDIDA = "{nombre} se ha ido del chat. ¡Hasta pronto! Bigotes le guarda el sitio. ᓚᘏᗢ"
+
+
+#!bienvenida y !despedida: los textos del staff
+def textos_propios(titulo: str, filas: list[tuple[str, bool, bool]], variables: dict[str, str],
+                   ejemplos: list[str]) -> str:
+    """Cómo están: filas (dónde, si es el del staff, si está encendido), qué variables valen y
+    cómo se cambia."""
+    return bloque(
+        encabezado(titulo, "el texto lo pones tú o uso el mío"),
+        *(f"[C]{'✅' if encendida else '❌'} {donde}: {'el vuestro' if propio else 'el de siempre'}"
+          for donde, propio, encendida in filas),
+        seccion("Lo que puedes poner"),
+        *(f"[C]{VIÑETA} {variable} ── {que}" for variable, que in variables.items()),
+        seccion("Cómo"),
+        *(f"[C]{ejemplo}" for ejemplo in ejemplos),
+    )
+
+
+EJEMPLOS_BIENVENIDA = [
+    f"{P}bienvenida chat ¡Hola, {{usuario}}! Lee las normas: {{normas}}",
+    f"{P}bienvenida muro y el texto para el muro",
+    f"{P}bienvenida probar (o {P}bienvenida probar muro)",
+    f"{P}bienvenida restaurar: vuelve a la de siempre",
+    f"Apagarla: {P}config bienvenida-chat no",
+]
+EJEMPLOS_DESPEDIDA = [
+    f"{P}despedida texto ¡Hasta pronto, {{usuario}}!",
+    f"{P}despedida probar",
+    f"{P}despedida restaurar: vuelve a la de siempre",
+    f"Encenderla: {P}config despedida si",
+]
+TEXTO_OK = "[CB]Hecho ◆ {que}: el vuestro\n[C]Pruébalo con {probar}"
+TEXTO_RESTAURADO = "[CB]Hecho ◆ {que}: el de siempre"
+#por qué no vale un texto (bienvenidas.fallo_del_texto)
+TEXTO_FALLOS = {
+    "vacio": "Falta el texto. Por ejemplo: {ejemplo}",
+    "largo": "Es demasiado largo: como mucho {maximo} letras.",
+    "lineas": "Tiene demasiadas líneas: como mucho {lineas}.",
+}
+TEXTO_VARIABLE_MALA = "No conozco {variable}. Puedes usar: {validas}"
+PRUEBA = "[CI]Así lo vería alguien que entra (contigo de ejemplo):"
 
 
 #logros

@@ -12,9 +12,10 @@ from bot.comandos.base import (
     objetivo_perfil,
     redondeado,
     tarjeta_ranking,
+    tras_palabras,
 )
 from bot.funciones.coleccion import coleccion
-from bot.funciones.comunidad import cumpleanos, equipo, logros, normas, ranking
+from bot.funciones.comunidad import bienvenidas, cumpleanos, equipo, logros, normas, ranking
 from bot.funciones.jefes import jefes
 from bot.funciones.staff import chats
 from bot.nucleo import tiempo
@@ -260,3 +261,72 @@ async def _logros(ctx: Contexto) -> str:
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
     tiene = logros.conseguidos(ctx.db, ctx.com_id, user_id)
     return textos.lista_logros(nombre, [(lg.nombre, lg.descripcion, lg.clave in tiene) for lg in logros.catalogo()])
+
+
+# ---------- !bienvenida y !despedida (staff) ----------
+
+#lo que se escribe en el comando para cada texto: !bienvenida chat, !bienvenida muro, !despedida texto
+_DONDE = {"chat": "chat", "muro": "muro", "texto": "despedida"}
+_NOMBRES = {"chat": "La bienvenida del chat", "muro": "La bienvenida del muro", "despedida": "La despedida"}
+
+
+def _fallo(fallo: str, tipo: str) -> str:
+    if fallo.startswith("{"):
+        validas = bienvenidas.VARIABLES_DESPEDIDA if tipo == "despedida" else tuple(bienvenidas.VARIABLES)
+        return textos.TEXTO_VARIABLE_MALA.format(variable=fallo, validas=", ".join(validas))
+    ejemplo = textos.EJEMPLOS_DESPEDIDA[0] if tipo == "despedida" else textos.EJEMPLOS_BIENVENIDA[0]
+    return textos.TEXTO_FALLOS[fallo].format(ejemplo=ejemplo, maximo=bienvenidas.MAX_LARGO,
+                                            lineas=bienvenidas.MAX_LINEAS)
+
+
+async def _prueba(ctx: Contexto, tipo: str) -> str:
+    """El texto tal cual saldría, con quien lo pide de ejemplo."""
+    if tipo == "despedida":
+        texto = bienvenidas.despedida(ctx.db, ctx.com_id, ctx.autor_nick)
+    else:
+        texto = await bienvenidas.mensaje(ctx.db, ctx.ajustes, ctx.sub_client, ctx.com_id, ctx.autor_nick,
+                                          en_muro=tipo == "muro")
+    return textos.PRUEBA + "\n" + texto
+
+
+async def _textos_propios(ctx: Contexto, tipos: tuple[str, ...], palabra: str, ejemplos: list[str]):
+    """Lo común de !bienvenida y !despedida: enseñar, cambiar, probar y restaurar."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion == "probar":
+        tipo = tipos[1] if len(tipos) > 1 and len(ctx.args) > 1 and ctx.args[1].lower() == "muro" else tipos[0]
+        return await _prueba(ctx, tipo)
+    if opcion == "restaurar":
+        elegido = ctx.args[1].lower() if len(ctx.args) > 1 else ""
+        quitar = [_DONDE[elegido]] if _DONDE.get(elegido) in tipos else list(tipos)
+        for tipo in quitar:
+            bienvenidas.poner(ctx.db, ctx.com_id, tipo, None)
+        return textos.TEXTO_RESTAURADO.format(que=" y ".join(_NOMBRES[t].lower() for t in quitar).capitalize())
+    if _DONDE.get(opcion) in tipos:
+        tipo = _DONDE[opcion]
+        fallo = bienvenidas.poner(ctx.db, ctx.com_id, tipo, tras_palabras(ctx.texto, 1))
+        if fallo is not None:
+            return _fallo(fallo, tipo)
+        probar = f"{textos.PREFIJO}{palabra} probar" + (" muro" if tipo == "muro" else "")
+        return textos.TEXTO_OK.format(que=_NOMBRES[tipo], probar=probar)
+    ajustes = ctx.ajustes
+    encendidos = {"chat": "bienvenida-chat", "muro": "bienvenida-muro", "despedida": "despedida"}
+    filas = [(t if t != "despedida" else "en el chat",
+              bienvenidas.personalizado(ctx.db, ctx.com_id, t) is not None,
+              ajustes is not None and ajustes.si(encendidos[t])) for t in tipos]
+    variables = ({v: bienvenidas.VARIABLES[v] for v in bienvenidas.VARIABLES_DESPEDIDA}
+                 if tipos == ("despedida",) else bienvenidas.VARIABLES)
+    titulo = "La despedida" if tipos == ("despedida",) else "La bienvenida"
+    return textos.textos_propios(titulo, filas, variables, ejemplos)
+
+
+@comando("bienvenida", solo_staff=True)
+async def _bienvenida(ctx: Contexto):
+    """!bienvenida: cómo está. !bienvenida chat texto o !bienvenida muro texto: cambiarla.
+    !bienvenida probar [muro] y !bienvenida restaurar [chat|muro]."""
+    return await _textos_propios(ctx, ("chat", "muro"), "bienvenida", textos.EJEMPLOS_BIENVENIDA)
+
+
+@comando("despedida", solo_staff=True)
+async def _despedida(ctx: Contexto):
+    """!despedida: cómo está. !despedida texto ..., !despedida probar y !despedida restaurar."""
+    return await _textos_propios(ctx, ("despedida",), "despedida", textos.EJEMPLOS_DESPEDIDA)

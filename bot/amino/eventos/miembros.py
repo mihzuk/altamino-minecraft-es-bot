@@ -63,7 +63,7 @@ class Miembros(Mensajes):
         return manejador
 
     async def al_entrar_alguien(self, event):
-        if self.debe_ignorar(event):
+        if self.debe_ignorar(event) or not self.ajustes.de(event.comId).si("bienvenida-chat"):
             return
         if not self.limite_bienvenidas.permitir(event.message.chatId, event.message.author.userId):
             return
@@ -112,8 +112,8 @@ class Miembros(Mensajes):
             return
         if not self.limite_despedidas.permitir(event.message.chatId, event.message.author.userId):
             return
-        nombre = textos.nombre(event.message.author.nickname)
-        await self.enviar(event.sub_client, event.message.chatId, textos.DESPEDIDA.format(nombre=nombre))
+        await self.enviar(event.sub_client, event.message.chatId,
+                          bienvenidas_mod.despedida(self.db, event.comId, event.message.author.nickname))
 
     async def al_fallar(self, error, event):
         log.error("%s: %s", type(error).__name__, error)

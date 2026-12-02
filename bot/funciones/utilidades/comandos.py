@@ -3,7 +3,7 @@
 import logging
 
 from bot import datos, textos
-from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de
+from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de, tras_palabras
 from bot.funciones.utilidades import afk, citas, ia, sugerencias, tags
 from bot.nucleo import temas
 
@@ -67,7 +67,8 @@ def _tag(ctx: Contexto) -> str:
         nombre = ctx.args[1].lower().lstrip(textos.PREFIJO)
         if not tags.nombre_valido(nombre, COMANDOS):
             return textos.TAG_NOMBRE_MALO
-        if not tags.crear(ctx.db, ctx.com_id, nombre, " ".join(ctx.args[2:]), ctx.autor_id):
+        if not tags.crear(ctx.db, ctx.com_id, nombre, tras_palabras(ctx.texto, 2) or " ".join(ctx.args[2:]),
+                          ctx.autor_id):
             return textos.TAG_NO_CREADO.format(maximo=tags.MAX_TAGS)
         return textos.TAG_OK.format(nombre=nombre)
     if opcion == "borrar":

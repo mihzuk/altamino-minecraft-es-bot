@@ -171,7 +171,9 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
     (f"{P}jefe", "aquí o invocar: los jefes"),
     (f"{P}config", "mis ajustes"),
-    (f"{P}regla", "añadir o quitar normas"),
+    (f"{P}regla", "añadir, editar o quitar normas"),
+    (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
+    (f"{P}despedida", "el texto de despedida"),
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
     (f"{P}sugerencias", "las pendientes (o aquí)"),
     (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
@@ -181,6 +183,13 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "bienvenida": f"{P}bienvenida (staff) enseña cómo está. {P}bienvenida chat y el texto cambia la del chat, "
+                  f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}} y {{staff}}, y "
+                  f"varias líneas. {P}bienvenida probar te la enseña y {P}bienvenida restaurar vuelve a la de "
+                  f"siempre. Se apaga con {P}config bienvenida-chat no.",
+    "despedida": f"{P}despedida texto ¡Hasta pronto, {{usuario}}! (staff) cambia la despedida del chat. "
+                 f"{P}despedida probar la enseña y {P}despedida restaurar vuelve a la de siempre. Se enciende "
+                 f"con {P}config despedida si.",
     "modlog": f"{P}modlog aquí (staff): los avisos del automod y del anti-raid llegan a este chat. "
               f"{P}modlog no lo quita. El automod se enciende con {P}config automod si, y cada filtro por "
               "separado (automod-palabras, automod-enlaces, automod-flood, automod-menciones, "
