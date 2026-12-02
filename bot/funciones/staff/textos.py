@@ -1,11 +1,13 @@
 """Herramientas del staff: estado, borrados, novedades, mantenimiento y !config."""
 
 from bot.dibujo.estilo import (
+    CIERRE_MENU,
     VIÑETA,
     bloque,
     centrado,
     cierre,
     encabezado,
+    fila_menu,
     lista,
     seccion,
 )
@@ -106,9 +108,23 @@ def valor_visible(valor: str | None, si_no: bool) -> str:
     return valor or SIN_PONER
 
 
+def config_indice(grupos: list[tuple[str, str, int, int]]) -> str:
+    """!config: el menú de apartados, para que quepa en una pantalla. grupos: (clave del
+    apartado, título, cuántos ajustes tiene, cuántos de sí/no están encendidos)."""
+    return bloque(
+        encabezado("Ajustes de Bigotes", "cada comunidad tiene los suyos"),
+        *(fila_menu(f"{P}config {clave}", f"{titulo}: {total} ajustes, {encendidos} encendidos")
+          for clave, titulo, total, encendidos in grupos),
+        "",
+        f"[CI]Uno solo: {P}config tema",
+        f"[CI]Cambiarlo: {P}config despedida si",
+        CIERRE_MENU,
+    )
+
+
 def config_lista(grupos: list[tuple[str, list[tuple[str, str | None, bool]]]]) -> str:
-    """!config: los ajustes por apartados, uno por línea (para qué sirve cada uno lo dice
-    !config y su nombre). grupos: (apartado, [(clave, valor, si es si/no)])."""
+    """!config moderacion: los ajustes de un apartado, uno por línea (para qué sirve cada uno lo
+    dice !config y su nombre). grupos: (apartado, [(clave, valor, si es si/no)])."""
     lineas = [encabezado("Ajustes de Bigotes")]
     for titulo, filas in grupos:
         lineas.append(seccion(titulo))

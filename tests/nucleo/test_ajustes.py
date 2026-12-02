@@ -59,16 +59,35 @@ class TestAjustes(unittest.TestCase):
         self.c("!config zona-horaria Europe/Madrid")
         self.assertEqual(tiempo.ahora().tzinfo.key, "Europe/Madrid")
 
-    def test_lista_y_solo_staff(self):
-        lista = self.c("!config")
-        for clave in ("formato", "tarjetas", "espera", "zona-horaria", "normas"):
-            self.assertIn(clave, lista)
-        #los si/no se ven con ✅ y ❌, por apartados, y sin detalles técnicos ni del servidor
-        self.assertIn("✅ formato", lista)
-        self.assertIn("❌ automod", lista)
-        self.assertIn("[CU]Moderación", lista)
+    def test_menu_y_submenus(self):
+        from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
+        #!config: solo los apartados, para que quepa en una pantalla
+        menu = self.c("!config")
+        for clave in GRUPOS:
+            self.assertIn(f" {clave} ──", menu)
+        self.assertNotIn("✅", menu)
+        self.assertLessEqual(len(menu.splitlines()), 29)
+        #cada submenú, con sus ajustes y nada más
+        vistos = set()
+        for clave, titulo in GRUPOS.items():
+            sub = self.c(f"!config {clave}")
+            self.assertLessEqual(len(sub.splitlines()), 29, clave)
+            for ajuste in AJUSTES:
+                if ajuste in OCULTOS:
+                    continue
+                if grupo_de(ajuste) == titulo:
+                    self.assertIn(ajuste, sub)
+                    vistos.add(ajuste)
+        #todos los ajustes salen en algún submenú
+        self.assertEqual(vistos, set(AJUSTES) - OCULTOS)
+        #con tilde también, y los si/no con ✅ y ❌
+        moderacion = self.c("!config moderación")
+        self.assertIn("❌ automod", moderacion)
+        self.assertIn("✅ formato", self.c("!config bigotes"))
         for oculto in ("ia-modelo", ".env", "BOT_"):
-            self.assertNotIn(oculto, lista)
+            self.assertNotIn(oculto, self.c("!config bigotes") + self.c("!config ia"))
+        #!config ia con valor cambia el ajuste, no abre el submenú
+        self.assertIn("✅ sí", self.c("!config ia si"))
         #uno solo: para qué sirve y cómo cambiarlo
         uno = self.c("!config despedida")
         self.assertIn("despedida: ❌ no", uno)

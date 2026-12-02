@@ -40,15 +40,20 @@ OCULTOS = {"ia-modelo"}
 GLOBALES = {"zona-horaria", "espera", "ia-modelo"}
 
 
+#los apartados de !config, en el orden en que salen: el submenú se abre con !config comunidad
+GRUPOS = {"comunidad": "Comunidad", "bigotes": "Bigotes", "moderacion": "Moderación", "ia": "IA"}
+
+
 def grupo_de(clave: str) -> str:
     """El apartado de !config donde sale cada ajuste."""
     if clave.startswith(("automod", "anti-raid")):
-        return "Moderación"
+        return GRUPOS["moderacion"]
     if clave.startswith("ia"):
-        return "IA"
-    if clave in ("tema", "bienvenida-muro", "responder-muro", "despedida", "normas"):
-        return "Comunidad"
-    return "Bigotes"
+        return GRUPOS["ia"]
+    if clave in ("tema", "bienvenida-chat", "bienvenida-muro", "responder-muro", "despedida", "normas",
+                 "avisos-nivel", "avisos-logros"):
+        return GRUPOS["comunidad"]
+    return GRUPOS["bigotes"]
 
 
 AJUSTES: dict[str, Ajuste] = {
@@ -57,6 +62,11 @@ AJUSTES: dict[str, Ajuste] = {
                              "(si es más largo, lo mando en varios; 0: nunca partir)", "numero", "29"),
     "tarjetas": Ajuste("responder a !perfil, !top y !ship con una tarjeta como imagen", "si-no", "si",
                        "tarjetas"),
+    "bienvenida-chat": Ajuste("dar la bienvenida en el chat a quien entra (el texto se cambia con "
+                              "!bienvenida)", "si-no", "si"),
+    "avisos-nivel": Ajuste("anunciar en el chat cuando alguien sube de nivel en AltAmino", "si-no", "si"),
+    "avisos-logros": Ajuste("anunciar los logros y los premios del pase de temporada al conseguirlos (se "
+                            "cobran igual)", "si-no", "si"),
     "bienvenida-muro": Ajuste("dar la bienvenida en el muro a quien entra en la comunidad", "si-no", "si",
                               "bienvenida_muro"),
     "despedida": Ajuste("despedirse en el chat cuando alguien se va", "si-no", "no", "despedida"),

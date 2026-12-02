@@ -39,7 +39,7 @@ class Mensajes(Moderacion):
             return
         anterior = self.db.actualizar_nivel(event.comId, autor.userId, nivel)
         #la primera vez que veo a alguien solo apunto su nivel, no lo anuncio
-        if anterior is not None and nivel > anterior:
+        if anterior is not None and nivel > anterior and self.ajustes.de(event.comId).si("avisos-nivel"):
             nombre = textos.nombre(autor.nickname)
             await self.enviar(event.sub_client, event.message.chatId,
                               textos.SUBIDA_NIVEL.format(nombre=nombre, nivel=nivel), autor=(autor.userId, autor.nickname))
@@ -81,13 +81,17 @@ class Mensajes(Moderacion):
 
     async def anunciar_logros(self, event, chat_id: str, autor) -> None:
         """Si con este mensaje (o el comando que pedía) alguien ha conseguido un logro, se anuncia."""
+        #se consiguen y se cobran siempre; el aviso en el chat, si la comunidad lo quiere
+        avisar = self.ajustes.de(event.comId).si("avisos-logros")
         try:
             for logro in logros.revisar(self.db, str(event.comId), autor.userId):
-                await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
-                    textos.nombre(autor.nickname), logro.nombre, logro.descripcion), autor=(autor.userId, autor.nickname))
+                if avisar:
+                    await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
+                        textos.nombre(autor.nickname), logro.nombre, logro.descripcion),
+                        autor=(autor.userId, autor.nickname))
             #igual con los premios del pase de temporada
             cobrados = temporada.cobrar_pase(self.db, str(event.comId), autor.userId, autor.nickname)
-            for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados):
+            for mensaje in comandos.temporada.cobros(textos.nombre(autor.nickname), cobrados) if avisar else []:
                 await self.enviar(event.sub_client, chat_id, mensaje, autor=(autor.userId, autor.nickname))
         except Exception as error:
             log.warning("No pude revisar los logros de %s: %s", autor.userId, error)

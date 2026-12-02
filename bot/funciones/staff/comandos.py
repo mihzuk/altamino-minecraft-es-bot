@@ -3,6 +3,7 @@ chat."""
 
 import asyncio
 import time
+import unicodedata
 
 from bot import textos
 from bot.amino import api
@@ -19,7 +20,7 @@ from bot.funciones.moderacion.borrados import MENSAJES_HISTORIAL
 from bot.funciones.staff import chats as chats_mod
 from bot.funciones.staff import estadisticas, mantenimiento
 from bot.nucleo import tiempo
-from bot.nucleo.ajustes import AJUSTES, OCULTOS, grupo_de
+from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
 from bot.version import VERSION
 
 
@@ -264,18 +265,29 @@ async def _mantenimiento(ctx: Contexto):
     return None
 
 
+def _sin_tildes(texto: str) -> str:
+    """«moderación» como «moderacion»."""
+    return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+
+
 @comando("config", solo_staff=True)
 def _config(ctx: Contexto) -> str:
-    """!config: los ajustes. !config clave valor: cambiar uno. !config clave quitar: volver al de antes."""
+    """!config: el menú de apartados. !config moderacion: los de un apartado. !config clave: cómo
+    está uno. !config clave valor: cambiarlo. !config clave quitar: volver al de antes."""
     if ctx.ajustes is None:
         return textos.CONFIG_ERROR
+    grupos: dict[str, list] = {titulo: [] for titulo in GRUPOS.values()}
+    for clave, ajuste in AJUSTES.items():
+        if clave not in OCULTOS:
+            grupos[grupo_de(clave)].append((clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
     if not ctx.args:
-        grupos: dict[str, list] = {}
-        for clave, ajuste in AJUSTES.items():
-            if clave not in OCULTOS:
-                grupos.setdefault(grupo_de(clave), []).append(
-                    (clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
-        return textos.config_lista(list(grupos.items()))
+        return textos.config_indice([
+            (clave, titulo, len(grupos[titulo]), sum(1 for _, valor, si_no in grupos[titulo] if si_no and valor == "si"))
+            for clave, titulo in GRUPOS.items()])
+    clave = _sin_tildes(ctx.args[0].lower())
+    #!config moderacion: el submenú (con una sola palabra; !config ia si cambia el ajuste ia)
+    if clave in GRUPOS and len(ctx.args) == 1:
+        return textos.config_lista([(GRUPOS[clave], grupos[GRUPOS[clave]])])
     clave = ctx.args[0].lower()
     if clave not in AJUSTES:
         return textos.CONFIG_NO_EXISTE.format(clave=clave)
