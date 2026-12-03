@@ -93,12 +93,17 @@ DEJAR_DE_SEGUIR_OK = "Vale, {nombre}: ya no te sigo. Sin rencores, ¡miau!"
 SEGUIR_FALLO = "Ahora mismo AltAmino no me deja hacerlo. Prueba en un rato."
 
 
+def nombres_en_lista(nombres: list[str]) -> list[str]:
+    """Un nombre por línea: con nicks llamativos, en una sola línea no se sabe dónde acaba cada uno."""
+    return [f"{VIÑETA} {nombre(n)}" for n in nombres]
+
+
 def lineas_staff(lideres: list[str], curadores: list[str]) -> list[str]:
-    lineas = []
-    if lideres:
-        lineas.append(f"{VIÑETA} Líderes: " + ", ".join(nombre(n) for n in lideres))
-    if curadores:
-        lineas.append(f"{VIÑETA} Curadores: " + ", ".join(nombre(n) for n in curadores))
+    """LÍDERES: y CURADORES:, cada uno con su lista debajo."""
+    lineas: list[str] = []
+    for titulo, nombres in (("LÍDERES", lideres), ("CURADORES", curadores)):
+        if nombres:
+            lineas += ([""] if lineas else []) + [f"[CB]{titulo}:", *nombres_en_lista(nombres)]
     return lineas
 
 

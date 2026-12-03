@@ -204,7 +204,7 @@ DETALLES_AYUDA = {
              f"acabar el anterior. Si no suena nada en 3 minutos (o 10 en pausa), la sala se cierra sola.",
     "quitar": f"{P}quitar 2 quita el vídeo número 2 de {P}cola. Solo quien lo puso o el staff.",
     "bienvenida": f"{P}bienvenida (staff) enseña cómo está. {P}bienvenida chat y el texto cambia la del chat, "
-                  f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}} y {{staff}}, y "
+                  f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}}, {{staff}} (o {{lideres}} y {{curadores}} por separado), y "
                   f"varias líneas. {P}bienvenida probar te la enseña y {P}bienvenida restaurar vuelve a la de "
                   f"siempre. Se apaga con {P}config bienvenida-chat no.",
     "comandos": f"{P}comandos (staff) enseña qué secciones están encendidas. {P}comandos apagar casino "

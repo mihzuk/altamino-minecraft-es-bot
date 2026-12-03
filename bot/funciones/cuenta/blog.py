@@ -23,7 +23,7 @@ from bot.textos.base import P
 from bot.version import VERSION
 
 TITULO = "Bigotes, el gato guardián: todo lo que sé hacer"
-REPOSITORIO = "https://github.com/mihzuk/altamino-minecraft-es-bot"
+REPOSITORIO = "https://github.com/mihzuk/bigotes-bot"
 NOVEDADES = f"{REPOSITORIO}/releases"
 GUIA = f"{REPOSITORIO}#monta-tu-propio-bigotes"
 #cuántas novedades de la última versión salen en el blog (el resto, en NOVEDADES)
