@@ -2,6 +2,18 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.5.0](https://github.com/mihzuk/bigotes-bot/compare/v1.4.0...v1.5.0) (2026-12-03)
+
+
+### Novedades
+
+* Bigotes prepara su presentación desde el tag y le añade imágenes ([30967ca](https://github.com/mihzuk/bigotes-bot/commit/30967cab8cf1f40d6ec0153f6dcf0b4d54f8501c))
+
+
+### Arreglos
+
+* Bigotes reconoce los comandos escritos con tilde ([1d1c8d1](https://github.com/mihzuk/bigotes-bot/commit/1d1c8d1663e4884ab2cefcd4f9b5bf2572e7d586))
+
 ## [1.4.0](https://github.com/mihzuk/bigotes-bot/compare/v1.3.0...v1.4.0) (2026-12-03)
 
 
