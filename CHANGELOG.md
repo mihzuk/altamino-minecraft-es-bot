@@ -2,6 +2,32 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.4.0](https://github.com/mihzuk/bigotes-bot/compare/v1.3.0...v1.4.0) (2026-12-03)
+
+
+### Novedades
+
+* !config más completo para el staff ([ac720c8](https://github.com/mihzuk/bigotes-bot/commit/ac720c8c23b71fcae863ab78fd19cd2392715142))
+* !seguir para que Bigotes siga solo a quien lo pide ([052250c](https://github.com/mihzuk/bigotes-bot/commit/052250cf396b107c34040e73d09652735a255de4)), closes [#11](https://github.com/mihzuk/bigotes-bot/issues/11)
+* Bigotes crea blogs propios de presentación ([#45](https://github.com/mihzuk/bigotes-bot/issues/45)) ([5dcafa5](https://github.com/mihzuk/bigotes-bot/commit/5dcafa5666ad4ee4cac430ebe6f29432def93dbf))
+* Bigotes cuenta sus novedades en el chat ([4513b8d](https://github.com/mihzuk/bigotes-bot/commit/4513b8d3cb06dd027ac042da8d6a7062d9f648ac))
+* Bigotes enlaza el tag de presentación en su blog ([#44](https://github.com/mihzuk/bigotes-bot/issues/44)) ([71554fe](https://github.com/mihzuk/bigotes-bot/commit/71554fe6bd45015a162eec8c3e209a9b9beda11e))
+* Bigotes muestra su versión con !version ([#37](https://github.com/mihzuk/bigotes-bot/issues/37)) ([5c61617](https://github.com/mihzuk/bigotes-bot/commit/5c616176446c7a9d4e7892b9e703f3f4d967d3b2))
+* el staff de la bienvenida, en listas de LÍDERES y CURADORES ([094e895](https://github.com/mihzuk/bigotes-bot/commit/094e89546f2aff99a54fd1aaf9c12b8253515602))
+* permisos por chat (!chat) y quién puede invitar a Bigotes ([4db0a60](https://github.com/mihzuk/bigotes-bot/commit/4db0a608d0b2bc24c0b61e67a56df5a11df86ed9))
+
+
+### Arreglos
+
+* Bigotes informa del resultado de la lotería diaria ([#43](https://github.com/mihzuk/bigotes-bot/issues/43)) ([059a464](https://github.com/mihzuk/bigotes-bot/commit/059a4645b34cc3a3224440686616787c3e78a56c))
+* cada comunidad solo ve los logros que puede conseguir ([a17b4b8](https://github.com/mihzuk/bigotes-bot/commit/a17b4b84444b4ca6ba0a5fde8b9745ac7b378657))
+* el marco oscuro se llama «Marco de medianoche» fuera de Minecraft ([0afc416](https://github.com/mihzuk/bigotes-bot/commit/0afc416e83b6345b1244569b56d512a187011ed6))
+* la tienda de cada comunidad solo vende lo de su mundo ([069a599](https://github.com/mihzuk/bigotes-bot/commit/069a5998f3f486e33b83d5986eea10eee8f1a559))
+* Sonic sin el Nether y expediciones sin personajes de Sonic ([81dfe90](https://github.com/mihzuk/bigotes-bot/commit/81dfe900863624f59b985c28f672c74eaaa40664))
+* textos generales sin ejemplos de Minecraft ([fdf145d](https://github.com/mihzuk/bigotes-bot/commit/fdf145df31b20a23a4e6c16283b6359ca5e7db5a))
+* títulos y marcos de la tienda neutros, con el sabor de cada tema ([6208ffe](https://github.com/mihzuk/bigotes-bot/commit/6208ffe84c39107820d5cb1d9ef68879b3ccd7cf))
+* todo lo que se ve es neutro y cada tema pone su sabor ([5e37cb3](https://github.com/mihzuk/bigotes-bot/commit/5e37cb373db442ab1f1077c4afd7a097b3ac8cc1))
+
 ## [1.3.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.2...v1.3.0) (2026-12-03)
 
 
