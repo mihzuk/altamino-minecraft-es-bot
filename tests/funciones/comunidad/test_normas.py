@@ -73,8 +73,9 @@ class TestNormasYStaff(unittest.TestCase):
                 return Json()
 
         texto = asyncio.run(comandos.responder("!staff", contexto(sub_client=Staff())))
-        self.assertIn("Líderes: Mihzuk", texto)
-        self.assertIn("Curadores: Steve", texto)
+        #cada grupo con su título y un nombre por línea
+        self.assertIn("LÍDERES:\n◆ Mihzuk", texto)
+        self.assertIn("CURADORES:\n◆ Steve", texto)
 
     def test_bienvenida_completa(self):
         texto = textos.bienvenida("Alex", ["Respeta", "Sin spam", "Minecraft", "Cuarta"],
@@ -82,8 +83,15 @@ class TestNormasYStaff(unittest.TestCase):
         self.assertIn("1. Respeta", texto)
         self.assertNotIn("Cuarta", texto)
         self.assertIn("Todas las normas: https://ejemplo/normas", texto)
-        self.assertIn("Líderes: Mihzuk", texto)
-        self.assertNotIn("Curadores", texto)
+        self.assertIn("LÍDERES:\n◆ Mihzuk", texto)
+        self.assertNotIn("CURADORES", texto)
+
+    def test_variables_de_la_lista_del_staff(self):
+        from bot.funciones.comunidad import bienvenidas
+        texto = bienvenidas.rellenar("Líderes:\n{lideres}\nCuradores:\n{curadores}", "Alex",
+                                     lideres=["★彡 Ｎａｒｕ 彡★", "Mihzuk"], curadores=["Steve"])
+        self.assertEqual(texto, "Líderes:\n◆ ★彡 Ｎａｒｕ 彡★\n◆ Mihzuk\nCuradores:\n◆ Steve")
+        self.assertIsNone(bienvenidas.fallo_del_texto("chat", "Hola {usuario}. Staff: {lideres} {curadores}"))
 
 
 if __name__ == "__main__":
