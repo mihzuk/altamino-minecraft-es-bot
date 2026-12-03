@@ -1,4 +1,4 @@
-"""Sala de proyección: !proyectar, !poner, !cola, !saltar, !pausa y !reanudar.
+"""Sala de proyección: !proyectar, !poner, !cola, !siguiente, !pausa y !reanudar.
 
 Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea).
 Viene apagada: se enciende por comunidad con !config salas si.
@@ -99,7 +99,7 @@ def _cola(ctx: Contexto) -> str:
 
 
 async def _controlar(ctx: Contexto, accion: str) -> str:
-    """!saltar, !pausa y !reanudar: los tres necesitan una sala abierta."""
+    """!siguiente, !pausa y !reanudar: los tres necesitan una sala abierta."""
     if (aviso := _no_disponible(ctx)) is not None:
         return aviso
     assert ctx.salas is not None and ctx.cliente is not None
@@ -118,8 +118,8 @@ async def _controlar(ctx: Contexto, accion: str) -> str:
         return textos.SALAS_SIN_CONEXION
 
 
-@comando("saltar")
-async def _saltar(ctx: Contexto) -> str:
+@comando("siguiente")
+async def _siguiente(ctx: Contexto) -> str:
     return await _controlar(ctx, "saltar")
 
 

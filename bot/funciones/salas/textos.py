@@ -1,4 +1,4 @@
-"""Sala de proyección: !proyectar, !poner, !cola, !saltar, !pausa y !reanudar."""
+"""Sala de proyección: !proyectar, !poner, !cola, !siguiente, !pausa y !reanudar."""
 
 from bot.dibujo.estilo import VIÑETA, bloque, seccion
 from bot.textos.base import P

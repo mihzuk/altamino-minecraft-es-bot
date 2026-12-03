@@ -220,8 +220,8 @@ class TestComandos(unittest.IsolatedAsyncioTestCase):
         cola = await self.responder("!cola")
         self.assertIn("nostalgia", cola)
         self.assertIn(BATERIA.titulo, cola)
-        self.assertEqual(await self.responder("!saltar"), textos.SALTAR_OK.format(titulo=BATERIA.titulo))
-        self.assertEqual(await self.responder("!saltar"), textos.SALTAR_NADA)
+        self.assertEqual(await self.responder("!siguiente"), textos.SALTAR_OK.format(titulo=BATERIA.titulo))
+        self.assertEqual(await self.responder("!siguiente"), textos.SALTAR_NADA)
         self.assertEqual(await self.responder("!pausa"), textos.PAUSA_OK)
         self.assertEqual(await self.responder("!reanudar"), textos.REANUDAR_OK)
 
@@ -243,8 +243,18 @@ class TestComandos(unittest.IsolatedAsyncioTestCase):
 
     async def test_sin_sala_abierta(self):
         self.ajustes.poner("salas", "si")
-        for texto in ("!cola", "!saltar", "!pausa", "!reanudar"):
+        for texto in ("!cola", "!siguiente", "!pausa", "!reanudar"):
             self.assertEqual(await self.responder(texto), textos.SALA_NO_ABIERTA, texto)
+
+    def test_no_pisa_comandos_de_otras_areas(self):
+        #!saltar es una acción del roleplay; la sala usa !siguiente
+        self.assertEqual(comandos.COMANDOS["saltar"].accion.__module__, "bot.funciones.roleplay.comandos")
+        self.assertEqual(comandos.COMANDOS["siguiente"].accion.__module__, "bot.funciones.salas.comandos")
+
+    def test_un_nombre_repetido_no_se_registra(self):
+        with self.assertRaises(ValueError):
+            comandos.comando("poner")(lambda ctx: "otro")
+        self.assertEqual(comandos.COMANDOS["poner"].accion.__module__, "bot.funciones.salas.comandos")
 
     async def test_si_altamino_falla(self):
         self.ajustes.poner("salas", "si")

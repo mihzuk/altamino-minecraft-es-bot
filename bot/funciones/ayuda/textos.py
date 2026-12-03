@@ -142,7 +142,7 @@ SECCIONES_AYUDA = {
         (f"{P}proyectar", "abre la sala del chat"),
         (f"{P}poner", "canción o enlace de YouTube"),
         (f"{P}cola", "lo que suena y lo que viene"),
-        (f"{P}saltar", "pasa al siguiente vídeo"),
+        (f"{P}siguiente", "pasa al siguiente vídeo"),
         (f"{P}pausa", "pausa el vídeo"),
         (f"{P}reanudar", "sigue donde se quedó"),
     ]),

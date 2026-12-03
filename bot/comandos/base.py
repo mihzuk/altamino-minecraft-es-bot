@@ -158,6 +158,11 @@ def comando(nombre: str, solo_staff: bool = False, perfil_nativo: bool = False,
     @comando("desafio", requiere="retos")."""
 
     def registrar(funcion):
+        #dos áreas con el mismo nombre se pisarían sin avisar (la última importada gana)
+        anterior = COMANDOS.get(nombre)
+        if anterior is not None and (anterior.accion.__module__, anterior.accion.__qualname__) != (
+                funcion.__module__, funcion.__qualname__):
+            raise ValueError(f"El comando !{nombre} ya existe en {anterior.accion.__module__}")
         COMANDOS[nombre] = Comando(funcion, solo_staff, perfil_nativo, mira_staff, persona, mundo, requiere)
         return funcion
 
