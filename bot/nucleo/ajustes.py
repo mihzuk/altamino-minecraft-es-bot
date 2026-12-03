@@ -39,10 +39,22 @@ OCULTOS = {"ia-modelo"}
 #los de la cuenta de Bigotes, no de una comunidad: la hora (una sola para todo el bot), la
 #espera entre comandos (un solo contador) y el modelo de la IA
 GLOBALES = {"zona-horaria", "espera", "ia-modelo"}
+#los que !config restaurar no toca aunque estén en el apartado: el tema cambia el mundo entero de
+#la comunidad (moneda, datos, comandos), así que se cambia a mano
+NO_SE_RESTAURAN = {"tema"}
 
 
 #los apartados de !config, en el orden en que salen: el submenú se abre con !config comunidad
-GRUPOS = {"comunidad": "Comunidad", "bigotes": "Bigotes", "moderacion": "Moderación", "ia": "IA"}
+GRUPOS = {"comunidad": "Comunidad", "bienvenidas": "Bienvenidas", "bigotes": "Bigotes",
+          "automatico": "Automático", "moderacion": "Moderación", "ia": "IA"}
+
+#los de cada apartado que no se deducen del nombre (automod-..., anti-raid-..., ia-...)
+_POR_APARTADO = {
+    "comunidad": {"tema", "normas", "avisos-nivel", "avisos-logros", "salas", "zona-horaria"},
+    "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
+    "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
+                   "titulos-amino"},
+}
 
 
 def grupo_de(clave: str) -> str:
@@ -51,10 +63,54 @@ def grupo_de(clave: str) -> str:
         return GRUPOS["moderacion"]
     if clave.startswith("ia"):
         return GRUPOS["ia"]
-    if clave in ("tema", "bienvenida-chat", "bienvenida-muro", "responder-muro", "despedida", "normas",
-                 "avisos-nivel", "avisos-logros"):
-        return GRUPOS["comunidad"]
+    for apartado, claves in _POR_APARTADO.items():
+        if clave in claves:
+            return GRUPOS[apartado]
     return GRUPOS["bigotes"]
+
+
+#lo que hace cada ajuste en pocas palabras, para los submenús de !config (la explicación entera
+#sale con !config y su nombre)
+CORTAS = {
+    "prefijo": "símbolo de los comandos",
+    "formato": "negrita y texto centrado",
+    "lineas-mensaje": "líneas antes de partir",
+    "tarjetas": "respuestas con imagen",
+    "bienvenida-chat": "saludo al entrar al chat",
+    "avisos-nivel": "aviso al subir de nivel",
+    "avisos-logros": "aviso de logros y premios",
+    "bienvenida-muro": "saludo en el muro",
+    "despedida": "despedida al salir",
+    "espera": "segundos entre comandos",
+    "zona-horaria": "la hora de la comunidad",
+    "tema": "el mundo de la comunidad",
+    "normas": "enlace al blog de normas",
+    "responder-muro": "contesta en su muro",
+    "titulos-amino": "títulos de AltAmino",
+    "check-in": "check-in diario",
+    "seguir": "sigue a los miembros",
+    "en-linea": "punto verde de en línea",
+    "blog-bigotes": "su blog, siempre al día",
+    "salas": "sala de proyección",
+    "likes-blogs": "«me gusta» a blogs nuevos",
+    "aceptar-ascensos": "acepta ser curador",
+    "automod": "vigila los mensajes",
+    "automod-palabras": "palabras prohibidas",
+    "automod-enlaces": "enlaces no permitidos",
+    "automod-flood": "mensajes en ráfaga",
+    "automod-menciones": "menciones masivas",
+    "automod-mayusculas": "todo en mayúsculas",
+    "automod-recordar": "recuerda la norma",
+    "automod-borrar": "borra lo que no vale",
+    "automod-expulsar": "saca cuentas de spam",
+    "anti-raid": "avisa si entra mucha gente",
+    "anti-raid-silencio": "chats en solo lectura",
+    "anti-raid-minutos": "minutos de solo lectura",
+    "anti-raid-limite": "nuevos que son demasiados",
+    "ia": "charla con IA",
+    "ia-limite": "preguntas por persona",
+    "ia-modelo": "modelo de la IA",
+}
 
 
 AJUSTES: dict[str, Ajuste] = {

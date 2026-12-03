@@ -20,10 +20,10 @@ from bot.funciones.comunidad import normas
 from bot.funciones.comunidad.comandos import MAX_CHATS
 from bot.funciones.cuenta import checkin
 from bot.funciones.moderacion.borrados import MENSAJES_HISTORIAL
-from bot.funciones.staff import apagados, estadisticas, mantenimiento
+from bot.funciones.staff import apagados, estadisticas, historial_config, mantenimiento
 from bot.funciones.staff import chats as chats_mod
 from bot.nucleo import tiempo
-from bot.nucleo.ajustes import AJUSTES, GRUPOS, OCULTOS, grupo_de
+from bot.nucleo.ajustes import AJUSTES, CORTAS, GLOBALES, GRUPOS, NO_SE_RESTAURAN, OCULTOS, grupo_de
 
 log = logging.getLogger(__name__)
 
@@ -274,30 +274,99 @@ def _sin_tildes(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
 
 
+def _filas_config(ctx: Contexto, claves) -> list[tuple[str, str | None, bool, str]]:
+    """(clave, valor, si es si/no, frase corta) de cada ajuste, para los submenús."""
+    assert ctx.ajustes is not None
+    return [(clave, ctx.ajustes.valor(clave), AJUSTES[clave].tipo == "si-no", CORTAS.get(clave, ""))
+            for clave in claves if clave not in OCULTOS]
+
+
+def _apuntar_cambio(ctx: Contexto, clave: str, antes: str | None, despues: str | None) -> None:
+    historial_config.apuntar(ctx.db, ctx.com_id, ctx.autor_id, ctx.autor_nick, clave, antes, despues)
+
+
+def _config_buscar(ctx: Contexto) -> str:
+    texto = " ".join(ctx.args[1:]).strip()
+    if not texto:
+        return textos.CONFIG_BUSCAR_USO
+    buscado = _sin_tildes(texto.lower())
+    claves = [clave for clave, ajuste in AJUSTES.items()
+              if buscado in _sin_tildes(f"{clave} {ajuste.descripcion} {CORTAS.get(clave, '')}".lower())]
+    filas = _filas_config(ctx, claves)
+    if not filas:
+        return textos.CONFIG_BUSCAR_NADA.format(texto=texto)
+    return textos.config_buscar(texto, filas)
+
+
+def _config_restaurar(ctx: Contexto) -> str:
+    assert ctx.ajustes is not None
+    apartado = _sin_tildes(ctx.args[1].lower()) if len(ctx.args) == 2 else ""
+    if apartado not in GRUPOS:
+        return textos.CONFIG_RESTAURAR_USO.format(apartados=", ".join(GRUPOS))
+    titulo = GRUPOS[apartado]
+    restaurados, sin_tocar = [], []
+    for clave in AJUSTES:
+        if clave in OCULTOS or grupo_de(clave) != titulo or not ctx.ajustes.cambiado(clave):
+            continue
+        #el tema cambia el mundo entero de la comunidad y los globales afectan a todas: a mano
+        if clave in NO_SE_RESTAURAN or clave in GLOBALES:
+            sin_tocar.append(clave)
+            continue
+        antes = ctx.ajustes.valor(clave)
+        ctx.ajustes.quitar(clave)
+        _apuntar_cambio(ctx, clave, antes, ctx.ajustes.valor(clave))
+        restaurados.append(clave)
+    if not restaurados:
+        return textos.CONFIG_RESTAURAR_NADA.format(apartado=titulo)
+    return textos.config_restaurado(titulo, restaurados, sin_tocar)
+
+
+def _config_historial(ctx: Contexto) -> str:
+    cambios = historial_config.ultimos(ctx.db, ctx.com_id)
+    if not cambios:
+        return textos.CONFIG_HISTORIAL_VACIO
+
+    def visible(clave: str, valor: str | None) -> str:
+        return textos.valor_visible(valor, clave in AJUSTES and AJUSTES[clave].tipo == "si-no")
+
+    return textos.config_historial([
+        (tiempo.fecha(c.cuando), textos.nombre(c.nick), c.clave, visible(c.clave, c.antes), visible(c.clave, c.despues))
+        for c in cambios])
+
+
 @comando("config", solo_staff=True)
 def _config(ctx: Contexto) -> str:
     """!config: el menú de apartados. !config moderacion: los de un apartado. !config clave: cómo
-    está uno. !config clave valor: cambiarlo. !config clave quitar: volver al de antes."""
+    está uno. !config clave valor: cambiarlo. !config clave quitar: volver al de antes.
+    !config buscar palabra, !config restaurar apartado y !config historial."""
     if ctx.ajustes is None:
         return textos.CONFIG_ERROR
     grupos: dict[str, list] = {titulo: [] for titulo in GRUPOS.values()}
-    for clave, ajuste in AJUSTES.items():
+    for clave in AJUSTES:
         if clave not in OCULTOS:
-            grupos[grupo_de(clave)].append((clave, ctx.ajustes.valor(clave), ajuste.tipo == "si-no"))
+            grupos[grupo_de(clave)].append(clave)
     if not ctx.args:
         return textos.config_indice([
-            (clave, titulo, len(grupos[titulo]), sum(1 for _, valor, si_no in grupos[titulo] if si_no and valor == "si"))
+            (clave, titulo, len(grupos[titulo]),
+             sum(1 for c in grupos[titulo] if AJUSTES[c].tipo == "si-no" and ctx.ajustes.si(c)))
             for clave, titulo in GRUPOS.items()])
     clave = _sin_tildes(ctx.args[0].lower())
+    if clave == "buscar":
+        return _config_buscar(ctx)
+    if clave == "restaurar":
+        return _config_restaurar(ctx)
+    if clave == "historial" and len(ctx.args) == 1:
+        return _config_historial(ctx)
     #!config moderacion: el submenú (con una sola palabra; !config ia si cambia el ajuste ia)
     if clave in GRUPOS and len(ctx.args) == 1:
-        return textos.config_lista([(GRUPOS[clave], grupos[GRUPOS[clave]])])
+        return textos.config_lista([(GRUPOS[clave], _filas_config(ctx, grupos[GRUPOS[clave]]))], restaurar=clave)
     clave = ctx.args[0].lower()
     if clave not in AJUSTES:
         return textos.CONFIG_NO_EXISTE.format(clave=clave)
     si_no = AJUSTES[clave].tipo == "si-no"
     if len(ctx.args) == 1:
         return textos.config_uno(clave, ctx.ajustes.valor(clave), AJUSTES[clave].descripcion, si_no)
+    antes = ctx.ajustes.valor(clave)
     nuevo: str | None
     if ctx.args[1].lower() == "quitar":
         ctx.ajustes.quitar(clave)
@@ -306,6 +375,7 @@ def _config(ctx: Contexto) -> str:
         nuevo = ctx.ajustes.poner(clave, " ".join(ctx.args[1:]))
         if nuevo is None:
             return textos.CONFIG_VALOR_MALO.format(clave=clave, tipo=textos.CONFIG_TIPOS[AJUSTES[clave].tipo])
+    _apuntar_cambio(ctx, clave, antes, nuevo)
     #la zona horaria se aplica en el momento
     if clave == "zona-horaria":
         tiempo.usar_zona(ctx.ajustes.valor(clave))
