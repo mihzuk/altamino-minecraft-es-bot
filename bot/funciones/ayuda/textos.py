@@ -134,6 +134,7 @@ SECCIONES_AYUDA = {
     ]),
     "utilidades": ("Utilidades", "charla, afk, citas, sugerencias y tags", [
         (f"{P}bigotes", "pregunta: charla conmigo"),
+        (f"{P}version", "versión actual de Bigotes"),
         (f"{P}afk", "motivo: avisa de que no estás"),
         (f"{P}cita", "respondiendo: guarda; sola: una al azar"),
         (f"{P}sugerir", "una idea para el staff"),
@@ -286,6 +287,7 @@ DETALLES_AYUDA = {
                f"la tarde con {P}resumen aquí ({P}resumen no lo quita).",
     "afk": f"{P}afk comiendo te marca como ausente. Si alguien te menciona, le aviso; al escribir "
            "otra vez, vuelves y te digo quién te buscó.",
+    "version": f"{P}version muestra la versión instalada de Bigotes.",
     "cita": f"Responde a un mensaje con {P}cita para guardarlo. {P}cita sola saca una al azar y "
             f"{P}cita @alguien, una suya. El staff borra con {P}cita borrar 3.",
     "sugerir": f"{P}sugerir un evento de parkour manda tu idea al staff. Te aviso cuando la miren.",

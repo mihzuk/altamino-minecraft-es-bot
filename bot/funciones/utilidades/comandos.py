@@ -2,7 +2,7 @@
 
 import logging
 
-from bot import datos, textos
+from bot import datos, textos, version
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de, tras_palabras
 from bot.funciones.utilidades import afk, citas, ia, sugerencias, tags
 from bot.nucleo import temas
@@ -46,6 +46,11 @@ async def _bigotes(ctx: Contexto) -> str | None:
     respuesta = await charlar(ctx.db, ctx.ajustes, ctx.ia, ctx.com_id, ctx.chat_id, ctx.autor_id,
                               ctx.autor_nick, pregunta)
     return respuesta or textos.IA_APAGADA
+
+
+@comando("version")
+def _version(_ctx: Contexto) -> str:
+    return textos.VERSION_BIGOTES.format(version=version.VERSION)
 
 
 @comando("afk")

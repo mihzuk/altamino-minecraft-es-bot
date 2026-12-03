@@ -249,6 +249,7 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 | Comando | Qué hace |
 |---|---|
 | `!bigotes` | `!bigotes cómo hago un portal al Nether`: Bigotes contesta con IA y su personalidad (también si le mencionas). Recuerda la charla un rato; `!bigotes olvidar` la borra |
+| `!version` | Muestra la versión instalada de Bigotes |
 | `!afk` | `!afk comiendo` avisa a quien te mencione de que no estás; al volver, Bigotes te dice quién te buscó |
 | `!cita` | Respondiendo a un mensaje lo guarda como cita; sin responder, saca una al azar (`!cita @alguien`, una suya) |
 | `!sugerir` | Manda una idea al staff; Bigotes te avisa cuando la acepten o la rechacen |
