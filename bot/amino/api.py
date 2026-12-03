@@ -96,6 +96,34 @@ async def publicar_blog(sub_client, com_id, titulo: str, texto: str) -> str | No
     return (respuesta.get("blog") or {}).get("blogId")
 
 
+async def subir_imagen(sub_client, com_id, imagen: bytes, tipo: str = "image/jpeg") -> str | None:
+    """Sube una imagen a los servidores de AltAmino y devuelve su enlace (None si no lo da).
+
+    Va directo a la petición: upload_media de la librería solo acepta archivos abiertos, no
+    bytes. PENDIENTE de probar en vivo y de pasar al fork."""
+    respuesta = await (await sub_client.req.make_async_request(
+        "POST", "/g/s/media/upload", imagen, headers={"Content-Type": tipo})).json()
+    return respuesta.get("mediaValue")
+
+
+async def publicar_blog_con_imagenes(sub_client, com_id, titulo: str, texto: str,
+                                     imagenes: list[tuple[str, str]]) -> str | None:
+    """Publica un blog con imágenes y devuelve su ID. imagenes: (clave, enlace) de cada una; en el
+    texto, [IMG=clave] marca dónde va cada imagen, como hace la app.
+
+    post_blog de la librería no manda imágenes (mediaList). PENDIENTE de probar en vivo y de pasar
+    al fork."""
+    datos = {
+        "title": titulo,
+        "content": texto,
+        "mediaList": [[100, enlace, None, clave] for clave, enlace in imagenes],
+        "type": 0,
+    }
+    respuesta = await (await sub_client.req.make_async_request(
+        "POST", f"/x{com_id}/s/blog", datos)).json()
+    return (respuesta.get("blog") or {}).get("blogId")
+
+
 async def editar_blog(sub_client, com_id, blog_id: str, titulo: str, texto: str) -> dict:
     """Cambia el título y el texto de un blog (sin publicar otro)."""
     return await sub_client.edit_blog(blog_id, titulo, texto)

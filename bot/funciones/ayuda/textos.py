@@ -292,8 +292,9 @@ DETALLES_AYUDA = {
     "cita": f"Responde a un mensaje con {P}cita para guardarlo. {P}cita sola saca una al azar y "
             f"{P}cita @alguien, una suya. El staff borra con {P}cita borrar 3.",
     "presentacion": (
-        f"{P}presentacion preparar enlace lee el esquema de un blog del tag configurado con "
-        f"{P}config tag-presentacion y crea una vista previa original. La IA recibe los campos "
+        f"{P}presentacion preparar lee el esquema del blog del tag configurado con "
+        f"{P}config tag-presentacion (o el del enlace que añadas) y crea una vista previa original, "
+        "con mi foto y dos separadores de gatitos. La IA recibe los campos "
         f"del esquema, no las respuestas ni imágenes. El staff la revisa con {P}presentacion ver, "
         f"la publica como un blog nuevo del feed con {P}presentacion publicar o la descarta con "
         f"{P}presentacion cancelar. Requiere {P}config ia si."
