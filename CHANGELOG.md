@@ -2,6 +2,22 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.6.0](https://github.com/mihzuk/bigotes-bot/compare/v1.5.0...v1.6.0) (2026-12-03)
+
+
+### Novedades
+
+* !publicaciones, Bigotes no repite sus blogs y separa los párrafos con el adorno del tema ([66b82b8](https://github.com/mihzuk/bigotes-bot/commit/66b82b899dcd2dd836a8ac145292552698c37856))
+* !voz, Bigotes dice en una nota de voz lo que le escriben ([63049af](https://github.com/mihzuk/bigotes-bot/commit/63049af8578b815afd2fbdcc42e329efb1577fbc))
+* Bigotes se presenta una sola vez, con su estética y las imágenes en el orden de Amino ([9a8781e](https://github.com/mihzuk/bigotes-bot/commit/9a8781e6cc7bcb9ff8b881afb3f92af8829f1115))
+
+
+### Arreglos
+
+* Bigotes atiende los mensajes que llevan un enlace ([c047adb](https://github.com/mihzuk/bigotes-bot/commit/c047adb32ae4d62d12c56816cd3b92db23789aa6))
+* Bigotes recupera los mensajes con enlace aunque AltAmino corte la conexión ([32eb119](https://github.com/mihzuk/bigotes-bot/commit/32eb1194ca57b895980cab4942fee1ae0d73d0bd))
+* PyAV en una versión que también sirve para Python 3.11 ([407e463](https://github.com/mihzuk/bigotes-bot/commit/407e463b34d6233b428ef5cb7ed71902833d5839))
+
 ## [1.5.0](https://github.com/mihzuk/bigotes-bot/compare/v1.4.0...v1.5.0) (2026-12-03)
 
 
