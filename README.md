@@ -1,15 +1,15 @@
 <h1 align="center">
   <img src="docs/img/logo.svg" alt="" width="140">
   <br>
-  Bot Minecraft ES
+  Bigotes
 </h1>
 
-<p align="center">El bot de la comunidad <a href="https://altamino.top/c/MinecraftES">Minecraft ES</a> de <a href="https://altamino.top/">AltAmino</a>.<br>De código abierto: cualquier comunidad puede <a href="#monta-tu-propio-bigotes">montar el suyo</a>.</p>
+<p align="center">El bot de <a href="https://altamino.top/">AltAmino</a> para cualquier comunidad: juegos, economía, moderación, sala de proyección y temas.<br>Nació en <a href="https://altamino.top/c/MinecraftES">Minecraft ES</a> y es de código abierto: cualquier comunidad puede <a href="#monta-tu-propio-bigotes">montar el suyo</a>.</p>
 
 <p align="center">
   <a href="https://altamino.top/c/MinecraftES"><img src="https://img.shields.io/badge/%C3%BAnete%20a%20la%20comunidad-Minecraft%20ES-5fa53b?style=flat-square" alt="Únete Minecraft ES"></a>
-  <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml"><img src="https://github.com/mihzuk/altamino-minecraft-es-bot/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Pruebas"></a>
-  <a href="https://github.com/mihzuk/altamino-minecraft-es-bot/releases"><img src="https://img.shields.io/github/v/release/mihzuk/altamino-minecraft-es-bot?style=flat-square&label=versi%C3%B3n&color=5fa53b" alt="Versión"></a>
+  <a href="https://github.com/mihzuk/bigotes-bot/actions/workflows/pruebas.yml"><img src="https://github.com/mihzuk/bigotes-bot/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Pruebas"></a>
+  <a href="https://github.com/mihzuk/bigotes-bot/releases"><img src="https://img.shields.io/github/v/release/mihzuk/bigotes-bot?style=flat-square&label=versi%C3%B3n&color=5fa53b" alt="Versión"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+"></a>
   <a href="https://github.com/altamino/altamino.py"><img src="https://img.shields.io/badge/hecho%20con-altamino.py-8b5cf6?style=flat-square" alt="Hecho con altamino.py"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-5fa53b?style=flat-square" alt="Licencia MIT"></a>
@@ -27,7 +27,8 @@
 
 ---
 
-- **Útil**: reglas, consejos de Minecraft y bienvenida automática a quien entra al chat
+- **Para cualquier comunidad**: con temas (Minecraft, Sonic o neutro) que cambian la moneda, los datos y el sabor de lo que dice; [crea el tuyo](#hacerlo-de-tu-comunidad) sin programar
+- **Útil**: reglas, consejos y bienvenida automática a quien entra al chat
 - **Sin spam**: cada usuario espera unos segundos entre comandos
 - **Estable**: se reconecta solo si se cae la conexión
 - **Fácil de ampliar**: añadir un comando es tocar dos archivos
@@ -36,7 +37,7 @@
 
 <img src="docs/img/bigotes.svg" alt="Bigotes, el gato guardián" width="120" align="right">
 
-Bigotes es el gato guardián de la comunidad. Da la bienvenida a quien llega, recuerda las reglas, reparte consejos de Minecraft y, como buen gato, mantiene a los creepers bien lejos.
+Bigotes es el gato guardián de la comunidad. Da la bienvenida a quien llega, recuerda las reglas, reparte consejos y, como buen gato, mantiene a los monstruos bien lejos. Habla con el sabor de cada comunidad: en Minecraft espanta creepers y en Sonic, badniks.
 
 En AltAmino lo encontrarás como **Bigotes Bot**. Salúdalo con `!ayuda`.
 
@@ -72,8 +73,8 @@ Bigotes es de código abierto: cualquier comunidad de AltAmino puede tener el su
 ### 1. Descargarlo e instalarlo
 
 ```bash
-git clone https://github.com/mihzuk/altamino-minecraft-es-bot.git
-cd altamino-minecraft-es-bot
+git clone https://github.com/mihzuk/bigotes-bot.git
+cd bigotes-bot
 python -m venv .venv
 .venv\Scripts\activate          # en Linux o macOS: source .venv/bin/activate
 pip install -r requirements.txt
@@ -119,7 +120,7 @@ docker compose up -d        # lo enciende y lo vuelve a encender si se cae
 docker compose logs -f      # su consola
 ```
 
-Cada versión publica su imagen en `ghcr.io/mihzuk/altamino-minecraft-es-bot`. Para actualizar:
+Cada versión publica su imagen en `ghcr.io/mihzuk/bigotes-bot`. Para actualizar:
 `docker compose pull && docker compose up -d`. La base de datos queda en la carpeta `datos/`.
 
 ### Hacerlo de tu comunidad
@@ -144,7 +145,7 @@ comunidades.
 
 ### Actualizarlo
 
-Las novedades de cada versión están en las [Releases](https://github.com/mihzuk/altamino-minecraft-es-bot/releases)
+Las novedades de cada versión están en las [Releases](https://github.com/mihzuk/bigotes-bot/releases)
 y en el [CHANGELOG](CHANGELOG.md). En GitHub, **Watch → Custom → Releases** te avisa de cada una.
 Para actualizar:
 
@@ -299,7 +300,7 @@ Para `!server`, `!wiki` y los avisos de versiones, Bigotes pregunta a tres servi
 
 ## Contribuir
 
-Las ideas y los fallos van en [issues](https://github.com/mihzuk/altamino-minecraft-es-bot/issues/new/choose), y lo que viene está en el [tablero](https://github.com/users/mihzuk/projects/8). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+Las ideas y los fallos van en [issues](https://github.com/mihzuk/bigotes-bot/issues/new/choose), y lo que viene está en el [tablero](https://github.com/users/mihzuk/projects/8). Para mandar cambios, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Créditos
 

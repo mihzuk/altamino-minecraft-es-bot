@@ -62,7 +62,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      #ghcr.io/mihzuk/altamino-minecraft-es-bot:1.2.0, :1.2, :1 y :latest
+      #ghcr.io/mihzuk/bigotes-bot:1.2.0, :1.2, :1 y :latest
       - uses: docker/metadata-action@v6
         id: meta
         with:
