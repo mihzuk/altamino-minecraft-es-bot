@@ -87,6 +87,12 @@ def resumen_normas(normas: list[str], enlace: str) -> list[str]:
     return lineas
 
 
+#!seguir
+SEGUIR_OK = f"¡Hecho, {{nombre}}! Ya te sigo. Si cambias de idea: {P}dejar-de-seguir"
+DEJAR_DE_SEGUIR_OK = "Vale, {nombre}: ya no te sigo. Sin rencores, ¡miau!"
+SEGUIR_FALLO = "Ahora mismo AltAmino no me deja hacerlo. Prueba en un rato."
+
+
 def lineas_staff(lideres: list[str], curadores: list[str]) -> list[str]:
     lineas = []
     if lideres:

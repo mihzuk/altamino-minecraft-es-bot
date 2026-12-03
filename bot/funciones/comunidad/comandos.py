@@ -16,6 +16,7 @@ from bot.comandos.base import (
 )
 from bot.funciones.coleccion import coleccion
 from bot.funciones.comunidad import bienvenidas, cumpleanos, equipo, logros, normas, ranking
+from bot.funciones.cuenta import seguir
 from bot.funciones.jefes import jefes
 from bot.funciones.staff import chats
 from bot.nucleo import tiempo
@@ -255,6 +256,40 @@ async def _unete(ctx: Contexto) -> str:
 
 
 #logros
+#seguir: cada uno decide si Bigotes le sigue (seguir a todos solo, con !config seguir si)
+@comando("seguir")
+async def _seguir(ctx: Contexto) -> str:
+    if ctx.sub_client is None:
+        return textos.SEGUIR_FALLO
+    if ctx.bot_id and ctx.autor_id == ctx.bot_id:
+        return textos.SEGUIR_FALLO
+    try:
+        respuesta = await api.seguir(ctx.sub_client, ctx.com_id, ctx.autor_id)
+    except Exception as error:
+        log.warning("No pude seguir a %s: %s", ctx.autor_id, error)
+        return textos.SEGUIR_FALLO
+    if not seguir.fue_bien(respuesta):
+        return textos.SEGUIR_FALLO
+    seguir.apuntar(ctx.db, ctx.com_id, [ctx.autor_id])
+    return textos.SEGUIR_OK.format(nombre=textos.nombre(ctx.autor_nick))
+
+
+@comando("dejar-de-seguir")
+async def _dejar_de_seguir(ctx: Contexto) -> str:
+    if ctx.sub_client is None:
+        return textos.SEGUIR_FALLO
+    try:
+        respuesta = await api.dejar_de_seguir(ctx.sub_client, ctx.com_id, ctx.autor_id)
+    except Exception as error:
+        log.warning("No pude dejar de seguir a %s: %s", ctx.autor_id, error)
+        return textos.SEGUIR_FALLO
+    if not seguir.fue_bien(respuesta):
+        return textos.SEGUIR_FALLO
+    #se queda apuntado: así seguir a todos (si está encendido) no vuelve a seguirle
+    seguir.apuntar(ctx.db, ctx.com_id, [ctx.autor_id])
+    return textos.DEJAR_DE_SEGUIR_OK.format(nombre=textos.nombre(ctx.autor_nick))
+
+
 @comando("logros", persona=True)
 async def _logros(ctx: Contexto) -> str:
     user_id = objetivo_perfil(ctx.menciones, ctx.autor_id)

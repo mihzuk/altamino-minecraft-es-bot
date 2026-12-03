@@ -809,6 +809,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_sigue_a_los_miembros(self):
         with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.constantes.PAUSA_SEGUIR", 0):
             client, sub = self.preparar(comunidad_id="123")
+            #seguir a todos viene apagado: aquí lo enciende el staff
+            Ajustes(self.db).poner("seguir", "si")
             client.online = mock.AsyncMock()
             sub.recientes = [{"uid": UID_BOT}, {"uid": "uid-a"}, {"uid": "uid-b", "followingStatus": 1}, {"uid": "uid-c"}]
             await asyncio.sleep(0.05)
@@ -819,6 +821,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
     async def test_si_altamino_no_deja_seguir_espera(self):
         with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.constantes.PAUSA_SEGUIR", 0):
             client, sub = self.preparar(comunidad_id="123")
+            #seguir a todos viene apagado: aquí lo enciende el staff
+            Ajustes(self.db).poner("seguir", "si")
             client.online = mock.AsyncMock()
             sub.recientes = [{"uid": "uid-a"}, {"uid": "uid-c"}]
             original = sub.make_async_request

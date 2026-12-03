@@ -167,6 +167,7 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 | `!perfil` | Tu ficha como tarjeta: foto, nivel y reputación de AltAmino, mensajes y aciertos de trivia. Con `@alguien`, la suya. `!perfil texto` la da escrita |
 | `!gracias` | `!gracias @alguien` le da un punto de agradecimiento (también vale `!rep`). Hasta 3 al día, a personas distintas. Salen en `!perfil` y en `!top-gracias` |
 | `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
+| `!seguir` | Bigotes te sigue en AltAmino; `!dejar-de-seguir` lo deshace. Solo sigue a quien lo pide (seguir a todos los miembros viene apagado: `!config seguir si`) |
 | `!top-rep` | Rankings de la comunidad: `!top-actividad`, `!top-dia`, `!top-check`, `!top-quiz`, `!top-mensajes` y `!top-gracias` |
 | `!unete` | Lo más fácil: invita a Bigotes desde la app y entra solo: a un chat público, a un grupo privado o a un privado de dos. También vale `!unete` y el enlace de un chat público, escrito en un chat donde ya esté. Como mucho en 100 chats públicos; los privados (de dos o de grupo) no tienen límite |
 
