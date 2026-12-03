@@ -5,8 +5,10 @@ import inspect
 import logging
 import time
 
+from altamino.objects.resp.event import Event
+
 from bot import comandos, textos
-from bot.amino import fotos
+from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.moderacion import Moderacion
 from bot.comandos.base import Respondido
@@ -141,6 +143,40 @@ class Mensajes(Moderacion):
         if autor and autor not in (self.client.userId, msg.author.userId):
             return [autor]
         return []
+
+    async def al_avisar_mensaje(self, event):
+        """La notificación de un mensaje de chat. Solo importa si lleva un enlace: esos mensajes
+        no llegan por el websocket (AltAmino corta la conexión al mandarlos), así que se buscan en
+        el historial del chat y se atienden como cualquier otro. Los que ya llegaron se saltan."""
+        aviso = event.data.get("payload") or {}
+        chat_id = aviso.get("tid")
+        texto = (aviso.get("aps") or {}).get("message") or ""
+        if not chat_id or not c.ENLACE_EN_AVISO.search(texto):
+            return
+        if aviso.get("uid") == self.client.userId:
+            return
+        if event.sub_client is None or not self.config.atiende(event.comId):
+            return
+        #primero se da tiempo al websocket, por si esta vez sí lo manda
+        await asyncio.sleep(c.ESPERA_MENSAJE_PERDIDO)
+        try:
+            recientes = await api.historial(event.sub_client, event.comId, chat_id, c.MENSAJES_A_RECUPERAR)
+        except Exception as error:
+            log.warning("No pude buscar en el historial un mensaje con enlace de %s: %s", chat_id, error)
+            return
+        limite = time.time() - c.ANTIGUEDAD_RECUPERABLE
+        #del más antiguo al más nuevo, para atenderlos en orden
+        for datos in reversed(recientes):
+            if datos.get("messageId") in self.ids_vistos:
+                continue
+            if datos.get("type", 0) != 0 or datos.get("mediaType", 0) != 0:
+                continue
+            escrito = leer_fecha_iso(datos.get("createdTime"))
+            if escrito is None or escrito < limite:
+                continue
+            log.info("Mensaje con enlace recuperado del historial de %s", chat_id)
+            mensaje = {**datos, "threadId": datos.get("threadId") or chat_id}
+            await self.al_recibir_mensaje(Event({"ndcId": event.comId, "chatMessage": mensaje}, self.client))
 
     async def al_recibir_mensaje(self, event):
         if self.debe_ignorar(event):

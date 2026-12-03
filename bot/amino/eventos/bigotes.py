@@ -117,6 +117,8 @@ class Bigotes(Vigilante):
             self.client.event(_tipo)(self.apuntar_aviso(_tipo))
         #los manejadores de AltAmino
         self.client.event(wsEvent.on_text_message)(self.al_recibir_mensaje)
+        #los mensajes con enlace solo llegan como notificación (ver al_avisar_mensaje)
+        self.client.event(wsEvent.on_message_notification)(self.al_avisar_mensaje)
         self.client.event(wsEvent.on_group_member_join)(self.al_entrar_alguien)
         self.client.event(wsEvent.on_chat_invite)(self.al_ser_invitado)
         self.client.event(wsEvent.on_group_member_leave)(self.al_salir_alguien)
