@@ -45,6 +45,28 @@ NOVEDADES_OK = "Hecho: avisaré aquí cuando salga una versión o snapshot nueva
 NOVEDADES_QUITADAS = "Hecho: ya no aviso de las versiones nuevas."
 NOVEDADES_AQUI = f"Ya aviso aquí de las versiones nuevas. Para quitarlo: {P}novedades no"
 
+NOVEDADES_BIGOTES_FORMATO = (f"Con {P}novedades-bigotes aquí elijo este chat para los avisos de versiones de Bigotes; "
+                             f"{P}novedades-bigotes no los quita. Actívalos con "
+                             f"{P}config novedades-bigotes si.")
+NOVEDADES_BIGOTES_OK = (f"Hecho: avisaré aquí de las novedades de Bigotes. Actívalo con "
+                        f"{P}config novedades-bigotes si.")
+NOVEDADES_BIGOTES_QUITADAS = "Hecho: ya no aviso aquí de las novedades de Bigotes."
+NOVEDADES_BIGOTES_AQUI = (f"Este chat está elegido para las novedades de Bigotes. Actívalas con "
+                          f"{P}config novedades-bigotes si. Para quitarlo: {P}novedades-bigotes no")
+NOVEDADES_BIGOTES_MAX_CAMBIOS = 5
+
+
+def novedades_bigotes(version: str, lineas: list[str]) -> str:
+    cambios = [f"[C]◆ {linea}" for linea in lineas[:NOVEDADES_BIGOTES_MAX_CAMBIOS]]
+    restantes = len(lineas) - len(cambios)
+    if restantes:
+        cambios.append(f"[C]Quedan {restantes} novedades y arreglos más.")
+    return bloque(
+        encabezado("Novedades de Bigotes", f"versión {version}"),
+        *cambios,
+        cierre(),
+    )
+
 
 def version_nueva(tipo: str, version: str) -> str:
     if tipo == "estable":

@@ -6,6 +6,8 @@ import unittest
 import unittest.mock as mock
 
 from bot import comandos, textos
+from bot.funciones.staff import comandos as staff_comandos
+from bot.funciones.staff import textos as textos_staff
 from tests.ayudantes import (
     AltAminoMantenimientoFalso,
     contexto,
@@ -28,6 +30,31 @@ class TestStaff(unittest.TestCase):
     def test_la_ayuda_del_staff_incluye_sus_comandos(self):
         self.assertNotIn("!ayuda-staff", responder("!ayuda"))
         self.assertIn("!ayuda-staff", responder("!ayuda", es_staff=True))
+
+
+class TestNovedadesBigotes(unittest.TestCase):
+    def setUp(self):
+        self.db = nueva_db()
+
+    def c(self, texto, chat="chat-general", staff=True):
+        return responder(texto, db=self.db, chat_id=chat, es_staff=staff)
+
+    def test_solo_staff_y_chat_configurable(self):
+        self.assertEqual(self.c("!novedades-bigotes aquí", staff=False), textos.SOLO_STAFF)
+        self.assertEqual(self.c("!novedades-bigotes aquí"), textos_staff.NOVEDADES_BIGOTES_OK)
+        self.assertEqual(self.db.ajuste(staff_comandos.CLAVE_NOVEDADES_BIGOTES + "123"), "chat-general")
+        self.assertEqual(self.c("!novedades-bigotes", chat="otro-chat"),
+                         textos_staff.NOVEDADES_BIGOTES_FORMATO)
+        self.assertEqual(self.c("!novedades-bigotes", chat="chat-general"),
+                         textos_staff.NOVEDADES_BIGOTES_AQUI)
+        self.assertEqual(self.c("!novedades-bigotes no"), textos_staff.NOVEDADES_BIGOTES_QUITADAS)
+        self.assertIsNone(self.db.ajuste(staff_comandos.CLAVE_NOVEDADES_BIGOTES + "123"))
+
+    def test_anuncio_corto_indica_cuantas_quedan(self):
+        mensaje = textos_staff.novedades_bigotes("1.2.3", [f"cambio {i}" for i in range(7)])
+        self.assertIn("versión 1.2.3", mensaje)
+        self.assertIn("Quedan 2 novedades y arreglos más", mensaje)
+        self.assertEqual(mensaje.count("◆"), textos_staff.NOVEDADES_BIGOTES_MAX_CAMBIOS)
 
 
 class TestMantenimiento(unittest.TestCase):

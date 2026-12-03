@@ -55,6 +55,8 @@ ESPERA_SI_FALLA_SEGUIR = 1800
 HORA_CUMPLEANOS = 10
 #cada cuántos segundos se mira si ha salido una versión nueva de Minecraft
 INTERVALO_VERSIONES = 1800
+#cada cuánto se miran los avisos de versiones de Bigotes
+INTERVALO_NOVEDADES_BIGOTES = 1800
 #cada cuántos segundos se repite "estoy aquí" por el websocket (si no, la presencia caduca) y cada
 #cuántos se vuelve a encender el interruptor de "en línea" del perfil (dura un día)
 INTERVALO_PRESENCIA = 60

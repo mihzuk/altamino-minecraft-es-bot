@@ -178,6 +178,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}filtro", "añadir o quitar palabras prohibidas"),
     (f"{P}enlaces", "permitir o quitar sitios"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
+    (f"{P}novedades-bigotes", "aquí: avisos de versiones de Bigotes"),
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
     (f"{P}jefe", "aquí o invocar: los jefes"),
     (f"{P}config", "mis ajustes"),
@@ -391,6 +392,9 @@ DETALLES_AYUDA = {
               "cuántos juegan y su versión.",
     "novedades": f"{P}novedades aquí: aviso en este chat cuando sale una versión o snapshot de "
                  f"Minecraft. {P}novedades no lo quita.",
+    "novedades-bigotes": f"{P}novedades-bigotes aquí elige este chat para los avisos de nuevas versiones "
+                         f"de Bigotes. Actívalos con {P}config novedades-bigotes si. "
+                         f"{P}novedades-bigotes no los quita.",
     "ayuda": f"{P}ayuda es el índice. Cada sección se abre con su comando: "
              + ", ".join(f"{P}ayuda-{clave}" for clave in SECCIONES_AYUDA)
              + f" (o {P}ayuda juegos). {P}ayuda y un comando explica ese comando.",

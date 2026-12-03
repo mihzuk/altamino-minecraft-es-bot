@@ -49,6 +49,12 @@ class TestAjustes(unittest.TestCase):
         self.c("!config normas https://altamino.top/blog/normas")
         self.assertEqual(self.ajustes.valor("normas"), "https://altamino.top/blog/normas")
 
+    def test_avisos_de_novedades_de_bigotes_apagados_por_defecto(self):
+        self.assertFalse(self.ajustes.si("novedades-bigotes"))
+        self.assertEqual(self.c("!config novedades-bigotes si"),
+                         textos.config_ok("novedades-bigotes", "si", True))
+        self.assertTrue(self.ajustes.si("novedades-bigotes"))
+
     def test_valores_malos(self):
         for texto in ["!config tarjetas quizas", "!config espera mucho", "!config espera 9999",
                       "!config normas no-es-enlace", "!config zona-horaria Marte/Base"]:

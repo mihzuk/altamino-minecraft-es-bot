@@ -234,6 +234,8 @@ async def _salir(ctx: Contexto):
 
 #clave de ajustes donde se guarda el chat de avisos de cada comunidad
 CLAVE_NOVEDADES = "novedades_chat:"
+CLAVE_NOVEDADES_BIGOTES = "novedades_bigotes_chat:"
+CLAVE_VERSION_NOVEDADES_BIGOTES = "novedades_bigotes_version:"
 
 
 @comando("novedades", solo_staff=True, mundo="minecraft")
@@ -249,6 +251,21 @@ def _novedades(ctx: Contexto) -> str:
     if ctx.db.ajuste(clave) == ctx.chat_id:
         return textos.NOVEDADES_AQUI
     return textos.NOVEDADES_FORMATO
+
+
+@comando("novedades-bigotes", solo_staff=True)
+def _novedades_bigotes(ctx: Contexto) -> str:
+    clave = CLAVE_NOVEDADES_BIGOTES + str(ctx.com_id)
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("aqui", "aquí"):
+        ctx.db.guardar_ajuste(clave, ctx.chat_id)
+        return textos.NOVEDADES_BIGOTES_OK
+    if opcion in ("no", "quitar"):
+        ctx.db.guardar_ajuste(clave, None)
+        return textos.NOVEDADES_BIGOTES_QUITADAS
+    if ctx.db.ajuste(clave) == ctx.chat_id:
+        return textos.NOVEDADES_BIGOTES_AQUI
+    return textos.NOVEDADES_BIGOTES_FORMATO
 
 
 @comando("mantenimiento", solo_staff=True)

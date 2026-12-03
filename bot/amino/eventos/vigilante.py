@@ -5,17 +5,20 @@ import logging
 import time
 
 from bot import comandos, textos
+from bot import version as version_bot
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.cuenta import Cuenta
 from bot.amino.eventos.miembros import Miembros
 from bot.funciones.clanes import clanes as clanes_mod
 from bot.funciones.comunidad import cumpleanos
+from bot.funciones.cuenta import blog as blog_mod
 from bot.funciones.eventos import agenda, curiosidades, resumen
 from bot.funciones.eventos import retos as retos_mod
 from bot.funciones.eventos import sorteos as sorteos_mod
 from bot.funciones.jefes import jefes as jefes_mod
 from bot.funciones.juegos import externo
 from bot.funciones.staff import apagados
+from bot.funciones.staff import textos as textos_staff
 from bot.funciones.temporada import temporada
 from bot.nucleo import copias, temas, tiempo
 
@@ -117,6 +120,45 @@ class Vigilante(Miembros, Cuenta):
                     await self.enviar(self.client.get_community_client(int(com_id)), chat_id, aviso)
                 except Exception as error:
                     log.error("No pude avisar de la versión nueva en %s: %s", chat_id, error)
+
+    async def revisar_novedades_bigotes(self) -> None:
+        chats = self.db.ajustes_que_empiezan(comandos.CLAVE_NOVEDADES_BIGOTES)
+        activos = []
+        for clave, chat_id in chats.items():
+            com_id = clave.removeprefix(comandos.CLAVE_NOVEDADES_BIGOTES)
+            if self.ajustes.de(com_id).si("novedades-bigotes"):
+                activos.append((com_id, chat_id))
+        ahora = time.time()
+        if not activos or ahora - self.ultima_revision_novedades_bigotes[0] < c.INTERVALO_NOVEDADES_BIGOTES:
+            return
+        self.ultima_revision_novedades_bigotes[0] = ahora
+
+        cambios = None
+        for com_id, chat_id in activos:
+            clave_version = comandos.CLAVE_VERSION_NOVEDADES_BIGOTES + com_id
+            anterior = self.db.ajuste(clave_version)
+            if anterior is None:
+                self.db.guardar_ajuste(clave_version, version_bot.VERSION)
+                continue
+            if anterior == version_bot.VERSION:
+                continue
+            if cambios is None:
+                version_changelog, cambios = blog_mod.novedades(
+                    categorias=frozenset({"novedades", "arreglos"}),
+                )
+                if version_changelog != version_bot.VERSION:
+                    log.warning("El CHANGELOG no coincide con la versión %s de Bigotes", version_bot.VERSION)
+                    return
+            if not cambios:
+                self.db.guardar_ajuste(clave_version, version_bot.VERSION)
+                continue
+            try:
+                sub_client = self.client.get_community_client(int(com_id))
+                await self.enviar(sub_client, chat_id, textos_staff.novedades_bigotes(version_bot.VERSION, cambios))
+            except Exception as error:
+                log.error("No pude avisar de las novedades de Bigotes en %s: %s", chat_id, error)
+                continue
+            self.db.guardar_ajuste(clave_version, version_bot.VERSION)
 
     async def publicar_resumen(self) -> None:
         """Cada domingo por la tarde, el resumen de la semana en los chats elegidos."""
@@ -254,7 +296,8 @@ class Vigilante(Miembros, Cuenta):
         while True:
             await asyncio.sleep(c.INTERVALO_VIGILANCIA)
             for revisar in (self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios, self.revisar_cumpleanos,
-                            self.revisar_bienvenidas, self.revisar_versiones, self.revisar_agenda, self.revisar_muro,
+                            self.revisar_bienvenidas, self.revisar_versiones, self.revisar_novedades_bigotes,
+                            self.revisar_agenda, self.revisar_muro,
                             self.publicar_resumen, self.revisar_retos, self.publicar_dato, self.revisar_partidas,
                             self.revisar_encadenadas, self.revisar_adivinanzas, self.mantener_salas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados,
                             self.hacer_copia):
