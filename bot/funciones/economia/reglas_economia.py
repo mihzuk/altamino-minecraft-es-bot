@@ -239,8 +239,8 @@ DRAGON = "ayudando a vencer al Dragón del End cuando aparece como jefe (!atacar
 TIENDA = {
     "aprendiz": Articulo("Aprendiz de minero", 150, "titulo"),
     "explorador": Articulo("Explorador de cuevas", 400, "titulo"),
-    "domador": Articulo("Domador de creepers", 800, "titulo"),
-    "leyenda": Articulo("Leyenda del Nether", 2000, "titulo"),
+    "domador": Articulo("Domador de monstruos", 800, "titulo"),
+    "leyenda": Articulo("Leyenda viviente", 2000, "titulo"),
     #antes se vendía por 5.000; quien lo compró lo conserva (está en sus compras)
     "dragon": Articulo("Vencedor del dragón", 0, "titulo", exclusivo=True, se_gana=DRAGON),
     "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
@@ -266,8 +266,8 @@ TIENDA = {
     "marco_piedra": Articulo("Marco de piedra", 300, "marco"),
     "marco_hierro": Articulo("Marco de hierro", 800, "marco"),
     "marco_oro": Articulo("Marco de oro", 1500, "marco"),
-    "marco_diamante": Articulo("Marco de diamante", 3000, "marco"),
-    "marco_obsidiana": Articulo("Marco de obsidiana", 6000, "marco"),
+    "marco_diamante": Articulo("Marco brillante", 3000, "marco"),
+    "marco_obsidiana": Articulo("Marco de ónice", 6000, "marco"),
     "marco_dragon": Articulo("Marco del dragón", 0, "marco", exclusivo=True, se_gana=DRAGON),
     "marco_coleccionista": Articulo("Marco de coleccionista", 0, "marco", exclusivo=True, se_gana=COLECCION),
 }

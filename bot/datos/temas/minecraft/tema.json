@@ -1,5 +1,14 @@
 {
   "nombre": "Minecraft",
-  "mundos": ["minecraft"],
+  "mundos": [
+    "minecraft"
+  ],
+  "palabras": {
+    "Leyenda viviente": "Leyenda del Nether",
+    "Domador de monstruos": "Domador de creepers",
+    "Marco brillante": "Marco de diamante",
+    "Marco de ónice": "Marco de obsidiana",
+    "Sabio de la comunidad": "Sabio de la aldea"
+  },
   "presentacion": "También tengo trivia, juegos para dos, esmeraldas, una granja, mobs que coleccionar, jefes que derrotar entre todos, clanes, eventos y retos de construcción."
 }

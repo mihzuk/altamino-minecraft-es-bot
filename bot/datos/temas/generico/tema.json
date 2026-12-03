@@ -6,10 +6,11 @@
     "plural": "croquetas",
     "masculina": false
   },
+  "alias": {
+    "croquetas": "esmeraldas",
+    "top-croquetas": "top-esmeraldas"
+  },
   "palabras": {
-    "Leyenda del Nether": "Leyenda de la comunidad",
-    "Marco de diamante": "Marco brillante",
-    "Marco de obsidiana": "Marco de ónice",
     "Construye algo": "Crea algo",
     "¡a construir!": "¡a crear!",
     "por construir": "por participar",
@@ -20,10 +21,6 @@
     " de Minecraft": "",
     "creepers": "monstruos",
     "creeper": "monstruo"
-  },
-  "alias": {
-    "croquetas": "esmeraldas",
-    "top-croquetas": "top-esmeraldas"
   },
   "presentacion": "También tengo trivia, juegos para dos, croquetas, casino, clanes, temporadas, encuestas, sorteos y eventos."
 }

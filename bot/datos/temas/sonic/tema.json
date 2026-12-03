@@ -8,10 +8,15 @@
     "plural": "anillos",
     "masculina": true
   },
+  "alias": {
+    "anillos": "esmeraldas",
+    "top-anillos": "top-esmeraldas"
+  },
   "palabras": {
-    "Leyenda del Nether": "Leyenda de Green Hill",
-    "Marco de diamante": "Marco de Chaos Emerald",
-    "Marco de obsidiana": "Marco metálico",
+    "Leyenda viviente": "Leyenda de Green Hill",
+    "Domador de monstruos": "Domador de badniks",
+    "Marco brillante": "Marco de Chaos Emerald",
+    "Marco de ónice": "Marco metálico",
     "!mob creeper": "!mob tails",
     "!favorito creeper": "!favorito tails",
     "creeper: su ficha": "tails: su ficha",
@@ -34,10 +39,6 @@
     "Minecraft": "Sonic",
     "creepers": "badniks",
     "creeper": "badnik"
-  },
-  "alias": {
-    "anillos": "esmeraldas",
-    "top-anillos": "top-esmeraldas"
   },
   "presentacion": "También tengo trivia de Sonic, juegos para dos, anillos, casino, clanes, temporadas, encuestas, sorteos y eventos."
 }
