@@ -78,9 +78,10 @@ def suyos(db, com_id, user_id: str, tipo: str) -> list[str]:
     return [clave for clave, a in TIENDA.items() if a.tipo == tipo and (a.gratis or clave in compradas)]
 
 
-def buscar_suyo(db, com_id, user_id: str, tipo: str, texto: str) -> str | None:
-    """La clave de algo de ese tipo que tiene, por su nombre o su clave. None si no lo tiene."""
-    clave = reglas_economia.buscar(TIENDA, texto, tipo)
+def buscar_suyo(db, com_id, user_id: str, tipo: str, texto: str, tema=None) -> str | None:
+    """La clave de algo de ese tipo que tiene, por su nombre (también como se dice en el tema de
+    la comunidad) o su clave. None si no lo tiene."""
+    clave = reglas_economia.buscar(TIENDA, texto, tipo, tema)
     return clave if clave is not None and tiene(db, com_id, user_id, clave) else None
 
 
@@ -97,14 +98,14 @@ def insignias_visibles(db, com_id, user_id: str, apariencia: Apariencia) -> list
     return [por_clave[c] for c in recientes if c in por_clave]
 
 
-def elegir_insignias(db, com_id, user_id: str, textos: list[str]) -> list[logros.Logro] | None:
+def elegir_insignias(db, com_id, user_id: str, textos: list[str], tema=None) -> list[logros.Logro] | None:
     """Pone las insignias que se ven en su perfil (hasta 3, por nombre o clave del logro).
 
     Con una lista vacía vuelve a las automáticas. None si alguna no es un logro suyo."""
     elegidas: list[logros.Logro] = []
     tiene_ya = logros.conseguidos(db, com_id, user_id)
     for texto in textos[:MAX_INSIGNIAS]:
-        logro = logros.buscar(texto)
+        logro = logros.buscar(texto, tema)
         if logro is None or logro.clave not in tiene_ya:
             return None
         if logro not in elegidas:

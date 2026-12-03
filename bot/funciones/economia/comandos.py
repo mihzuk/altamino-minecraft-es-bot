@@ -263,7 +263,8 @@ def _tienda(ctx: Contexto) -> str:
         #los exclusivos solo salen a quien ya los ha ganado; lo gratis no se vende
         return [(clave, a.nombre, miles(a.precio), clave in compradas)
                 for clave, a in TIENDA.items()
-                if a.tipo == tipo and not a.gratis and (not a.exclusivo or clave in compradas)]
+                if a.tipo == tipo and not a.gratis and a.hay_en(ctx.tema)
+                and (not a.exclusivo or clave in compradas)]
 
     tienes = miles(ctx.db.esmeraldas(ctx.com_id, ctx.autor_id))
     seccion = _SECCIONES_TIENDA.get(ctx.args[0].lower()) if ctx.args else None
@@ -274,8 +275,8 @@ def _tienda(ctx: Contexto) -> str:
 
 @comando("comprar")
 def _comprar(ctx: Contexto) -> str:
-    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args)) if ctx.args else None
-    if clave is None:
+    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args), tema=ctx.tema) if ctx.args else None
+    if clave is None or not TIENDA[clave].hay_en(ctx.tema):
         return textos.COMPRAR_FORMATO
     articulo = TIENDA[clave]
     if apariencia.tiene(ctx.db, ctx.com_id, ctx.autor_id, clave):

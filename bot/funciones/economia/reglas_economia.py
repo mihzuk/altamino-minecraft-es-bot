@@ -217,6 +217,12 @@ class Articulo:
     #si es True no se vende: se gana (por ejemplo, el título del reto semanal); se_gana dice cómo
     exclusivo: bool = False
     se_gana: str = ""
+    #el mundo del que es (un paisaje del Nether solo tiene sentido en Minecraft); sin mundo, en todos
+    mundo: str | None = None
+
+    def hay_en(self, tema) -> bool:
+        """Si se vende (y se puede usar) en una comunidad con ese tema."""
+        return self.mundo is None or self.mundo in tema.mundos
 
     @property
     def gratis(self) -> bool:
@@ -231,13 +237,13 @@ TUTORIAL = "terminando los primeros pasos (!empezar)"
 DRAGON = "ayudando a vencer al Dragón del End cuando aparece como jefe (!atacar)"
 
 TIENDA = {
-    "aprendiz": Articulo("Aprendiz de minero", 150, "titulo"),
+    "aprendiz": Articulo("Aprendiz de aventurero", 150, "titulo"),
     "explorador": Articulo("Explorador de cuevas", 400, "titulo"),
-    "domador": Articulo("Domador de creepers", 800, "titulo"),
-    "leyenda": Articulo("Leyenda del Nether", 2000, "titulo"),
+    "domador": Articulo("Domador de monstruos", 800, "titulo"),
+    "leyenda": Articulo("Leyenda viviente", 2000, "titulo"),
     #antes se vendía por 5.000; quien lo compró lo conserva (está en sus compras)
     "dragon": Articulo("Vencedor del dragón", 0, "titulo", exclusivo=True, se_gana=DRAGON),
-    "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
+    "arquitecto": Articulo("Artista de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
     "aventurero": Articulo("Aventurero de Bigotes", 0, "titulo", exclusivo=True, se_gana=TUTORIAL),
     "coleccionista": Articulo("Coleccionista de mobs", 0, "titulo", exclusivo=True, se_gana=COLECCION),
     "pollito": Articulo("Pollito", 100, "mascota"),
@@ -253,15 +259,15 @@ TIENDA = {
     "fondo_tundra": Articulo("Tundra nevada", 1000, "fondo"),
     "fondo_oceano": Articulo("Océano", 1200, "fondo"),
     "fondo_cueva": Articulo("Cueva de cristal", 1500, "fondo"),
-    "fondo_nether": Articulo("Nether", 3000, "fondo"),
-    "fondo_end": Articulo("El End", 5000, "fondo"),
+    "fondo_nether": Articulo("Nether", 3000, "fondo", mundo="minecraft"),
+    "fondo_end": Articulo("El End", 5000, "fondo", mundo="minecraft"),
     "fondo_aurora": Articulo("Aurora boreal", 0, "fondo", exclusivo=True, se_gana=TEMPORADA),
     #marcos para la foto de la tarjeta
     "marco_piedra": Articulo("Marco de piedra", 300, "marco"),
     "marco_hierro": Articulo("Marco de hierro", 800, "marco"),
     "marco_oro": Articulo("Marco de oro", 1500, "marco"),
-    "marco_diamante": Articulo("Marco de diamante", 3000, "marco"),
-    "marco_obsidiana": Articulo("Marco de obsidiana", 6000, "marco"),
+    "marco_diamante": Articulo("Marco brillante", 3000, "marco"),
+    "marco_obsidiana": Articulo("Marco de medianoche", 6000, "marco"),
     "marco_dragon": Articulo("Marco del dragón", 0, "marco", exclusivo=True, se_gana=DRAGON),
     "marco_coleccionista": Articulo("Marco de coleccionista", 0, "marco", exclusivo=True, se_gana=COLECCION),
 }
@@ -272,11 +278,12 @@ def acciones_mascota(carpeta: str | None = None) -> list[str]:
     return datos.cargar("juegos", carpeta)["acciones_mascota"]
 
 
-def buscar(diccionario: dict, texto: str, tipo: str | None = None) -> str | None:
+def buscar(diccionario: dict, texto: str, tipo: str | None = None, tema=None) -> str | None:
     """La clave de un diccionario (recetas, tienda...) por su clave o por su nombre.
 
     Con tipo, solo entre los artículos de ese tipo, y vale escribirlo sin él: con tipo "marco",
-    "oro", "marco oro" y "marco de oro" dan "marco_oro"."""
+    "oro", "marco oro" y "marco de oro" dan "marco_oro". Con el tema de la comunidad, vale también
+    el nombre como se dice allí («Leyenda del Nether» en Minecraft es la «Leyenda viviente»)."""
     buscado = _normalizar(texto.strip())
     formas = {buscado}
     if tipo:
@@ -286,6 +293,8 @@ def buscar(diccionario: dict, texto: str, tipo: str | None = None) -> str | None
             continue
         nombre = getattr(valor, "nombre", None)
         nombres = {clave, _normalizar(nombre)} if nombre else {clave}
+        if nombre and tema is not None:
+            nombres.add(_normalizar(tema.adaptar(nombre)))
         if formas & nombres:
             return clave
     return None

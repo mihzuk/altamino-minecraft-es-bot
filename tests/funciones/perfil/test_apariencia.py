@@ -151,11 +151,14 @@ class TestFondosYMarcos(Base):
         self.assertIn("Lobo (lobo)", general)
         self.assertNotIn("El End", general)
         self.assertIn("El End", self.c("!tienda fondos"))
-        self.assertIn("Marco de diamante", self.c("!tienda marcos"))
+        self.assertIn("Marco brillante", self.c("!tienda marcos"))
+        #el tema de Minecraft le pone su nombre al enviarlo
+        from bot.nucleo.temas import MINECRAFT
+        self.assertIn("Marco de diamante", MINECRAFT.adaptar(self.c("!tienda marcos")))
 
     def test_exclusivo(self):
         self.assertEqual(self.c("!comprar arquitecto"),
-                         textos.COMPRAR_EXCLUSIVO.format(nombre="Arquitecto de la semana", como=reglas_economia.RETO))
+                         textos.COMPRAR_EXCLUSIVO.format(nombre="Artista de la semana", como=reglas_economia.RETO))
 
     def test_armario(self):
         self.rico()

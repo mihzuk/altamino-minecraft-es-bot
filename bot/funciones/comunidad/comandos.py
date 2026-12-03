@@ -262,7 +262,7 @@ async def _logros(ctx: Contexto) -> str:
         return textos.LOGROS_BIGOTES
     nombre = textos.nombre(ctx.autor_nick if user_id == ctx.autor_id else await nick_de(ctx, user_id))
     tiene = logros.conseguidos(ctx.db, ctx.com_id, user_id)
-    return textos.lista_logros(nombre, [(lg.nombre, lg.descripcion, lg.clave in tiene) for lg in logros.catalogo()])
+    return textos.lista_logros(nombre, [(lg.nombre, lg.descripcion, lg.clave in tiene) for lg in logros.catalogo(ctx.tema)])
 
 
 # ---------- !bienvenida y !despedida (staff) ----------

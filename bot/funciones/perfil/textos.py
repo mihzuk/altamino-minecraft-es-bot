@@ -9,7 +9,7 @@ ETIQUETA_INSIGNIAS = "Insignias"
 _TIPOS = {
     "titulo": ("Tus títulos", "titulo", "leyenda"),
     "mascota": ("Tus mascotas", "mascota", "lobo"),
-    "fondo": ("Tus fondos", "fondo", "nether"),
+    "fondo": ("Tus fondos", "fondo", "oceano"),
     "marco": ("Tus marcos", "marco", "oro"),
 }
 _NADA = {
@@ -75,7 +75,7 @@ INSIGNIAS_OK = "Hecho: en tu perfil se ven {nombres}."
 INSIGNIAS_AUTO = "Hecho: en tu perfil se verán tus 3 últimas insignias."
 INSIGNIAS_NO = f"Alguna de esas no es una insignia tuya. Mira las que tienes con {P}insignias."
 
-VISTAZO_FORMATO = (f"¿Qué quieres probarte? Por ejemplo {P}vistazo fondo nether o {P}vistazo marco oro. "
+VISTAZO_FORMATO = (f"¿Qué quieres probarte? Por ejemplo {P}vistazo fondo oceano o {P}vistazo marco oro. "
                    f"Mira lo que hay en la {P}tienda fondos y la {P}tienda marcos.")
 VISTAZO_SIN_TARJETAS = "Ahora mismo las tarjetas están apagadas, así que no te lo puedo enseñar."
 VISTAZO_FALLO = "Se me ha emborronado el dibujo. Prueba otra vez en un rato."

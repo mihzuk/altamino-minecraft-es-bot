@@ -121,10 +121,12 @@ PRIVACIDAD = [
     "cosas así. Los mensajes borrados solo los recuerdo una hora y en memoria, nunca en disco, para "
     f"que el staff pueda verlos con {P}borrados.",
     sub("Lo que mando fuera") +
-    f"Para {P}server, {P}wiki y los avisos de versiones de Minecraft pregunto a servicios públicos, "
-    "y solo les mando lo que se busca: nunca nada de la comunidad ni de quien escribe. Si la IA está "
-    "encendida, solo le mando la pregunta, tu apodo y los últimos mensajes de esa charla.",
+    "{servicios}Nunca mando nada de la comunidad ni de quien escribe. Si la IA está encendida, solo le "
+    "mando la pregunta, tu apodo y los últimos mensajes de esa charla.",
 ]
+#lo que se pregunta fuera en las comunidades de Minecraft (!server, !wiki y las versiones)
+SERVICIOS_MINECRAFT = (f"Para {P}server, {P}wiki y los avisos de versiones de Minecraft pregunto a servicios "
+                       "públicos, y solo les mando lo que se busca. ")
 CODIGO_ABIERTO = [
     sub("Libre y gratis") +
     "Mi código es libre (licencia MIT): cualquiera puede usarlo, copiarlo, cambiarlo y compartirlo. "
@@ -134,10 +136,10 @@ CODIGO_ABIERTO = [
     "Las ideas y los fallos se apuntan en GitHub, o se le cuentan al staff. Lo que viene está en el "
     "tablero del proyecto, y lo nuevo de cada versión, en NOVEDADES.",
 ]
+#lo de todas las comunidades; cada tema añade lo de su mundo (el campo creditos de su tema.json)
 CREDITOS = [
-    "Los resúmenes de !wiki son de la Minecraft Wiki en español (CC BY-NC-SA 3.0). Las texturas de "
-    "las tarjetas, de Minetest Game (CC BY-SA 3.0), y las tipografías, Nunito y Pixelify Sans (SIL "
-    "Open Font License). No soy un proyecto oficial de AltAmino ni de Mojang o Microsoft.",
+    "Las texturas de las tarjetas son de Minetest Game (CC BY-SA 3.0), y las tipografías, Nunito y "
+    "Pixelify Sans (SIL Open Font License). No soy un proyecto oficial de AltAmino.",
 ]
 
 _CHANGELOG = Path(__file__).resolve().parents[3] / "CHANGELOG.md"
@@ -208,7 +210,8 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     partes += _apartado("Moderación automática", MODERACION)
     partes += _apartado("Lo que hago solo", LO_QUE_HAGO_SOLO)
     partes += _apartado("Charlar conmigo (IA)", IA)
-    partes += _apartado("Tus datos", PRIVACIDAD)
+    servicios = SERVICIOS_MINECRAFT if "minecraft" in tema.mundos else ""
+    partes += _apartado("Tus datos", [texto.replace("{servicios}", servicios) for texto in PRIVACIDAD])
 
     ultima, lista = novedades(changelog)
     if lista:
@@ -221,7 +224,7 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
 
     partes += _apartado("Código abierto", CODIGO_ABIERTO)
     partes += [enlace("CÓMO MONTARLO", GUIA), enlace("GITHUB", REPOSITORIO), ""]
-    partes += _apartado("Créditos", CREDITOS)
+    partes += _apartado("Créditos", CREDITOS + ([tema.creditos] if tema.creditos else []))
     partes += [f"[C]Versión {version}", estilo.cierre()]
     #la moneda y las palabras de la comunidad (anillos en Sonic), antes de las negritas
     return prefijos.a_la_comunidad(estilo.vestir(tema.adaptar("\n".join(partes))), prefijo)

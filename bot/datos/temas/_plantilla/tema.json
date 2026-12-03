@@ -2,7 +2,7 @@
   "nombre": "Mi tema",
   "mundos": [],
   "moneda": {"singular": "gema", "plural": "gemas", "masculina": false},
-  "palabras": {" de Minecraft": "", "creepers": "monstruos", "creeper": "monstruo"},
+  "palabras": {"reto creativo": "reto de dibujo", "Artista de la semana": "Dibujante de la semana"},
   "alias": {"gemas": "esmeraldas", "top-gemas": "top-esmeraldas"},
   "presentacion": "También tengo trivia, juegos para dos, gemas, casino, clanes, temporadas, encuestas, sorteos y eventos."
 }

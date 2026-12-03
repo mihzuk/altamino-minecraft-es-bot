@@ -48,11 +48,11 @@ class PruebasMoneda(unittest.TestCase):
                          "Un dato de Sonic y un badnik; !creeper sigue")
         self.assertEqual(SONIC.adaptar("Los Creepers"), "Los Badniks")
 
-    def test_el_generico_quita_el_mundo(self):
+    def test_el_generico_usa_el_texto_neutro(self):
+        #el código ya es neutro: el genérico solo cambia la moneda
         generico = TEMAS["generico"]
-        self.assertEqual(generico.adaptar("una pregunta de Minecraft"), "una pregunta")
+        self.assertEqual(generico.adaptar("un reto creativo"), "un reto creativo")
         self.assertEqual(generico.adaptar("Las esmeraldas ganadas"), "Las croquetas ganadas")
-        self.assertEqual(generico.adaptar("los creepers"), "los monstruos")
         self.assertEqual(generico.comando("croquetas"), "esmeraldas")
 
     def test_minecraft_no_cambia_nada(self):
@@ -194,7 +194,10 @@ class PruebasComandosPorTema(unittest.TestCase):
         from bot.funciones.eventos import retos
         self.assertIn("Sonic en pixel art", retos.temas("sonic"))
         self.assertNotIn("Sonic en pixel art", retos.temas("minecraft"))
-        self.assertEqual(SONIC.adaptar("un reto de construcción"), "un reto de fanart")
+        #el código dice «reto creativo» y cada tema le pone su sabor
+        self.assertEqual(SONIC.adaptar("un reto creativo"), "un reto de fanart")
+        self.assertEqual(MINECRAFT.adaptar("un reto creativo"), "un reto de construcción")
+        self.assertEqual(MINECRAFT.adaptar("Artista de la semana"), "Arquitecto de la semana")
         self.assertEqual(SONIC.adaptar("se pone a construir"), "se pone a construir")
 
     def test_lo_general_esta_en_todas(self):

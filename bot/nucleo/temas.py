@@ -47,6 +47,8 @@ class Tema:
     alias: dict[str, str] = field(default_factory=dict)
     #lo que tiene esta comunidad, en una frase, para la presentación del blog
     presentacion: str = ""
+    #los créditos y avisos de su mundo para el blog (de quién son los datos, que no es oficial...)
+    creditos: str = ""
 
     @property
     def carpeta(self) -> str:
@@ -106,6 +108,7 @@ def leer(clave: str, info: dict) -> Tema:
         palabras=tuple((de, a) for de, a in (info.get("palabras") or {}).items()),
         alias=dict(info.get("alias") or {}),
         presentacion=info.get("presentacion", ""),
+        creditos=info.get("creditos", ""),
     )
 
 

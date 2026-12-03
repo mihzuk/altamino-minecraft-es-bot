@@ -8,7 +8,7 @@ from bot.dibujo.piezas import cielo, fuente_pixel, fuente_redonda, suelo
 from bot.dibujo.piezas import panel as panel_minecraft
 
 _ESCENAS_MINECRAFT = frozenset({"cerezos", "desierto", "tundra", "oceano", "cueva", "nether", "aurora", "end"})
-_ESCENAS_SONIC = frozenset({"green_hill", "espacio"})
+_ESCENAS_SONIC = frozenset({"green_hill", "espacio", "crisis_city"})
 
 
 def dibujar_fondo(lienzo: Image.Image, tema: str, alto: int, escena: str | None = None,

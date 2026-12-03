@@ -34,7 +34,7 @@
     },
     {
       "clave": "sabio",
-      "nombre": "Sabio de la aldea",
+      "nombre": "Sabio de la comunidad",
       "descripcion": "Acierta 50 preguntas de trivia",
       "tipo": "trivia",
       "meta": 50,
@@ -78,7 +78,8 @@
       "descripcion": "Craftea tu primera herramienta",
       "tipo": "herramientas",
       "meta": 1,
-      "icono": "pico"
+      "icono": "pico",
+      "requiere": "craftear"
     },
     {
       "clave": "maestro-herrero",
@@ -86,7 +87,8 @@
       "descripcion": "Craftea todas las herramientas",
       "tipo": "herramientas",
       "meta": 5,
-      "icono": "hierro"
+      "icono": "hierro",
+      "requiere": "craftear"
     },
     {
       "clave": "constante",
@@ -118,7 +120,8 @@
       "descripcion": "Encuentra 10 mobs distintos",
       "tipo": "coleccion",
       "meta": 10,
-      "icono": "huevo"
+      "icono": "huevo",
+      "requiere": "explorar"
     },
     {
       "clave": "naturalista",
@@ -126,15 +129,18 @@
       "descripcion": "Encuentra 25 mobs distintos",
       "tipo": "coleccion",
       "meta": 25,
-      "icono": "huevo"
+      "icono": "huevo",
+      "requiere": "explorar"
     },
     {
       "clave": "coleccion-completa",
       "nombre": "Coleccionista",
-      "descripcion": "Encuentra los 40 mobs",
+      "descripcion": "Completa la colección de mobs",
       "tipo": "coleccion",
       "meta": 40,
-      "icono": "trofeo"
+      "icono": "trofeo",
+      "requiere": "explorar",
+      "completa": true
     },
     {
       "clave": "brillo",
@@ -142,7 +148,8 @@
       "descripcion": "Encuentra un mob brillante",
       "tipo": "brillantes",
       "meta": 1,
-      "icono": "estrella"
+      "icono": "estrella",
+      "requiere": "explorar"
     },
     {
       "clave": "cazajefes",
@@ -150,7 +157,8 @@
       "descripcion": "Ayuda a vencer a un jefe",
       "tipo": "jefes",
       "meta": 1,
-      "icono": "espada"
+      "icono": "espada",
+      "requiere": "atacar"
     },
     {
       "clave": "veterano",
@@ -158,7 +166,8 @@
       "descripcion": "Ayuda a vencer a 10 jefes",
       "tipo": "jefes",
       "meta": 10,
-      "icono": "espada"
+      "icono": "espada",
+      "requiere": "atacar"
     },
     {
       "clave": "matadragones",
@@ -166,7 +175,9 @@
       "descripcion": "Ayuda a vencer al Dragón del End",
       "tipo": "dragon",
       "meta": 1,
-      "icono": "huevo_dragon"
+      "icono": "huevo_dragon",
+      "requiere": "atacar",
+      "mundo": "minecraft"
     },
     {
       "clave": "amigo-de-bigotes",
@@ -174,7 +185,8 @@
       "descripcion": "Cuida a Bigotes 20 veces",
       "tipo": "gatito",
       "meta": 20,
-      "icono": "gato"
+      "icono": "gato",
+      "requiere": "gatito"
     },
     {
       "clave": "granjero",
@@ -182,7 +194,8 @@
       "descripcion": "Cosecha 25 parcelas",
       "tipo": "cosechas",
       "meta": 25,
-      "icono": "pastel"
+      "icono": "pastel",
+      "requiere": "cosechar"
     },
     {
       "clave": "campeon",

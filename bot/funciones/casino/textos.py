@@ -4,19 +4,19 @@ from bot.dibujo.estilo import bloque, centrado
 from bot.textos.base import P
 
 APUESTA_MALA = "La apuesta tiene que ser un número de {minimo} a {maximo} esmeraldas."
-SIN_FONDOS = "No tienes {cantidad} esmeraldas. ¡A minar!"
+SIN_FONDOS = "No tienes {cantidad} esmeraldas. ¡Pásate por el !diario!"
 RUEDA_YA = "Ya has girado la rueda hoy. Vuelve en {cuando}."
 BLACKJACK_EN_MARCHA = "Ya tienes una mano de blackjack en marcha: escribe pedir o plantarse."
 BLACKJACK_FORMATO = f"¿Cuánto apuestas? {P}blackjack 50"
 
 
-def tragaperras(rodillos: list[str], apuesta: int, premio: int, total: int) -> str:
+def tragaperras(rodillos: list[str], apuesta: int, premio: int, total: int, explota: bool = False) -> str:
     if premio > apuesta:
         resultado = f"¡Premio! Ganas {premio} esmeraldas"
     elif premio:
         resultado = f"Recuperas {premio} esmeraldas"
-    elif "Creeper" in rodillos and rodillos.count("Creeper") == 3:
-        resultado = "¡Tres creepers! ...ssssss ¡BUM! Pierdes la apuesta"
+    elif explota:
+        resultado = f"¡Tres veces {rodillos[0]}! ¡BUM! Pierdes la apuesta"
     else:
         resultado = "Esta vez no hay suerte"
     return bloque(

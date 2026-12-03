@@ -38,7 +38,7 @@ CLAN_OTRO_SIN = "{nombre} no está en ningún clan."
 CLANES_VACIO = f"Aún no hay clanes. ¡Funda el primero con {P}clan crear Nombre ({{precio}} esmeraldas)!"
 CLAN_CREADO = f"¡Nace el clan {{nombre}}! Pagas {{precio}} esmeraldas y eres su jefe. Invita con {P}clan invitar @alguien."
 CLAN_NO_CREADO = {
-    "nombre": f"El nombre tiene que tener entre {{minimo}} y {{maximo}} letras: {P}clan crear Los Creepers",
+    "nombre": f"El nombre tiene que tener entre {{minimo}} y {{maximo}} letras: {P}clan crear Los Valientes",
     "repetido": "Ya hay un clan que se llama {nombre}. Elige otro nombre.",
     "ya_tiene": f"Ya estás en un clan. Para fundar otro, primero {P}clan salir.",
     "pobre": "Fundar un clan cuesta {precio} esmeraldas y tienes {tienes}.",
@@ -52,7 +52,7 @@ CLAN_LLENO = "El clan está lleno ({plazas} plazas). Subid de nivel donando al b
 CLAN_INVITACION = (f"{{de}} invita a {{para}} al clan {{clan}}. Tienes {{minutos}} minutos para {P}aceptar o "
                    f"{P}rechazar.")
 CLAN_INVITACION_NO = "{nombre} no quiere unirse a {clan} por ahora."
-CLAN_BIENVENIDA = "¡{nombre} se une al clan {clan}! Bienvenido/a a la aldea."
+CLAN_BIENVENIDA = "¡{nombre} se une al clan {clan}! Bienvenido/a a casa."
 CLAN_SALIDA = "Te vas del clan {clan}. ¡Suerte en tus aventuras!"
 CLAN_NUEVO_JEFE = "Te vas del clan {clan}. Ahora su jefe es {jefe}."
 CLAN_DISUELTO = "Eras el último miembro: el clan {clan} desaparece."

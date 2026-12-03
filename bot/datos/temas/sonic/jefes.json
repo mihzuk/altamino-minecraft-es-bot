@@ -41,7 +41,7 @@
       "vencido": "¡El Death Egg Robot se desmonta pieza a pieza! Eggman se queda sin su juguete."
     },
     {
-      "clave": "infinite", "nombre": "Infinite", "lugar": "nether",
+      "clave": "infinite", "nombre": "Infinite", "lugar": "crisis_city",
       "vida": 400, "premio": 220, "peso": 8,
       "dibujo": ["KK....KK", "KKKKKKKK", "WWWWKKKK", "WRRWKRKK", "WWWWKKKK", "KKWWWWKK", "KKKWWKKK", "KKKKKKKK"],
       "colores": {"K": "#1e1e24", "W": "#e9e9ee", "R": "#e3142b"},

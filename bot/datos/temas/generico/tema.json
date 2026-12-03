@@ -6,18 +6,6 @@
     "plural": "croquetas",
     "masculina": false
   },
-  "palabras": {
-    "Construye algo": "Crea algo",
-    "¡a construir!": "¡a crear!",
-    "por construir": "por participar",
-    "reto de construcción": "reto creativo",
-    "tema de construcción": "tema creativo",
-    "tu construcción": "tu creación",
-    "Arquitecto de la semana": "Artista de la semana",
-    " de Minecraft": "",
-    "creepers": "monstruos",
-    "creeper": "monstruo"
-  },
   "alias": {
     "croquetas": "esmeraldas",
     "top-croquetas": "top-esmeraldas"

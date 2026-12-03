@@ -33,7 +33,7 @@ EXPLORAR_ESPERA = (f"Aún estás descansando de la última aventura. La próxima
                    f"{{cuando}}. Si no quieres esperar: {P}explorar pagar ({{precio}} esmeraldas; hoy te "
                    f"quedan {{quedan}}).")
 EXPLORAR_TOPE = "Ya has pagado {maximo} exploraciones hoy. Descansa, que los mobs no se van a ninguna parte."
-EXPLORAR_POBRE = "Explorar sin esperar cuesta {precio} esmeraldas y tienes {tienes}. ¡A minar!"
+EXPLORAR_POBRE = "Explorar sin esperar cuesta {precio} esmeraldas y tienes {tienes}. ¡Pásate por el !diario!"
 
 COLECCION_VACIA = f"Aún no tienes ningún mob. ¡Sal a buscarlos con {P}explorar!"
 COLECCION_VACIA_OTRO = "{nombre} aún no tiene ningún mob."

@@ -61,6 +61,7 @@ LUGARES = {
     "llanura": "la llanura", "cerezos": "un bosque de cerezos", "desierto": "el desierto",
     "tundra": "la tundra nevada", "oceano": "el océano", "cueva": "una cueva",
     "nether": "el Nether", "end": "el End", "green_hill": "Green Hill", "espacio": "el espacio",
+    "crisis_city": "Crisis City",
 }
 
 
@@ -146,10 +147,11 @@ def tirar(azar: random.Random | None = None, minima: str | None = None,
     return mob, azar.random() < PROB_BRILLANTE
 
 
-def tirar_de(lugar: str, azar: random.Random | None = None) -> tuple[Mob, bool]:
-    """Un mob de los que viven en ese lugar, según sus rarezas (para las expediciones)."""
+def tirar_de(lugar: str, azar: random.Random | None = None, carpeta: str | None = None) -> tuple[Mob, bool]:
+    """Un mob del tema de los que viven en ese lugar, según sus rarezas (para las expediciones).
+    Solo los del tema: en el catálogo conviven todos, y un lugar como «oceano» lo tienen varios."""
     azar = generador(azar)
-    mobs = [m for m in catalogo().values() if m.lugar == lugar]
+    mobs = [m for m in de_tema(carpeta).values() if m.lugar == lugar]
     mob = azar.choices(mobs, weights=[RAREZAS[m.rareza].probabilidad for m in mobs])[0]
     return mob, azar.random() < PROB_BRILLANTE
 

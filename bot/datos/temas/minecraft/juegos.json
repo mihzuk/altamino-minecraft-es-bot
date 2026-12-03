@@ -96,5 +96,13 @@
     "{mascota} de {nombre} trae un palo. Nadie sabe de dónde lo ha sacado",
     "{mascota} de {nombre} mira fijamente a un creeper hasta que se va",
     "{mascota} de {nombre} pide comida con cara de pena"
+  ],
+  "simbolos_tragaperras": [
+    "Diamante",
+    "Esmeralda",
+    "Oro",
+    "Hierro",
+    "Carbón",
+    "Creeper"
   ]
 }

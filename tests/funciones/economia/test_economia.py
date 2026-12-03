@@ -194,16 +194,16 @@ class TestEconomiaAvanzada(unittest.TestCase):
         self.assertEqual(self.e("!comprar lobo"), textos.COMPRAR_MASCOTA.format(nombre="Lobo"))
         self.assertEqual(self.e("!comprar lobo"), textos.COMPRAR_YA.format(nombre="Lobo"))
         self.assertEqual(self.e("!comprar aprendiz de minero"),
-                         textos.COMPRAR_TITULO.format(nombre="Aprendiz de minero"))
+                         textos.COMPRAR_TITULO.format(nombre="Aprendiz de aventurero"))
         self.assertEqual(self.db.esmeraldas("123", "uid-1"), 1000 - 500 - 150)
         self.assertIn("lobo", self.e("!mascota"))
-        self.assertIn("Aprendiz de minero", self.e("!titulo"))
+        self.assertIn("Aprendiz de aventurero", self.e("!titulo"))
         self.assertEqual(self.e("!titulo leyenda"), textos.NO_LO_TIENES)
         perfil = self.e("!perfil")
-        self.assertIn("Aprendiz de minero", perfil)
+        self.assertIn("Aprendiz de aventurero", perfil)
         self.assertIn("Lobo", perfil)
         self.assertEqual(self.e("!titulo quitar"), textos.QUITADO)
-        self.assertNotIn("Aprendiz de minero", self.e("!perfil"))
+        self.assertNotIn("Aprendiz de aventurero", self.e("!perfil"))
 
     def test_mercado(self):
         self.db.guardar_materiales("123", "uid-1", {"diamante": 5})

@@ -10,17 +10,21 @@ from dataclasses import dataclass
 from bot.nucleo.aleatorio import generador
 
 #tragaperras: (símbolo, peso, cuántas veces la apuesta paga con tres iguales)
+#los símbolos de la tragaperras: (nombre, peso, cuánto pagan tres iguales). Cuentan por su
+#puesto: el primero es el mejor y el último, la bomba (tres bombas explotan). Cada tema puede
+#ponerles sus nombres ("simbolos_tragaperras" en su juegos.json: Minecraft, diamantes y un creeper)
 SIMBOLOS = [
     ("Diamante", 2, 60),
-    ("Esmeralda", 4, 25),
-    ("Oro", 6, 12),
-    ("Hierro", 8, 7),
-    ("Carbón", 10, 4),
-    ("Creeper", 6, 0),
+    ("Estrella", 4, 25),
+    ("Corona", 6, 12),
+    ("Campana", 8, 7),
+    ("Cereza", 10, 4),
+    ("Bomba", 6, 0),
 ]
-#dos diamantes pagan más que una pareja normal; una pareja de cualquier otra cosa (menos
-#creepers) devuelve la apuesta y media
-DOS_DIAMANTES = 4
+BOMBA = len(SIMBOLOS) - 1
+#dos del mejor pagan más que una pareja normal; una pareja de cualquier otra cosa (menos
+#bombas) devuelve la apuesta y media
+DOS_MEJORES = 4
 PAREJA = 1.5
 
 #rasca y gana: precio y premios posibles (esmeraldas, peso); 0 es "sin premio"
@@ -39,21 +43,25 @@ class Tirada:
     rodillos: list[str]
     #cuántas esmeraldas se devuelven (0 si se pierde la apuesta)
     premio: int
+    #si salieron tres bombas (explotan)
+    explota: bool = False
 
 
-def tragaperras(apuesta: int, azar: random.Random | None = None) -> Tirada:
+def tragaperras(apuesta: int, azar: random.Random | None = None, nombres: list[str] | None = None) -> Tirada:
+    """Una tirada. nombres: los de los símbolos en el tema de la comunidad (los mismos que
+    SIMBOLOS y en su orden); sin ellos, los de siempre."""
     azar = generador(azar)
-    nombres = [s[0] for s in SIMBOLOS]
-    rodillos = azar.choices(nombres, weights=[s[1] for s in SIMBOLOS], k=3)
+    if not nombres or len(nombres) != len(SIMBOLOS):
+        nombres = [s[0] for s in SIMBOLOS]
+    puestos = azar.choices(range(len(SIMBOLOS)), weights=[s[1] for s in SIMBOLOS], k=3)
     premio = 0
-    if rodillos[0] == rodillos[1] == rodillos[2]:
-        multiplicador = next(s[2] for s in SIMBOLOS if s[0] == rodillos[0])
-        premio = apuesta * multiplicador
-    elif rodillos.count("Diamante") == 2:
-        premio = apuesta * DOS_DIAMANTES
-    elif any(rodillos.count(s) == 2 for s in nombres if s != "Creeper"):
+    if puestos[0] == puestos[1] == puestos[2]:
+        premio = apuesta * SIMBOLOS[puestos[0]][2]
+    elif puestos.count(0) == 2:
+        premio = apuesta * DOS_MEJORES
+    elif any(puestos.count(p) == 2 for p in range(len(SIMBOLOS)) if p != BOMBA):
         premio = round(apuesta * PAREJA)
-    return Tirada(rodillos, premio)
+    return Tirada([nombres[p] for p in puestos], premio, explota=puestos.count(BOMBA) == 3)
 
 
 def rasca(azar: random.Random | None = None) -> int:
@@ -71,9 +79,10 @@ def esperanza_tragaperras() -> float:
     total = sum(s[1] for s in SIMBOLOS)
     prob = {s[0]: s[1] / total for s in SIMBOLOS}
     tres = sum(prob[s[0]] ** 3 * s[2] for s in SIMBOLOS)
-    dos_diamantes = 3 * prob["Diamante"] ** 2 * (1 - prob["Diamante"]) * DOS_DIAMANTES
+    mejor = SIMBOLOS[0][0]
+    dos_diamantes = 3 * prob[mejor] ** 2 * (1 - prob[mejor]) * DOS_MEJORES
     parejas = sum(3 * prob[s[0]] ** 2 * (1 - prob[s[0]]) * PAREJA for s in SIMBOLOS
-                  if s[0] not in ("Diamante", "Creeper"))
+                  if s[0] not in (mejor, SIMBOLOS[BOMBA][0]))
     return tres + dos_diamantes + parejas
 
 

@@ -17,7 +17,7 @@ from bot.textos.base import P
 ENCUESTA_FORMATO = bloque(
     seccion("Cómo hacer una encuesta"),
     f"Escribe {P}encuesta, la pregunta y de 2 a 6 opciones, separadas con /",
-    f"Por ejemplo: {P}encuesta ¿Mejor bioma? / Jungla / Desierto / Taiga",
+    f"Por ejemplo: {P}encuesta ¿Mejor estación? / Primavera / Verano / Invierno",
 )
 ENCUESTA_EN_MARCHA = f"Ya hay una encuesta en este chat. Mira cómo va con {P}resultados."
 ENCUESTA_NINGUNA = f"No hay ninguna encuesta abierta en este chat. Crea una con {P}encuesta."
@@ -242,18 +242,18 @@ def resumen_semanal(activos: list[tuple[str, int]], mensajes: int, nuevos: int,
 
 #reto semanal de construcción
 RETO_SIN_CHAT = f"No hay reto semanal en esta comunidad. El staff puede empezarlo con {P}desafio aquí."
-RETO_ESPERA = "El reto de esta semana empieza hoy a las 10:00. ¡Ve preparando los bloques!"
-RETO_AQUI = "Hecho: cada lunes propondré aquí un reto de construcción."
+RETO_ESPERA = "El reto de esta semana empieza hoy a las 10:00. ¡Ve preparando tus ideas!"
+RETO_AQUI = "Hecho: cada lunes propondré aquí un reto creativo."
 RETO_QUITADO = "Hecho: ya no hay reto semanal. Lo que estaba en marcha se queda sin premio."
 RETO_TEMA_OK = "Hecho: el tema de esta semana ahora es «{tema}»."
-RETO_ENTREGAR_FORMATO = (f"Entrega con el enlace a tu blog o a la foto de tu construcción: "
+RETO_ENTREGAR_FORMATO = (f"Entrega con el enlace a tu blog o a la foto de tu creación: "
                          f"{P}entregar http://aminoapps.com/p/...")
 RETO_ENTREGA_NUEVA = (f"¡Entregado, {{nombre}}! Eres la entrega número {{numero}}. Para cambiarla, vuelve a "
                       f"usar {P}entregar.")
 RETO_ENTREGA_CAMBIADA = "Hecho, {nombre}: he cambiado tu entrega por el enlace nuevo."
 RETO_ENTREGAS_CERRADAS = f"Las entregas ya se cerraron: ahora toca votar con {P}votarreto y el número."
 RETO_VOTAR_FORMATO = f"Vota con el número de la entrega: {P}votarreto 2. Las ves con {P}entregas."
-RETO_VOTO_ANTES = "La votación empieza el sábado. Hasta entonces, ¡a construir!"
+RETO_VOTO_ANTES = "La votación empieza el sábado. Hasta entonces, ¡a crear!"
 RETO_VOTO_NO_EXISTE = f"No hay ninguna entrega con ese número. Míralas con {P}entregas."
 RETO_VOTO_PROPIO = "No vale votarte a ti mismo/a, miau."
 RETO_VOTO_OK = "¡Voto para {nombre}! Puedes cambiarlo hasta el lunes."
@@ -266,22 +266,22 @@ def reto_semanal(tema: str, fase: str, falta: str, entregas: int, premio: int) -
     else:
         como = f"¡Toca votar! Mira las entregas con {P}entregas y vota con {P}votarreto 2. Quedan {falta}."
     return bloque(
-        seccion("Reto de construcción"),
+        seccion("Reto creativo"),
         centrado(f"[B]{tema}"),
         "",
         como,
-        f"Entregas: {entregas} · Premio: {premio} esmeraldas y el título «Arquitecto de la semana»",
+        f"Entregas: {entregas} · Premio: {premio} esmeraldas y el título «Artista de la semana»",
     )
 
 
 def reto_nuevo(tema: str, premio: int) -> str:
     return bloque(
-        seccion("Nuevo reto de construcción"),
+        seccion("Nuevo reto creativo"),
         centrado(f"[B]{tema}"),
         "",
-        f"Construye algo con este tema y entrégalo hasta el viernes con {P}entregar y el enlace a tu blog o foto.",
+        f"Crea algo con este tema y entrégalo hasta el viernes con {P}entregar y el enlace a tu blog o foto.",
         f"El fin de semana se vota con {P}votarreto. Quien gane se lleva {premio} esmeraldas y el título "
-        "«Arquitecto de la semana». Y todo el que participe gana algo. ¡Suerte!",
+        "«Artista de la semana». Y todo el que participe gana algo. ¡Suerte!",
     )
 
 
@@ -308,8 +308,8 @@ def resultado_reto(tema: str, ganadores: list[tuple[str, int]], participantes: i
         seccion(f"Fin del reto: {tema}"),
         centrado(f"¡Gana {quienes} con {votos} votos!"),
         "",
-        f"Se lleva {premio} esmeraldas y el título «Arquitecto de la semana» (póntelo con {P}titulo arquitecto). "
-        f"El resto de participantes gana {premio_participar} esmeraldas. ¡Gracias por construir!",
+        f"Se lleva {premio} esmeraldas y el título «Artista de la semana» (póntelo con {P}titulo arquitecto). "
+        f"El resto de participantes gana {premio_participar} esmeraldas. ¡Gracias por participar!",
     )
 
 
