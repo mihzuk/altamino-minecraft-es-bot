@@ -30,6 +30,7 @@ from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
 from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.funciones.moderacion.borrados import RegistroBorrados
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
+from bot.funciones.salas.proyeccion import GestorSalas
 from bot.funciones.utilidades.ia import IA
 from bot.nucleo import prefijos, temas, tiempo
 from bot.nucleo.ajustes import Ajustes, pasar_a_comunidad
@@ -76,6 +77,7 @@ class Bigotes(Vigilante):
         self.blackjack = GestorBlackjack()
         self.encadenadas = GestorEncadenada()
         self.adivinanzas = GestorAdivina()
+        self.salas = GestorSalas()
         #quién escribe en cada chat, para saber cuándo hay ambiente para un jefe
         self.actividad = jefes_mod.Actividad()
         #moderación: el flood de cada persona, los avisos ya dados y la gente nueva (solo en memoria)

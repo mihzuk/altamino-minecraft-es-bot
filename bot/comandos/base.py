@@ -21,6 +21,7 @@ from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
 from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
 from bot.funciones.moderacion.borrados import RegistroBorrados
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
+from bot.funciones.salas.proyeccion import GestorSalas
 from bot.nucleo import tiempo
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.db import BaseDeDatos
@@ -114,6 +115,8 @@ class Contexto:
     actividad: Actividad | None = None
     #las partidas de "adivina el mob" (solo en memoria)
     adivinanzas: GestorAdivina | None = None
+    #las salas de proyección abiertas (solo en memoria)
+    salas: GestorSalas | None = None
 
 
 @dataclass(frozen=True)

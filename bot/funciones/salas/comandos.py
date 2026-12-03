@@ -1,0 +1,133 @@
+"""Sala de proyección: !proyectar, !poner, !cola, !saltar, !pausa y !reanudar.
+
+Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea).
+Viene apagada: se enciende por comunidad con !config salas si.
+"""
+
+from __future__ import annotations
+
+import logging
+
+from bot import textos
+from bot.comandos.base import Contexto, comando
+from bot.funciones.salas import youtube
+from bot.funciones.salas.proyeccion import Sala
+
+log = logging.getLogger(__name__)
+
+
+def _no_disponible(ctx: Contexto) -> str | None:
+    """El aviso si la sala no se puede usar aquí, o None si se puede."""
+    if ctx.ajustes is None or not ctx.ajustes.si("salas"):
+        return textos.SALAS_APAGADAS
+    if ctx.salas is None or ctx.cliente is None:
+        return textos.SALAS_SIN_CONEXION
+    return None
+
+
+def _sala(ctx: Contexto) -> Sala | None:
+    return ctx.salas.de(ctx.chat_id) if ctx.salas is not None else None
+
+
+async def _poner(ctx: Contexto, consulta: str) -> str:
+    assert ctx.salas is not None and ctx.cliente is not None
+    video = await youtube.buscar(consulta)
+    if video is None:
+        return textos.PONER_BUSCANDO_NADA
+    try:
+        sala = await ctx.salas.abrir(ctx.cliente, ctx.com_id, ctx.chat_id, ctx.autor_id)
+        delante = await ctx.salas.poner(ctx.cliente, sala, video)
+    except Exception as error:
+        log.error("No pude poner un vídeo en la sala de %s: %s", ctx.chat_id, error)
+        return textos.SALAS_SIN_CONEXION
+    if delante is None:
+        return textos.PONER_COLA_LLENA
+    if delante == 0:
+        return textos.PONER_YA.format(titulo=video.titulo)
+    return textos.PONER_EN_COLA.format(titulo=video.titulo, delante=delante)
+
+
+@comando("proyectar", mira_staff=True)
+async def _proyectar(ctx: Contexto) -> str:
+    """!proyectar abre la sala; !proyectar canción la abre y la pone; !proyectar cerrar la cierra."""
+    if (aviso := _no_disponible(ctx)) is not None:
+        return aviso
+    assert ctx.salas is not None and ctx.cliente is not None
+    if ctx.args and ctx.args[0].lower() == "cerrar":
+        sala = _sala(ctx)
+        if sala is None:
+            return textos.SALA_NO_ABIERTA
+        if not ctx.es_staff and ctx.autor_id != sala.abrio:
+            return textos.SALA_CERRAR_NO
+        try:
+            await ctx.salas.cerrar(ctx.cliente, ctx.chat_id)
+        except Exception as error:
+            log.error("No pude cerrar la sala de %s: %s", ctx.chat_id, error)
+        return textos.SALA_CERRADA
+    if ctx.args:
+        return await _poner(ctx, " ".join(ctx.args))
+    if _sala(ctx) is not None:
+        return textos.SALA_YA_ABIERTA
+    try:
+        await ctx.salas.abrir(ctx.cliente, ctx.com_id, ctx.chat_id, ctx.autor_id)
+    except Exception as error:
+        log.error("No pude abrir la sala de %s: %s", ctx.chat_id, error)
+        return textos.SALAS_SIN_CONEXION
+    return textos.SALA_ABIERTA
+
+
+@comando("poner")
+async def _poner_cmd(ctx: Contexto) -> str:
+    if (aviso := _no_disponible(ctx)) is not None:
+        return aviso
+    consulta = " ".join(ctx.args)
+    if not consulta:
+        return textos.PONER_USO
+    return await _poner(ctx, consulta)
+
+
+@comando("cola")
+def _cola(ctx: Contexto) -> str:
+    if (aviso := _no_disponible(ctx)) is not None:
+        return aviso
+    sala = _sala(ctx)
+    if sala is None:
+        return textos.SALA_NO_ABIERTA
+    actual = sala.actual()
+    return textos.cola_sala(actual.titulo if actual and not sala.parada else None, not sala.sonando,
+                            [v.titulo for v in sala.siguientes()])
+
+
+async def _controlar(ctx: Contexto, accion: str) -> str:
+    """!saltar, !pausa y !reanudar: los tres necesitan una sala abierta."""
+    if (aviso := _no_disponible(ctx)) is not None:
+        return aviso
+    assert ctx.salas is not None and ctx.cliente is not None
+    sala = _sala(ctx)
+    if sala is None:
+        return textos.SALA_NO_ABIERTA
+    try:
+        if accion == "saltar":
+            video = await ctx.salas.saltar(ctx.cliente, sala)
+            return textos.SALTAR_OK.format(titulo=video.titulo) if video else textos.SALTAR_NADA
+        if accion == "pausa":
+            return textos.PAUSA_OK if await ctx.salas.pausar(ctx.cliente, sala) else textos.PAUSA_NADA
+        return textos.REANUDAR_OK if await ctx.salas.reanudar(ctx.cliente, sala) else textos.REANUDAR_NADA
+    except Exception as error:
+        log.error("No pude usar la sala de %s (%s): %s", ctx.chat_id, accion, error)
+        return textos.SALAS_SIN_CONEXION
+
+
+@comando("saltar")
+async def _saltar(ctx: Contexto) -> str:
+    return await _controlar(ctx, "saltar")
+
+
+@comando("pausa")
+async def _pausa(ctx: Contexto) -> str:
+    return await _controlar(ctx, "pausa")
+
+
+@comando("reanudar")
+async def _reanudar(ctx: Contexto) -> str:
+    return await _controlar(ctx, "reanudar")

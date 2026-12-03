@@ -95,6 +95,8 @@ AJUSTES: dict[str, Ajuste] = {
                            "edita con cada versión o comando nuevo)", "si-no", "no"),
     "likes-blogs": Ajuste("dar «me gusta» a los blogs nuevos de la comunidad (como mucho 5 cada pocos minutos)",
                           "si-no", "no"),
+    "salas": Ajuste("abrir la sala de proyección del chat y poner vídeos de YouTube con !poner (música o lo que "
+                    "sea; cada móvil reproduce el vídeo)", "si-no", "no"),
     "aceptar-ascensos": Ajuste("aceptar solo las invitaciones del staff a curador o líder (nunca a agente)",
                                "si-no", "si"),
     #moderación: todo apagado de entrada; cada comunidad enciende lo que quiera

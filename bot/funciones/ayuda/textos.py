@@ -138,6 +138,14 @@ SECCIONES_AYUDA = {
         (f"{P}sugerir", "una idea para el staff"),
         (f"{P}tags", "respuestas de la comunidad"),
     ]),
+    "salas": ("Sala de proyección", "vídeos y música de YouTube", [
+        (f"{P}proyectar", "abre la sala del chat"),
+        (f"{P}poner", "canción o enlace de YouTube"),
+        (f"{P}cola", "lo que suena y lo que viene"),
+        (f"{P}saltar", "pasa al siguiente vídeo"),
+        (f"{P}pausa", "pausa el vídeo"),
+        (f"{P}reanudar", "sigue donde se quedó"),
+    ]),
     "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
         (f"{P}encuesta", "pregunta / opción / opción"),
         (f"{P}votar", "vota en la encuesta del chat"),
@@ -184,6 +192,12 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "proyectar": f"{P}proyectar abre la sala de proyección del chat (entra desde el chat para verla). "
+                 f"{P}proyectar y una canción la abre y la pone. {P}proyectar cerrar la cierra (quien la abrió "
+                 f"o el staff). El staff la enciende con {P}config salas si.",
+    "poner": f"{P}poner y el nombre de una canción o vídeo lo busca en YouTube y lo pone en la sala (si no hay "
+             f"sala, la abre). También vale el enlace. Si ya suena algo, va a la cola y empieza solo al "
+             f"acabar el anterior.",
     "bienvenida": f"{P}bienvenida (staff) enseña cómo está. {P}bienvenida chat y el texto cambia la del chat, "
                   f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}} y {{staff}}, y "
                   f"varias líneas. {P}bienvenida probar te la enseña y {P}bienvenida restaurar vuelve a la de "
