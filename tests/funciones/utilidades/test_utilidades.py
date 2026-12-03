@@ -3,7 +3,8 @@
 import asyncio
 import unittest
 
-from bot import comandos, textos
+from bot import comandos, textos, version
+from bot.funciones.utilidades import textos as textos_utilidades
 from tests.ayudantes import (
     contexto,
     nueva_db,
@@ -17,6 +18,12 @@ class TestUtilidades(unittest.TestCase):
         self.enviados = []
         for uid, nick in (("uid-1", "Alex"), ("uid-2", "Steve")):
             self.db.registrar_mensaje("123", uid, nick)
+
+    def test_version_disponible_para_cualquier_usuario(self):
+        self.assertEqual(
+            self.u("!version"),
+            textos_utilidades.VERSION_BIGOTES.format(version=version.VERSION),
+        )
 
     async def _enviar_a(self, chat_id, texto, menciones=None):
         self.enviados.append((chat_id, texto, menciones))

@@ -3,6 +3,8 @@
 from bot.dibujo.estilo import VIÑETA, bloque, centrado, mencion, seccion
 from bot.textos.base import P
 
+VERSION_BIGOTES = "Estoy en la versión {version} de Bigotes."
+
 #AFK
 AFK_OK = "Hecho, {nombre}: si alguien te menciona, le diré que no estás. Vuelve cuando quieras."
 AFK_AVISO = "{nombre} está AFK desde hace {hace}{motivo}. Le diré que le has buscado."
