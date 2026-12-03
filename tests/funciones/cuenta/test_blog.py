@@ -63,6 +63,14 @@ class PruebasTexto(unittest.TestCase):
     def test_sin_normas_no_pone_ese_enlace(self):
         self.assertNotIn("[NORMAS|", blog.contenido(None, "1.2.0", CHANGELOG))
 
+    def test_sin_tag_configurado_no_pone_el_enlace(self):
+        self.assertNotIn("[TAG DE PRESENTACIÓN|", blog.contenido(None, "1.2.0", CHANGELOG))
+
+    def test_pone_el_enlace_del_tag_de_presentacion_configurado(self):
+        enlace = "https://altamino.top/c/MinecraftES/tag/presentacion"
+        texto = blog.contenido(None, "1.2.0", CHANGELOG, tag_presentacion=enlace)
+        self.assertIn(f"[C][TAG DE PRESENTACIÓN|{enlace}]", texto)
+
     def test_tiene_todas_las_secciones_de_la_ayuda_y_las_novedades(self):
         texto = blog.contenido(NORMAS, "1.2.0", CHANGELOG)
         for titulo, _, _filas in textos_ayuda.SECCIONES_AYUDA.values():
@@ -186,6 +194,13 @@ class PruebasTenerAlDia(unittest.IsolatedAsyncioTestCase):
         self.bigotes.ajustes.poner("normas", "https://altamino.top/normas")
         await self.vuelta()
         self.assertEqual(self.sub.de_blog()[-1], ("POST", f"/x123/s/blog/{blog_id}"))
+
+    async def test_incluye_el_tag_de_presentacion_configurado(self):
+        enlace = "https://altamino.top/c/MinecraftES/tag/presentacion"
+        self.bigotes.ajustes.poner("tag-presentacion", enlace)
+        await self.vuelta()
+        _, _, datos = self.sub.peticiones[-1]
+        self.assertIn(f"[C][TAG DE PRESENTACIÓN|{enlace}]", datos["content"])
 
     async def test_si_lo_borraron_lo_vuelve_a_publicar(self):
         await self.vuelta()
