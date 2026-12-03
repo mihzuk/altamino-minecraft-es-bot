@@ -295,9 +295,11 @@ DETALLES_AYUDA = {
              f"{P}regla mover 3 1 sube la tercera al primer puesto, {P}regla quitar 2 quita la segunda y "
              f"{P}regla restaurar vuelve a las de siempre. Salen en {P}reglas y en la bienvenida. El "
              f"enlace al blog de normas se pone con {P}config normas.",
-    "config": f"{P}config enseña los apartados y {P}config moderacion (o comunidad, bigotes, ia) los ajustes "
-              f"de uno. {P}config tarjetas cuenta para qué sirve, {P}config tarjetas no lo cambia y "
-              f"{P}config tarjetas quitar lo deja como estaba. Cada comunidad tiene los suyos.",
+    "config": f"{P}config enseña los apartados y {P}config moderacion (o comunidad, bienvenidas, bigotes, "
+              f"automatico, ia) los ajustes de uno. {P}config tarjetas cuenta para qué sirve, {P}config "
+              f"tarjetas no lo cambia y {P}config tarjetas quitar lo deja como estaba. {P}config buscar muro "
+              f"encuentra ajustes, {P}config restaurar bienvenidas deja un apartado como venía y {P}config "
+              f"historial dice quién cambió qué. Cada comunidad tiene los suyos.",
     "mantenimiento": f"{P}mantenimiento actualizando funciones: aviso en mis chats, pongo el aviso "
                      "en mi biografía y me apago. Al encenderme otra vez, aviso de que he vuelto.",
     "diario": "Una vez al día. Si vienes días seguidos, la racha te da más esmeraldas.",

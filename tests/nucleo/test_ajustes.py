@@ -94,6 +94,62 @@ class TestAjustes(unittest.TestCase):
         self.assertIn("!config despedida si", uno)
         self.assertEqual(self.c("!config tarjetas si", staff=False), textos.SOLO_STAFF)
 
+    def test_cada_ajuste_tiene_su_frase_corta(self):
+        from bot.nucleo.ajustes import AJUSTES, CORTAS
+        self.assertEqual(set(CORTAS), set(AJUSTES))
+        for clave, corta in CORTAS.items():
+            self.assertTrue(0 < len(corta) <= 26, clave)
+        self.assertIn("❌ despedida · despedida al salir", self.c("!config bienvenidas"))
+
+    def test_buscar(self):
+        muro = self.c("!config buscar MURO")
+        self.assertIn("bienvenida-muro", muro)
+        self.assertIn("responder-muro", muro)
+        self.assertNotIn("automod", muro)
+        #sin tildes también, y busca en la explicación
+        self.assertIn("anti-raid-silencio", self.c("!config buscar lectura"))
+        self.assertEqual(self.c("!config buscar"), textos.CONFIG_BUSCAR_USO)
+        self.assertEqual(self.c("!config buscar xyzzy"), textos.CONFIG_BUSCAR_NADA.format(texto="xyzzy"))
+
+    def test_restaurar_un_apartado(self):
+        self.c("!config despedida si")
+        self.c("!config bienvenida-chat no")
+        self.c("!config tema sonic")
+        self.c("!config automod si")
+        restaurado = self.c("!config restaurar bienvenidas")
+        self.assertIn("despedida", restaurado)
+        self.assertIn("bienvenida-chat", restaurado)
+        self.assertFalse(self.ajustes.si("despedida"))
+        self.assertTrue(self.ajustes.si("bienvenida-chat"))
+        #los demás apartados no se tocan
+        self.assertTrue(self.ajustes.si("automod"))
+        self.assertEqual(self.c("!config restaurar bienvenidas"),
+                         textos.CONFIG_RESTAURAR_NADA.format(apartado="Bienvenidas"))
+        #el tema se queda: se cambia a mano
+        self.assertEqual(self.c("!config restaurar comunidad"),
+                         textos.CONFIG_RESTAURAR_NADA.format(apartado="Comunidad"))
+        self.assertEqual(self.ajustes.valor("tema"), "sonic")
+        self.assertTrue(self.c("!config restaurar").startswith("Así:"))
+        self.assertTrue(self.c("!config restaurar nada").startswith("Así:"))
+
+    def test_historial(self):
+        self.assertEqual(self.c("!config historial"), textos.CONFIG_HISTORIAL_VACIO)
+        self.c("!config despedida si")
+        #un valor malo o el mismo valor no se apuntan
+        self.c("!config espera mucho")
+        self.c("!config despedida si")
+        self.c("!config espera 5")
+        historial = self.c("!config historial")
+        self.assertIn("despedida: de ❌ no a ✅ sí", historial)
+        self.assertIn("espera: de 3 a 5", historial)
+        self.assertEqual(historial.count("Steve"), 2)
+        #el más reciente, primero
+        self.assertLess(historial.index("espera"), historial.index("despedida"))
+        from bot.funciones.staff import historial_config
+        for numero in range(historial_config.MAXIMO + 5):
+            historial_config.apuntar(self.db, "123", "uid", "Alex", "espera", str(numero), str(numero + 1))
+        self.assertEqual(len(historial_config.ultimos(self.db, "123", 100)), historial_config.MAXIMO)
+
 
 class TestConfig(unittest.TestCase):
     def test_quita_comillas(self):

@@ -118,24 +118,64 @@ def config_indice(grupos: list[tuple[str, str, int, int]]) -> str:
         "",
         f"[CI]Uno solo: {P}config tema",
         f"[CI]Cambiarlo: {P}config despedida si",
+        f"[CI]Buscar: {P}config buscar bienvenida",
+        f"[CI]Quién cambió qué: {P}config historial",
         CIERRE_MENU,
     )
 
 
-def config_lista(grupos: list[tuple[str, list[tuple[str, str | None, bool]]]]) -> str:
-    """!config moderacion: los ajustes de un apartado, uno por línea (para qué sirve cada uno lo
-    dice !config y su nombre). grupos: (apartado, [(clave, valor, si es si/no)])."""
+def config_lista(grupos: list[tuple[str, list[tuple[str, str | None, bool, str]]]],
+                 restaurar: str | None = None) -> str:
+    """!config moderacion: los ajustes de un apartado, uno por línea con lo que hacen en pocas
+    palabras (la explicación entera, con !config y su nombre). grupos: (apartado, [(clave,
+    valor, si es si/no, frase corta)]). restaurar: el apartado, para enseñar cómo restaurarlo."""
     lineas = [encabezado("Ajustes de Bigotes")]
     for titulo, filas in grupos:
         lineas.append(seccion(titulo))
-        for clave, valor, si_no in filas:
+        for clave, valor, si_no, corta in filas:
             if si_no:
-                lineas.append(f"[C]{'✅' if valor == 'si' else '❌'} {clave}")
+                lineas.append(f"[C]{'✅' if valor == 'si' else '❌'} {clave} · {corta}")
             else:
-                lineas.append(f"[C]{VIÑETA} {clave}: {valor or SIN_PONER}")
+                lineas.append(f"[C]{VIÑETA} {clave}: {valor or SIN_PONER} · {corta}")
     lineas += [f"[CI]Para qué sirve uno: {P}config despedida",
                f"[CI]Cambiarlo: {P}config despedida si"]
+    if restaurar:
+        lineas.append(f"[CI]Todo como venía: {P}config restaurar {restaurar}")
     return bloque(*lineas)
+
+
+CONFIG_BUSCAR_USO = f"Así: {P}config buscar y una palabra (por ejemplo {P}config buscar bienvenida)."
+CONFIG_BUSCAR_NADA = f"Ningún ajuste habla de «{{texto}}». Mira los apartados con {P}config"
+CONFIG_RESTAURAR_USO = f"Así: {P}config restaurar y un apartado ({{apartados}})."
+CONFIG_RESTAURAR_NADA = "En {apartado} ya estaba todo como venía. No he cambiado nada."
+CONFIG_HISTORIAL_VACIO = f"Aún nadie ha cambiado ningún ajuste con {P}config en esta comunidad."
+
+
+def config_buscar(texto: str, filas: list[tuple[str, str | None, bool, str]]) -> str:
+    """!config buscar: los ajustes que hablan de esa palabra."""
+    return config_lista([(f"Ajustes con «{texto}»", filas)])
+
+
+def config_restaurado(apartado: str, claves: list[str], sin_tocar: list[str]) -> str:
+    """!config restaurar: lo que volvió a como venía."""
+    partes = [encabezado("Ajustes restaurados", apartado),
+              *(f"{VIÑETA} {clave}" for clave in claves)]
+    if sin_tocar:
+        partes += ["", f"[CI]No toco {', '.join(sin_tocar)}: cámbialo a mano si quieres"]
+    partes.append(cierre("¡como recién llegado!"))
+    return bloque(*partes)
+
+
+def config_historial(cambios: list[tuple[str, str, str, str, str]]) -> str:
+    """!config historial: los últimos cambios. cambios: (fecha, quién, ajuste, antes, después)."""
+    filas = []
+    for fecha, quien, clave, antes, despues in cambios:
+        filas += [f"{VIÑETA} {fecha} · {quien}", f"[I]{clave}: de {antes} a {despues}"]
+    return bloque(
+        encabezado("Historial de ajustes", "los últimos cambios"),
+        *filas,
+        cierre("todo apuntado"),
+    )
 
 
 def config_uno(clave: str, valor: str | None, descripcion: str, si_no: bool) -> str:
