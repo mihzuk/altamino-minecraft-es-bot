@@ -9,6 +9,8 @@ SALAS_SIN_CONEXION = "Ahora mismo no puedo abrir salas. Prueba en un rato."
 SALA_YA_ABIERTA = f"La sala ya está abierta. Pon vídeos con {P}poner, o mira la cola con {P}cola."
 SALA_NO_ABIERTA = f"No hay sala abierta en este chat. Ábrela con {P}proyectar o pon un vídeo con {P}poner."
 SALA_CERRAR_NO = "Solo quien abrió la sala o el staff pueden cerrarla."
+SALA_NO_ANFITRION = ("Para abrir la sala tengo que ser anfitrión o coanfitrión de este chat. Pídeselo a quien "
+                     "lo creó (en los ajustes del chat) y vuelve a probar.")
 PONER_USO = f"Así: {P}poner y el nombre de una canción o vídeo, o su enlace de YouTube."
 PONER_BUSCANDO_NADA = "No encontré nada en YouTube con eso. Prueba con otras palabras o con el enlace."
 PONER_COLA_LLENA = "La cola está llena. Espera a que suenen algunos vídeos."

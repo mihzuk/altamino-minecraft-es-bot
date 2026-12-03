@@ -238,7 +238,7 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 
 ### Sala de proyección
 
-Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea). Cada móvil reproduce el vídeo por su cuenta: Bigotes solo manda la lista, no descarga nada. Si no suena nada en 3 minutos (o lleva 10 en pausa), la sala se cierra sola. Viene apagada; el staff la enciende con `!config salas si`.
+Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea). Cada móvil reproduce el vídeo por su cuenta: Bigotes solo manda la lista, no descarga nada. Bigotes tiene que ser anfitrión o coanfitrión del chat. Si no suena nada en 3 minutos (o lleva 10 en pausa), la sala se cierra sola. Viene apagada; el staff la enciende con `!config salas si`.
 
 | Comando | Qué hace |
 |---|---|

@@ -195,7 +195,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 DETALLES_AYUDA = {
     "proyectar": f"{P}proyectar abre la sala de proyección del chat (entra desde el chat para verla). "
                  f"{P}proyectar y una canción la abre y la pone. {P}proyectar cerrar la cierra (quien la abrió "
-                 f"o el staff). El staff la enciende con {P}config salas si.",
+                 f"o el staff). Tengo que ser anfitrión o coanfitrión del chat. El staff la enciende con {P}config salas si.",
     "poner": f"{P}poner y el nombre de una canción o vídeo lo busca en YouTube y lo pone en la sala (si no hay "
              f"sala, la abre). También vale el enlace. Si ya suena algo, va a la cola y empieza solo al "
              f"acabar el anterior. Si no suena nada en 3 minutos (o 10 en pausa), la sala se cierra sola.",

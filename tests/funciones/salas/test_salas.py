@@ -47,6 +47,18 @@ class ClienteFalso:
         return next(d for d in reversed(self.enviado) if d[0] == "lista")
 
 
+class ChatFalso:
+    """Hace de AltAmino al preguntar por el chat (None: no contesta)."""
+
+    def __init__(self, datos):
+        self.datos = datos
+
+    async def get_chat(self, chat_id):
+        if self.datos is None:
+            raise ConnectionError("sin respuesta")
+        return type("Chat", (), {"data": self.datos})()
+
+
 class Reloj:
     def __init__(self):
         self.ahora = 1000.0
@@ -319,6 +331,26 @@ class TestComandos(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             comandos.comando("poner")(lambda ctx: "otro")
         self.assertEqual(comandos.COMANDOS["poner"].accion.__module__, "bot.funciones.salas.comandos")
+
+    async def test_tiene_que_ser_anfitrion_o_coanfitrion(self):
+        self.ajustes.poner("salas", "si")
+        ajeno = ChatFalso({"author": {"uid": "uid-alex"}, "extensions": {"coHost": ["uid-steve"]}})
+        self.assertEqual(await self.responder("!proyectar", sub_client=ajeno, bot_id="uid-bigotes"),
+                         textos.SALA_NO_ANFITRION)
+        self.assertEqual(await self.responder("!poner nostalgia", sub_client=ajeno, bot_id="uid-bigotes"),
+                         textos.SALA_NO_ANFITRION)
+        self.assertEqual(self.cliente.enviado, [])
+        coanfitrion = ChatFalso({"author": {"uid": "uid-alex"}, "extensions": {"coHost": ["uid-bigotes"]}})
+        self.assertEqual(await self.responder("!proyectar", sub_client=coanfitrion, bot_id="uid-bigotes"),
+                         textos.SALA_ABIERTA)
+        #con la sala ya abierta no se vuelve a preguntar
+        self.assertEqual(await self.responder("!poner nostalgia", sub_client=ajeno, bot_id="uid-bigotes"),
+                         textos.PONER_YA.format(titulo="nostalgia"))
+
+    async def test_si_no_puede_mirar_el_chat_lo_intenta(self):
+        self.ajustes.poner("salas", "si")
+        self.assertEqual(await self.responder("!proyectar", sub_client=ChatFalso(None), bot_id="uid-bigotes"),
+                         textos.SALA_ABIERTA)
 
     async def test_si_altamino_falla(self):
         self.ajustes.poner("salas", "si")

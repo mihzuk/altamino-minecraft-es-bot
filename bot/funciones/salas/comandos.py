@@ -10,6 +10,7 @@ import logging
 
 from bot import textos
 from bot.comandos.base import Contexto, comando
+from bot.funciones.moderacion.moderacion import puede_cerrar
 from bot.funciones.salas import youtube
 from bot.funciones.salas.proyeccion import Sala
 
@@ -29,8 +30,23 @@ def _sala(ctx: Contexto) -> Sala | None:
     return ctx.salas.de(ctx.chat_id) if ctx.salas is not None else None
 
 
+async def _sin_permiso(ctx: Contexto) -> str | None:
+    """Para abrir una sala, Bigotes tiene que ser anfitrión o coanfitrión del chat. El aviso si no
+    lo es, o None si lo es (o si AltAmino no contesta: entonces se intenta igual)."""
+    if ctx.sub_client is None:
+        return None
+    try:
+        chat = await ctx.sub_client.get_chat(ctx.chat_id)
+    except Exception as error:
+        log.warning("No pude mirar si soy anfitrión de %s: %s", ctx.chat_id, error)
+        return None
+    return None if puede_cerrar(getattr(chat, "data", None) or {}, ctx.bot_id) else textos.SALA_NO_ANFITRION
+
+
 async def _poner(ctx: Contexto, consulta: str) -> str:
     assert ctx.salas is not None and ctx.cliente is not None
+    if _sala(ctx) is None and (aviso := await _sin_permiso(ctx)) is not None:
+        return aviso
     video = await youtube.buscar(consulta)
     if video is None:
         return textos.PONER_BUSCANDO_NADA
@@ -68,6 +84,8 @@ async def _proyectar(ctx: Contexto) -> str:
         return await _poner(ctx, " ".join(ctx.args))
     if _sala(ctx) is not None:
         return textos.SALA_YA_ABIERTA
+    if (aviso := await _sin_permiso(ctx)) is not None:
+        return aviso
     try:
         await ctx.salas.abrir(ctx.cliente, ctx.com_id, ctx.chat_id, ctx.autor_id)
     except Exception as error:
