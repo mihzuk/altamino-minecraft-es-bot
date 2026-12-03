@@ -11,6 +11,8 @@ from bot.amino.eventos.envio import Envio
 from bot.funciones.comunidad import equipo
 from bot.funciones.cuenta import ascensos, blog, checkin, likes, muro, titulos_amino
 from bot.funciones.cuenta import seguir as seguir_mod
+from bot.funciones.publicaciones import comandos as publicaciones
+from bot.funciones.publicaciones import propias
 from bot.funciones.staff import apagados
 from bot.nucleo import temas
 
@@ -150,6 +152,15 @@ class Cuenta(Envio):
                         continue
                     log.info("Mi blog de %s ya no existe: lo vuelvo a publicar", com_id)
                     toca = "publicar"
+            if toca == "publicar" and (suyo := await self.blog_ya_publicado(sub_client, com_id, texto)):
+                #ya lo tenía (se perdió el ID guardado): se edita ese en vez de publicar otro igual
+                try:
+                    await api.editar_blog(sub_client, com_id, suyo, blog.TITULO, texto)
+                    blog.apuntar(self.db, com_id, suyo, texto)
+                    log.info("Recuperé mi blog de %s en vez de publicar otro", com_id)
+                except Exception as error:
+                    log.warning("No pude editar mi blog recuperado en %s: %s", com_id, error)
+                continue
             if toca == "publicar":
                 try:
                     blog_id = await api.publicar_blog(sub_client, com_id, blog.TITULO, texto)
@@ -159,6 +170,17 @@ class Cuenta(Envio):
                 if blog_id:
                     blog.apuntar(self.db, com_id, blog_id, texto)
                     log.info("Publiqué mi blog en la comunidad %s", com_id)
+
+    async def blog_ya_publicado(self, sub_client, com_id, texto: str) -> str | None:
+        """El ID del blog de comandos si Bigotes ya lo tiene en la comunidad (mismo título o
+        texto). Si AltAmino no deja mirarlo, None: mejor publicar que quedarse sin blog."""
+        try:
+            mias = await publicaciones.leer(sub_client, self.db, com_id, self.client.userId)
+        except Exception as error:
+            log.debug("No pude mirar mis publicaciones en %s: %s", com_id, error)
+            return None
+        repetida = propias.repetida(mias, blog.TITULO, texto)
+        return repetida.blog_id if repetida else None
 
     async def aceptar_ascensos(self) -> None:
         """Acepta las invitaciones del staff a curador o líder (nunca a agente ni a dueño)."""

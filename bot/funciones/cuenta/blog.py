@@ -207,7 +207,7 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     if tag_presentacion:
         partes.append(enlace("TAG DE PRESENTACIÓN", tag_presentacion))
     partes += [enlace("NOVEDADES", NOVEDADES), enlace("GITHUB", REPOSITORIO), ""]
-    partes += _apartado("Para empezar", PARA_EMPEZAR)
+    partes += _apartado("Para empezar", PARA_EMPEZAR, tema.separador)
     partes += [_parte(INDICE), ""]
 
     explicados: set[str] = set()
@@ -215,11 +215,11 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
         partes += _comandos(titulo, de_que_va, filas, explicados)
     partes += _comandos(*seccion_staff(tema), explicados, nota=NOTA_STAFF)
 
-    partes += _apartado("Moderación automática", MODERACION)
-    partes += _apartado("Lo que hago solo", LO_QUE_HAGO_SOLO)
-    partes += _apartado("Charlar conmigo (IA)", IA)
+    partes += _apartado("Moderación automática", MODERACION, tema.separador)
+    partes += _apartado("Lo que hago solo", LO_QUE_HAGO_SOLO, tema.separador)
+    partes += _apartado("Charlar conmigo (IA)", IA, tema.separador)
     servicios = SERVICIOS_MINECRAFT if "minecraft" in tema.mundos else ""
-    partes += _apartado("Tus datos", [texto.replace("{servicios}", servicios) for texto in PRIVACIDAD])
+    partes += _apartado("Tus datos", [texto.replace("{servicios}", servicios) for texto in PRIVACIDAD], tema.separador)
 
     ultima, lista = novedades(changelog)
     if lista:
@@ -230,21 +230,21 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
             partes += [f"y {len(lista) - MAX_NOVEDADES} más en:", enlace("NOVEDADES", NOVEDADES)]
         partes.append("")
 
-    partes += _apartado("Código abierto", CODIGO_ABIERTO)
+    partes += _apartado("Código abierto", CODIGO_ABIERTO, tema.separador)
     partes += [enlace("CÓMO MONTARLO", GUIA), enlace("GITHUB", REPOSITORIO), ""]
-    partes += _apartado("Créditos", CREDITOS + ([tema.creditos] if tema.creditos else []))
+    partes += _apartado("Créditos", CREDITOS + ([tema.creditos] if tema.creditos else []), tema.separador)
     partes += [f"[C]Versión {version}", estilo.cierre()]
     #la moneda y las palabras de la comunidad (anillos en Sonic), antes de las negritas
     return prefijos.a_la_comunidad(estilo.vestir(tema.adaptar("\n".join(partes))), prefijo)
 
 
-def _parte(parrafos: list[str]) -> str:
-    """Párrafos separados por una línea en blanco."""
-    return "\n\n".join(parrafos)
+def _parte(parrafos: list[str], separador: str | None = None) -> str:
+    """Párrafos separados por una línea en blanco y, si se da, el separador del tema en medio."""
+    return (f"\n\n{separador}\n\n" if separador else "\n\n").join(parrafos)
 
 
-def _apartado(titulo: str, parrafos: list[str]) -> list[str]:
-    return [estilo.titulo_seccion(titulo), estilo.PUNTOS, _parte(parrafos), ""]
+def _apartado(titulo: str, parrafos: list[str], separador: str | None = None) -> list[str]:
+    return [estilo.titulo_seccion(titulo), estilo.PUNTOS, _parte(parrafos, separador), ""]
 
 
 def _comandos(titulo: str, de_que_va: str, filas: list[tuple[str, str]], explicados: set[str],

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from bot import comandos, textos
 from bot.comandos.base import Respuesta, separar
+from bot.dibujo import estilo
 from bot.funciones.comunidad import presentaciones
 from bot.funciones.utilidades import ia
 from bot.nucleo import tiempo
@@ -292,6 +293,31 @@ class TestPresentaciones(unittest.TestCase):
         #los hashtags del tag y los de la IA, juntos al final
         self.assertEqual(lineas[-1], "[C]#PresentaciónMC #Gatos")
         self.assertEqual(vestido.count("#Gatos"), 1)
+
+    def test_separador_solo_entre_parrafo_y_parrafo(self):
+        blog = ("[C]Primer párrafo\n[C]que sigue aquí\n\n[C]Segundo párrafo\n\n[CU]Mis gustos\n\n"
+                "[C]Tercer párrafo\n\nComida: pescado\n\nBebida: leche\n\n[C]Último")
+        lineas = presentaciones.vestir_blog(blog, separador="[C]~ ✿ ~").splitlines()
+
+        primero = lineas.index("[C]que sigue aquí")
+        self.assertEqual(lineas[primero + 1:primero + 4], ["", "[C]~ ✿ ~", ""])
+        #ni antes de un título (ya lleva su barra) ni entre campos
+        self.assertEqual(lineas.count("[C]~ ✿ ~"), 1)
+        #el de siempre, si el tema no pone otro
+        self.assertIn(estilo.SEPARADOR_PARRAFO, presentaciones.vestir_blog("[C]Uno\n\n[C]Dos"))
+
+    def test_no_publica_lo_que_ya_tiene_publicado(self):
+        self.ctx.bot_id = "uid-bot"
+        mios = mock.AsyncMock(return_value=[
+            {"blogId": "viejo", "title": "Bigotes", "content": "", "author": {"uid": "uid-bot"}}])
+        with self.amino() as publicar, mock.patch("bot.funciones.publicaciones.comandos.api.blogs_de", new=mios):
+            self.pedir("!presentacion preparar")
+            respuesta = self.pedir("!presentacion publicar")
+        self.assertEqual(respuesta, textos.PUBLICACION_REPETIDA.format(
+            titulo="Bigotes", enlace="[Ver blog|ndc://x123/blog/viejo]"))
+        publicar.assert_not_called()
+        #el borrador se queda, por si el staff borra el viejo y quiere publicar este
+        self.assertIsNotNone(presentaciones.cargar(self.db, "123"))
 
     def test_el_esquema_conserva_los_hashtags(self):
         esquema = presentaciones.esquema_publicacion("Recuerda usar el hashtag #PresentaciónMC al final\n#Tag #123")

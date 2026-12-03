@@ -6,6 +6,7 @@ from zarpa.utils import exceptions
 from bot.amino import eventos
 from bot.funciones.ayuda import textos as textos_ayuda
 from bot.funciones.cuenta import blog
+from bot.nucleo import temas
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
 from tests.ayudantes import RespuestaFalsa, SubClientDeMentira
@@ -142,9 +143,13 @@ class SubClientBlog(SubClientDeMentira):
         super().__init__()
         self.peticiones = []
         self.borrado = False
+        #los blogs que AltAmino dice que tiene Bigotes
+        self.mios = []
 
     async def make_async_request(self, metodo, ruta, datos=None, **opciones):
         self.peticiones.append((metodo, ruta, datos))
+        if metodo == "GET" and "/s/blog?type=user" in ruta:
+            return RespuestaFalsa({"blogList": self.mios})
         if "/feed/featured" in ruta:
             return RespuestaFalsa({"featuredList": [{"refObject": {"blogId": "normas-1", "title": "Normas"}}]})
         if metodo == "POST" and ruta.endswith("/s/blog"):
@@ -156,7 +161,7 @@ class SubClientBlog(SubClientDeMentira):
         raise AssertionError(f"petición inesperada {metodo} {ruta}")
 
     def de_blog(self):
-        return [(m, r) for m, r, _ in self.peticiones if "/feed/" not in r]
+        return [(m, r) for m, r, _ in self.peticiones if "/feed/" not in r and m != "GET"]
 
 
 class PruebasTenerAlDia(unittest.IsolatedAsyncioTestCase):
@@ -211,6 +216,26 @@ class PruebasTenerAlDia(unittest.IsolatedAsyncioTestCase):
         segundo, _ = blog.guardado(self.db, "123")
         self.assertNotEqual(primero, segundo)
         self.assertEqual(self.sub.de_blog()[-1], ("POST", "/x123/s/blog"))
+
+    async def test_si_ya_lo_tenia_lo_recupera_en_vez_de_repetirlo(self):
+        #se perdió el ID guardado, pero el blog sigue en AltAmino: se edita ese
+        self.bigotes.client.set_userId("uid-bot")
+        self.sub.mios = [{"blogId": "viejo", "title": blog.TITULO, "content": "otro texto",
+                          "author": {"uid": "uid-bot"}}]
+        await self.vuelta()
+        self.assertEqual(self.sub.de_blog(), [("POST", "/x123/s/blog/viejo")])
+        self.assertEqual(blog.guardado(self.db, "123")[0], "viejo")
+
+    async def test_si_altamino_no_da_sus_blogs_publica_igual(self):
+        self.bigotes.client.set_userId("uid-bot")
+        self.sub.mios = None
+        await self.vuelta()
+        self.assertEqual(self.sub.de_blog(), [("POST", "/x123/s/blog")])
+
+    def test_el_blog_lleva_el_separador_del_tema_entre_parrafos(self):
+        tema = temas.leer("prueba", {"nombre": "Prueba", "separador": "[C]~ ✿ ~"})
+        #vestir() deja las líneas en blanco como [C]
+        self.assertIn("\n[C]\n[C]~ ✿ ~\n[C]\n", blog.contenido(None, tema=tema))
 
 
 if __name__ == "__main__":

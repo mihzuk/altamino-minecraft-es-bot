@@ -130,6 +130,19 @@ async def editar_blog(sub_client, com_id, blog_id: str, titulo: str, texto: str)
     return await sub_client.edit_blog(blog_id, titulo, texto)
 
 
+async def blogs_de(sub_client, com_id, user_id: str, cantidad: int = 25) -> list[dict]:
+    """Las publicaciones de una persona en la comunidad, de la más nueva a la más antigua, con su
+    texto. Comprobado en vivo el 2026-12-03 (blogList, como los recientes)."""
+    respuesta = await (await sub_client.req.make_async_request(
+        "GET", f"/x{com_id}/s/blog?type=user&q={user_id}&start=0&size={cantidad}")).json()
+    return respuesta.get("blogList") or []
+
+
+async def borrar_blog(sub_client, com_id, blog_id: str) -> dict:
+    """Borra un blog de Bigotes, como el botón de la app."""
+    return await sub_client.delete_blog(blog_id)
+
+
 #avisos del staff (invitaciones a curador o líder)
 
 async def avisos_pendientes(sub_client, com_id) -> list[dict]:
