@@ -1,6 +1,6 @@
 #Bigotes en un contenedor: para montarlo en un VPS o en casa con un solo comando
 #(docker compose up -d). Lee la cuenta del .env y guarda la base de datos en /app/datos.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 #git, para instalar el fork de altamino.py (no está en PyPI)
 RUN apt-get update \
