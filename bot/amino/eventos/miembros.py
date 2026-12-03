@@ -89,6 +89,13 @@ class Miembros(Mensajes):
         if not self.config.atiende(event.comId):
             return
         quien = aviso.nickname or aviso.author.nickname
+        #!config invitaciones: todos, solo el staff (líderes y curadores) o nadie
+        modo = self.ajustes.de(event.comId).valor("invitaciones")
+        es_del_staff = c.es_staff(aviso.author, self.config) or aviso.uid in self.config.staff_ids
+        if modo == "nadie" or (modo == "staff" and not es_del_staff):
+            log.info("No entro en el chat al que me invitó %s: aquí solo %s", textos.nombre(quien) if quien else "alguien",
+                     "el staff puede invitarme" if modo == "staff" else "no acepto invitaciones")
+            return
         fallo, titulo, tipo = await comandos.comunidad.entrar_en_chat(
             event.sub_client, event.comId, chat_id, comandos.comunidad.TIPOS_INVITACION)
         if fallo:

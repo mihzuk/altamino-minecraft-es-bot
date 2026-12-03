@@ -186,7 +186,7 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 | `!cumple` | `!cumple 15/03` guarda tu cumpleaños (solo el día y el mes) y Bigotes te felicita ese día en el chat donde lo pusiste. `!cumples` muestra los de la semana |
 | `!seguir` | Bigotes te sigue en AltAmino; `!dejar-de-seguir` lo deshace. Solo sigue a quien lo pide (seguir a todos los miembros viene apagado: `!config seguir si`) |
 | `!top-rep` | Rankings de la comunidad: `!top-actividad`, `!top-dia`, `!top-check`, `!top-quiz`, `!top-mensajes` y `!top-gracias` |
-| `!unete` | Lo más fácil: invita a Bigotes desde la app y entra solo: a un chat público, a un grupo privado o a un privado de dos. También vale `!unete` y el enlace de un chat público, escrito en un chat donde ya esté. Como mucho en 100 chats públicos; los privados (de dos o de grupo) no tienen límite |
+| `!unete` | Lo más fácil: invita a Bigotes desde la app y entra solo: a un chat público, a un grupo privado o a un privado de dos. También vale `!unete` y el enlace de un chat público, escrito en un chat donde ya esté. Como mucho en 100 chats públicos; los privados (de dos o de grupo) no tienen límite. El staff decide quién puede invitarle con `!config invitaciones` (todos, staff o nadie) |
 
 ### Juegos
 
@@ -288,6 +288,7 @@ Líderes y curadores tienen `!ayuda-staff` y pueden usar:
 | `!regla` | `!regla añadir texto`, `!regla editar 2 texto`, `!regla mover 3 1`, `!regla quitar 2` o `!regla restaurar`: las normas que salen en `!reglas` y en la bienvenida |
 | `!bienvenida` | El texto de bienvenida del chat (`!bienvenida chat …`) y del muro (`!bienvenida muro …`), con `{usuario}`, `{normas}` y `{staff}` (o `{lideres}` y `{curadores}` por separado: un nombre por línea) y varias líneas. `!bienvenida probar` la enseña y `!bienvenida restaurar` vuelve a la de siempre. `!despedida texto …` hace lo mismo con la despedida |
 | `!comandos` | Qué secciones están encendidas. `!comandos apagar casino` apaga una sección entera y `!comandos apagar ruleta`, un comando suelto: no sale en `!ayuda` ni se puede usar en esa comunidad, y lo automático (jefes, reto, dato del día, resumen) deja de salir. `!comandos encender casino` lo vuelve a encender. Los del staff no se apagan |
+| `!chat` | Como `!comandos`, pero solo para el chat donde lo escribes: `!chat apagar casino`, `!chat solo juegos casino` (un chat de juegos) o `!chat todo` (como el resto de la comunidad). `!chat` dice cómo está |
 | `!evento 5/12 18:00 título` | Crea un evento en ese chat (con la hora de la comunidad); `!evento borrar 3` lo cancela y avisa a los apuntados |
 | `!sugerencias aquí` | Las sugerencias nuevas llegan a ese chat; `!sugerencia aceptar 3` o `rechazar 3` (con una nota) responde a quien la hizo |
 | `!resumen aquí` | Publica el resumen de la semana en ese chat cada domingo por la tarde |

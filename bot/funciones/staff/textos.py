@@ -333,6 +333,36 @@ def comandos_estado(secciones: list[tuple[str, str, bool]], sueltos: list[str]) 
 COMANDOS_APAGADO = (f"[CB]Hecho ◆ {{nombre}}: ❌ apagado\n[C]Ya no sale en {P}ayuda ni se puede usar aquí. "
                     f"Se enciende con {P}comandos encender {{nombre}}")
 COMANDOS_ENCENDIDO = "[CB]Hecho ◆ {nombre}: ✅ encendido"
+
+#!chat: lo de cada chat
+CHAT_APAGADO = (f"[CB]Hecho ◆ {{nombre}}: ❌ apagado en este chat\n"
+                f"[C]En los demás chats sigue igual. Vuelve con {P}chat encender {{nombre}}")
+CHAT_ENCENDIDO = "[CB]Hecho ◆ {nombre}: ✅ encendido en este chat"
+CHAT_SOLO_USO = f"Así: {P}chat solo y las secciones que quieres aquí (de estas: {{secciones}})."
+CHAT_SOLO_MALAS = "No conozco {malas}. Las secciones son: {secciones}."
+CHAT_SOLO_OK = (f"[CB]Hecho ◆ en este chat solo: {{secciones}}\n"
+                f"[C]Lo demás funciona en los otros chats. Todo otra vez: {P}chat todo")
+CHAT_TODO = "[CB]Hecho ◆ este chat vuelve a tener lo mismo que el resto de la comunidad"
+
+
+def chat_estado(solo: list[str], apagados_aqui: list[str]) -> str:
+    """!chat: cómo está este chat."""
+    if not solo and not apagados_aqui:
+        return bloque(
+            seccion("Este chat"),
+            "Tiene lo mismo que el resto de la comunidad.",
+            f"[CI]{P}chat solo juegos · {P}chat apagar casino",
+        )
+    filas = []
+    if solo:
+        filas.append(f"{VIÑETA} Solo: {', '.join(solo)}")
+    if apagados_aqui:
+        filas.append(f"{VIÑETA} Apagado aquí: {', '.join(apagados_aqui)}")
+    return bloque(
+        seccion("Este chat"),
+        *filas,
+        f"[CI]Todo otra vez: {P}chat todo",
+    )
 COMANDOS_NO_SE_PUEDE = (f"No puedo apagar «{{nombre}}»: solo las secciones de {P}ayuda (casino, juegos...) y sus "
                         "comandos. Los del staff siempre están, para que siempre se pueda volver a encender todo.")
 COMANDOS_EN_SECCION = (f"{P}{{nombre}} está en la sección {{seccion}}, que está apagada. Enciéndela con "

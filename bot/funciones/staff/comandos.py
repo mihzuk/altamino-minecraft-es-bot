@@ -374,7 +374,10 @@ def _config(ctx: Contexto) -> str:
     else:
         nuevo = ctx.ajustes.poner(clave, " ".join(ctx.args[1:]))
         if nuevo is None:
-            return textos.CONFIG_VALOR_MALO.format(clave=clave, tipo=textos.CONFIG_TIPOS[AJUSTES[clave].tipo])
+            ajuste = AJUSTES[clave]
+            tipo = (" o ".join(ajuste.opciones) if ajuste.tipo == "opcion"
+                    else textos.CONFIG_TIPOS.get(ajuste.tipo, "un valor válido"))
+            return textos.CONFIG_VALOR_MALO.format(clave=clave, tipo=tipo)
     _apuntar_cambio(ctx, clave, antes, nuevo)
     #la zona horaria se aplica en el momento
     if clave == "zona-horaria":
@@ -414,6 +417,33 @@ def _regla(ctx: Contexto) -> str:
         normas.restaurar(ctx.db, ctx.com_id)
         return textos.REGLAS_RESTAURADAS
     return textos.REGLA_FORMATO
+
+
+@comando("chat", solo_staff=True)
+def _chat(ctx: Contexto) -> str:
+    """!chat: lo que hay apagado en este chat. !chat apagar casino / !chat encender casino (solo
+    aquí), !chat solo juegos casino (aquí solo esas secciones) y !chat todo (como el resto)."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion in ("apagar", "encender") and len(ctx.args) >= 2:
+        nombre = ctx.tema.comando(apagados.normalizar(ctx.args[1]))
+        encender = opcion == "encender"
+        if not apagados.cambiar_chat(ctx.db, ctx.com_id, ctx.chat_id, nombre, encender):
+            return textos.COMANDOS_NO_SE_PUEDE.format(nombre=nombre)
+        return (textos.CHAT_ENCENDIDO if encender else textos.CHAT_APAGADO).format(nombre=nombre)
+    if opcion == "solo":
+        secciones_pedidas = [apagados.normalizar(s) for s in ctx.args[1:]]
+        if not secciones_pedidas:
+            return textos.CHAT_SOLO_USO.format(secciones=", ".join(secciones.secciones_de(ctx.tema)))
+        malas = apagados.limitar_chat(ctx.db, ctx.com_id, ctx.chat_id, secciones_pedidas)
+        if malas:
+            return textos.CHAT_SOLO_MALAS.format(malas=", ".join(malas),
+                                                 secciones=", ".join(secciones.secciones_de(ctx.tema)))
+        return textos.CHAT_SOLO_OK.format(secciones=", ".join(secciones_pedidas))
+    if opcion == "todo":
+        apagados.limpiar_chat(ctx.db, ctx.com_id, ctx.chat_id)
+        return textos.CHAT_TODO
+    return textos.chat_estado(apagados.solo_chat(ctx.db, ctx.com_id, ctx.chat_id),
+                              apagados.guardados_chat(ctx.db, ctx.com_id, ctx.chat_id))
 
 
 @comando("comandos", solo_staff=True)

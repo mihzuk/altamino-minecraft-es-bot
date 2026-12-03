@@ -62,3 +62,77 @@ def cambiar(db, com_id, nombre: str, encender: bool) -> bool:
         actuales.append(nombre)
     db.guardar_ajuste(CLAVE + str(com_id), json.dumps(actuales) if actuales else None)
     return True
+
+
+# ---------- por chat (!chat) ----------
+#además de lo apagado en toda la comunidad, cada chat puede apagar lo suyo (!chat apagar casino) o
+#quedarse solo con unas secciones (!chat solo juegos): un chat de juegos, uno de charla tranquila...
+
+CLAVE_SOLO = "solo:"
+
+
+def _clave_chat(com_id, chat_id: str) -> str:
+    return f"{CLAVE}{com_id}:{chat_id}"
+
+
+def _leer(db, clave: str) -> list[str]:
+    try:
+        return list(json.loads(db.ajuste(clave) or "[]"))
+    except ValueError:
+        return []
+
+
+def guardados_chat(db, com_id, chat_id: str) -> list[str]:
+    """Lo apagado solo en ese chat (secciones y comandos)."""
+    return _leer(db, _clave_chat(com_id, chat_id))
+
+
+def solo_chat(db, com_id, chat_id: str) -> list[str]:
+    """Las secciones a las que se limita ese chat (vacío: todas)."""
+    return _leer(db, f"{CLAVE_SOLO}{com_id}:{chat_id}")
+
+
+def del_chat(db, com_id, chat_id: str) -> frozenset[str]:
+    """Todo lo apagado solo en ese chat: lo apagado allí (con los comandos de sus secciones) y, si
+    se limitó a unas secciones, todo lo de las demás."""
+    def con_sus_comandos(nombres) -> set[str]:
+        todo = set(nombres)
+        for nombre in nombres:
+            if nombre in SECCIONES_AYUDA:
+                todo |= comandos_de(nombre)
+        return todo
+
+    apagados = con_sus_comandos(guardados_chat(db, com_id, chat_id))
+    solo = solo_chat(db, com_id, chat_id)
+    if solo:
+        #lo de las otras secciones, menos lo que también está en una permitida
+        permitidos = {c for seccion in solo for c in comandos_de(seccion)}
+        apagados |= con_sus_comandos([s for s in SECCIONES_AYUDA if s not in solo]) - permitidos
+    return frozenset(apagados)
+
+
+def cambiar_chat(db, com_id, chat_id: str, nombre: str, encender: bool) -> bool:
+    """Apaga o enciende una sección o un comando solo en ese chat. False si no se puede."""
+    if not se_puede_apagar(nombre):
+        return False
+    actuales = guardados_chat(db, com_id, chat_id)
+    if encender:
+        actuales = [n for n in actuales if n != nombre]
+    elif nombre not in actuales:
+        actuales.append(nombre)
+    db.guardar_ajuste(_clave_chat(com_id, chat_id), json.dumps(actuales) if actuales else None)
+    return True
+
+
+def limitar_chat(db, com_id, chat_id: str, secciones: list[str]) -> list[str]:
+    """Deja el chat solo con esas secciones. Devuelve las que no existen (y entonces no cambia nada)."""
+    malas = [s for s in secciones if s not in SECCIONES_AYUDA]
+    if not malas:
+        db.guardar_ajuste(f"{CLAVE_SOLO}{com_id}:{chat_id}", json.dumps(secciones) if secciones else None)
+    return malas
+
+
+def limpiar_chat(db, com_id, chat_id: str) -> None:
+    """El chat vuelve a ser como el resto de la comunidad."""
+    db.guardar_ajuste(_clave_chat(com_id, chat_id), None)
+    db.guardar_ajuste(f"{CLAVE_SOLO}{com_id}:{chat_id}", None)
