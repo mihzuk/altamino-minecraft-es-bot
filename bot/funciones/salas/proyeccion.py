@@ -38,7 +38,7 @@ ESPERA_CANAL = 2.0
 
 
 class ClienteSalas(Protocol):
-    """Lo que Bigotes necesita del cliente de AltAmino (la librería zarpabot)."""
+    """Lo que Bigotes necesita del cliente de AltAmino (la librería zarpa)."""
 
     async def start_screening_room(self, chatId: str, comId: int) -> None: ...
     async def fetch_live_channel(self, chatId: str, comId: int) -> None: ...

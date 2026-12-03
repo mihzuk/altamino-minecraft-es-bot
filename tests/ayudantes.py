@@ -7,7 +7,7 @@ import unittest
 from datetime import UTC
 from types import SimpleNamespace
 
-from zarpabot.clients._async.sub_client import SubClient
+from zarpa.clients._async.sub_client import SubClient
 
 from bot import comandos
 from bot.nucleo.db import BaseDeDatos

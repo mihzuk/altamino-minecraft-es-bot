@@ -2,9 +2,9 @@
 # así el servidor instala lo mismo que se probó en GitHub Actions.
 -c constraints.txt
 
-# zarpabot, la librería de AltAmino de Bigotes (https://github.com/mihzuk/zarpabot), que nace del
+# zarpa, la librería de AltAmino de Bigotes (https://github.com/mihzuk/zarpa), que nace del
 # fork de altamino.py. Aún no está en PyPI: se instala de GitHub, fijada a un commit probado.
-zarpabot @ git+https://github.com/mihzuk/zarpabot@42976f860119ced9732241c83218db9eb7221b55
+zarpa @ git+https://github.com/mihzuk/zarpa@413ab50788eebda13936287121f337065d1cbcce
 #para dibujar las tarjetas de !perfil y !top
 Pillow==13.0.0
 #zonas horarias (BOT_ZONA_HORARIA): Windows y algunos servidores no las traen

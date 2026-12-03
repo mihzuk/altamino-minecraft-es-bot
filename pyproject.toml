@@ -16,7 +16,7 @@ extend-exclude = [".venv"]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
 
 [tool.mypy]
-#revisa los tipos del bot (GitHub Actions lo pasa en cada push). La librería zarpabot y Pillow no
+#revisa los tipos del bot (GitHub Actions lo pasa en cada push). La librería zarpa y Pillow no
 #traen tipos completos: de ellas se fía
 python_version = "3.11"
 files = ["bot", "main.py"]

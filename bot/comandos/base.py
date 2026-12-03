@@ -32,9 +32,9 @@ log = logging.getLogger(__name__)
 
 #solo para los tipos: el editor y las herramientas los ven, pero no se cargan al ejecutar
 if TYPE_CHECKING:
-    from zarpabot.clients._async.client import Client
-    from zarpabot.clients._async.sub_client import SubClient
-    from zarpabot.objects.resp import UserProfile
+    from zarpa.clients._async.client import Client
+    from zarpa.clients._async.sub_client import SubClient
+    from zarpa.objects.resp import UserProfile
 
     from bot.funciones.jefes.jefes import Actividad
     from bot.funciones.mesa.partidas.adivina import GestorAdivina
