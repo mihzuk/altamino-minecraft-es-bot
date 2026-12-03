@@ -3,8 +3,8 @@
 -c constraints.txt
 
 # zarpa, la librería de AltAmino de Bigotes (https://github.com/mihzuk/zarpa), que nace del
-# fork de altamino.py. Aún no está en PyPI: se instala de GitHub, fijada a un commit probado.
-zarpa @ git+https://github.com/mihzuk/zarpa@413ab50788eebda13936287121f337065d1cbcce
+# fork de altamino.py. Se instala de PyPI en una versión probada (dependabot avisa de las nuevas).
+zarpa==0.1.1
 #para dibujar las tarjetas de !perfil y !top
 Pillow==13.0.0
 #zonas horarias (BOT_ZONA_HORARIA): Windows y algunos servidores no las traen

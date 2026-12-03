@@ -1,6 +1,5 @@
 #dependabot avisa con un pull request cuando hay versiones nuevas. Sus commits empiezan por ci:
 #(no suben la versión del bot) y llevan la etiqueta dependencias.
-#zarpa no está aquí porque va fijada a un commit de github y la actualizo a mano
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,7 +10,8 @@ updates:
     commit-message:
       prefix: ci
 
-  #las librerías del bot (constraints.txt), todas juntas en un solo pull request al mes
+  #las librerías del bot (constraints.txt), todas juntas en un solo pull request al mes, y zarpa
+  #aparte en el suyo: es la que más puede cambiar a Bigotes
   - package-ecosystem: pip
     directory: /
     schedule:
@@ -20,8 +20,11 @@ updates:
     commit-message:
       prefix: ci
     groups:
+      zarpa:
+        patterns: ["zarpa"]
       librerias:
         patterns: ["*"]
+        exclude-patterns: ["zarpa"]
     ignore:
       #va en la versión que trae el Python del servidor (Wispbyte, carpeta de solo lectura)
       - dependency-name: packaging
