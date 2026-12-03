@@ -22,6 +22,7 @@ SECCIONES_AYUDA = {
         (f"{P}logros", "tus insignias"),
         (f"{P}perfil", "tu ficha o la de otro"),
         (f"{P}cumple", "15/03: te felicito ese día"),
+        (f"{P}seguir", "te sigo en AltAmino"),
         (f"{P}cumples", "los de esta semana"),
         (f"{P}gracias", "@alguien: dale las gracias"),
         (f"{P}unete", "enlace: llévame a otro chat"),
@@ -193,6 +194,8 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "seguir": f"{P}seguir: Bigotes te sigue en AltAmino. {P}dejar-de-seguir lo deshace. Solo a quien lo pide: "
+              f"seguir a todos los miembros solo, el staff lo enciende con {P}config seguir si.",
     "proyectar": f"{P}proyectar abre la sala de proyección del chat (entra desde el chat para verla). "
                  f"{P}proyectar y una canción la abre y la pone. {P}proyectar cerrar la cierra (quien la abrió "
                  f"o el staff). Tengo que ser anfitrión o coanfitrión del chat. El staff la enciende con {P}config salas si.",

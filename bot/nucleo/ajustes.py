@@ -88,7 +88,7 @@ CORTAS = {
     "responder-muro": "contesta en su muro",
     "titulos-amino": "títulos de AltAmino",
     "check-in": "check-in diario",
-    "seguir": "sigue a los miembros",
+    "seguir": "sigue a todos los miembros",
     "en-linea": "punto verde de en línea",
     "blog-bigotes": "su blog, siempre al día",
     "salas": "sala de proyección",
@@ -144,8 +144,9 @@ AJUSTES: dict[str, Ajuste] = {
                             "curador o líder)", "si-no", "no"),
     "check-in": Ajuste("que Bigotes haga el check-in diario en sus comunidades (sube de nivel como un miembro "
                        "más)", "si-no", "si"),
-    "seguir": Ajuste("que Bigotes siga a todos los miembros de la comunidad y a cada uno que entre (poco a "
-                     "poco)", "si-no", "si"),
+    "seguir": Ajuste("que Bigotes siga a TODOS los miembros de la comunidad y a cada uno que entre (poco a "
+                     "poco). Viene apagado: seguir a todos puede parecer spam; mejor que cada uno lo pida con "
+                     "!seguir", "si-no", "no"),
     "en-linea": Ajuste("que Bigotes salga en línea (punto verde) en las comunidades donde está", "si-no", "si"),
     "blog-bigotes": Ajuste("publicar el blog de Bigotes con todo lo que sabe hacer y tenerlo al día solo (lo "
                            "edita con cada versión o comando nuevo)", "si-no", "no"),

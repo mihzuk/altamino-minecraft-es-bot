@@ -87,6 +87,12 @@ def resumen_normas(normas: list[str], enlace: str) -> list[str]:
     return lineas
 
 
+#!seguir
+SEGUIR_OK = f"¡Hecho, {{nombre}}! Ya te sigo. Si cambias de idea: {P}dejar-de-seguir"
+DEJAR_DE_SEGUIR_OK = "Vale, {nombre}: ya no te sigo. Sin rencores, ¡miau!"
+SEGUIR_FALLO = "Ahora mismo AltAmino no me deja hacerlo. Prueba en un rato."
+
+
 def nombres_en_lista(nombres: list[str]) -> list[str]:
     """Un nombre por línea: con nicks llamativos, en una sola línea no se sabe dónde acaba cada uno."""
     return [f"{VIÑETA} {nombre(n)}" for n in nombres]

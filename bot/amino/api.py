@@ -32,6 +32,11 @@ async def seguir(sub_client, com_id, user_id: str) -> dict:
     return await sub_client.follow(user_id)
 
 
+async def dejar_de_seguir(sub_client, com_id, user_id: str) -> dict:
+    """Bigotes deja de seguir a alguien. Devuelve la respuesta tal cual."""
+    return await sub_client.unfollow(user_id)
+
+
 #muro y biografía
 
 async def comentar_en_muro(sub_client, com_id, user_id: str, texto: str, responde_a: str | None = None) -> None:

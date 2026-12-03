@@ -99,8 +99,8 @@ LO_QUE_HAGO_SOLO = [
     "antes, una hora antes y al empezar, y cada domingo por la tarde publico el resumen de la semana "
     "donde el staff lo pida.",
     sub("Mi cuenta") +
-    "Hago el check-in cada día y juego su lotería, salgo en línea, sigo a todos los miembros poco a "
-    "poco y a cada uno que entra, y si el staff lo enciende, doy «me gusta» a los blogs nuevos.",
+    "Hago el check-in cada día y juego su lotería y salgo en línea. Sigo a quien me lo pide con "
+    f"{P}seguir, y si el staff lo enciende, sigo a todos los miembros o doy «me gusta» a los blogs nuevos.",
     sub("Ascensos") +
     "Si el staff me invita a ser curador o líder, acepto solo. Nunca acepto ser agente ni dueño de la "
     "comunidad.",
