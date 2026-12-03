@@ -75,6 +75,11 @@ async def blogs_recientes(sub_client, com_id, cantidad: int = 25) -> list[dict]:
     return [blog.data for blog in await sub_client.get_recent_blogs(cantidad)]
 
 
+async def leer_blog(sub_client, com_id, blog_id: str) -> dict:
+    """Una publicación concreta de la comunidad, tal cual la devuelve AltAmino."""
+    return (await sub_client.get_blog_info(blog_id)).data
+
+
 async def dar_like(sub_client, com_id, blog_id: str) -> dict:
     """Un "me gusta" a una publicación, como el corazón de la app."""
     return await sub_client.like_blog(blog_id)

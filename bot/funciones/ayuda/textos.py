@@ -183,6 +183,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}mantenimiento", "motivo: aviso y me apago"),
     (f"{P}jefe", "aquí o invocar: los jefes"),
     (f"{P}config", "mis ajustes"),
+    (f"{P}presentacion", "prepara un blog de Bigotes y espera la aprobación"),
     (f"{P}regla", "añadir, editar o quitar normas"),
     (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
     (f"{P}despedida", "el texto de despedida"),
@@ -290,6 +291,13 @@ DETALLES_AYUDA = {
     "version": f"{P}version muestra la versión instalada de Bigotes.",
     "cita": f"Responde a un mensaje con {P}cita para guardarlo. {P}cita sola saca una al azar y "
             f"{P}cita @alguien, una suya. El staff borra con {P}cita borrar 3.",
+    "presentacion": (
+        f"{P}presentacion preparar enlace lee el esquema de un blog del tag configurado con "
+        f"{P}config tag-presentacion y crea una vista previa original. La IA recibe los campos "
+        f"del esquema, no las respuestas ni imágenes. El staff la revisa con {P}presentacion ver, "
+        f"la publica como un blog nuevo del feed con {P}presentacion publicar o la descarta con "
+        f"{P}presentacion cancelar. Requiere {P}config ia si."
+    ),
     "sugerir": f"{P}sugerir un evento de parkour manda tu idea al staff. Te aviso cuando la miren.",
     "tags": f"Respuestas que crea el staff: {P}tag crear nombre texto y luego {P}nombre. "
             f"{P}tag borrar nombre lo quita.",

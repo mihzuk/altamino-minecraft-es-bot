@@ -8,14 +8,15 @@ Para no gastar el plan gratuito hay un límite de preguntas por persona y día, 
 la comunidad.
 """
 
+import logging
 import re
 import time
 from collections import deque
 
 import aiohttp
 
-from bot import datos
-from bot.nucleo import tiempo
+from bot import datos, textos
+from bot.nucleo import temas, tiempo
 
 ESPERA_MAXIMA = 20
 #cuántos mensajes de cada chat se recuerdan (preguntas y respuestas) y durante cuánto
@@ -30,6 +31,8 @@ LIMITE_GLOBAL = 300
 _INVISIBLES = re.compile("[​-‏‪-‮]")
 #los modelos que piensan antes de contestar (como gpt-oss): se les pide pensar poco
 _RAZONADORES = ("gpt-oss", "qwen3", "deepseek-r1")
+
+log = logging.getLogger(__name__)
 
 
 class ErrorIA(Exception):
@@ -98,15 +101,16 @@ class IA:
         return self._memoria.setdefault(chat_id, deque(maxlen=MEMORIA_MENSAJES))
 
     async def preguntar(self, chat_id: str, nick: str | None, pregunta: str, modelo: str,
-                        personalidad: str | None = None) -> str:
+                        personalidad: str | None = None, recordar: bool = True) -> str:
         """La respuesta de Bigotes, con la personalidad del tema de la comunidad (si no se da,
-        la de siempre). Lanza ErrorIA si el servicio falla."""
-        historial = self._historial(chat_id)
+        la de siempre). Si recordar es False, hace una consulta aislada sin leer ni guardar
+        historial. Lanza ErrorIA si el servicio falla."""
+        historial = self._historial(chat_id) if recordar else None
         mensaje = {"role": "user", "content": f"{nick or 'Alguien'}: {pregunta}"}
         cuerpo = {
             "model": modelo,
             "messages": [{"role": "system", "content": self._fija or personalidad or self.personalidad},
-                         *historial, mensaje],
+                         *(historial or ()), mensaje],
             "max_completion_tokens": 600,
             "temperature": 0.8,
         }
@@ -132,10 +136,38 @@ class IA:
         if not respuesta:
             raise ErrorIA("fallo", "respuesta vacía")
         respuesta = respuesta[:MAXIMO_RESPUESTA]
-        historial.append(mensaje)
-        historial.append({"role": "assistant", "content": respuesta})
-        self._ultima[chat_id] = time.time()
+        if historial is not None:
+            historial.append(mensaje)
+            historial.append({"role": "assistant", "content": respuesta})
+            self._ultima[chat_id] = time.time()
         return respuesta
+
+
+async def charlar(db, ajustes, cerebro: IA | None, com_id: str, chat_id: str, autor_id: str,
+                  nick: str | None, pregunta: str, instrucciones: str | None = None,
+                  recordar: bool = True) -> str | None:
+    """Responde usando la IA habilitada y los límites diarios de la comunidad."""
+    if cerebro is None or ajustes is None or not ajustes.si("ia"):
+        return None
+    if not cerebro.disponible:
+        return textos.IA_SIN_CLAVE
+    limite = int(ajustes.numero("ia-limite"))
+    if usos_hoy(db, com_id, autor_id) >= limite:
+        return textos.IA_LIMITE_PERSONA.format(limite=limite, nombre=textos.nombre(nick))
+    if usos_totales_hoy(db, com_id) >= LIMITE_GLOBAL:
+        return textos.IA_LIMITE_GLOBAL
+    try:
+        tema = temas.de(ajustes)
+        personalidad = datos.texto("personalidad.txt", tema.carpeta).strip()
+        if instrucciones:
+            personalidad += "\n\n" + instrucciones
+        respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"), personalidad,
+                                            recordar=recordar)
+    except ErrorIA as error:
+        log.warning("La IA no contestó: %s", error)
+        return textos.IA_SATURADA if error.tipo == "limite" else textos.IA_FALLO
+    sumar_uso(db, com_id, autor_id)
+    return respuesta
 
 
 async def _pedir_http(url: str, cabeceras: dict, cuerpo: dict) -> tuple[int, dict | None]:

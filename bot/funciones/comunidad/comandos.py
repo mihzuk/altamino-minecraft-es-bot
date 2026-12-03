@@ -15,14 +15,175 @@ from bot.comandos.base import (
     tras_palabras,
 )
 from bot.funciones.coleccion import coleccion
-from bot.funciones.comunidad import bienvenidas, cumpleanos, equipo, logros, normas, ranking
+from bot.funciones.comunidad import (
+    bienvenidas,
+    cumpleanos,
+    equipo,
+    logros,
+    normas,
+    presentaciones,
+    ranking,
+)
 from bot.funciones.cuenta import seguir
 from bot.funciones.jefes import jefes
 from bot.funciones.staff import chats
+from bot.funciones.utilidades import ia
 from bot.nucleo import tiempo
 
 log = logging.getLogger(__name__)
 
+
+@comando("presentacion", solo_staff=True)
+async def _presentacion(ctx: Contexto) -> str:
+    """!presentacion preparar enlace, publicar, ver o cancelar: crea un blog propio tras aprobación."""
+    opcion = ctx.args[0].lower() if ctx.args else ""
+    if opcion == "preparar":
+        return await _preparar_presentacion(ctx)
+    if opcion == "publicar":
+        return await _publicar_presentacion(ctx)
+    if opcion == "ver":
+        return _ver_presentacion(ctx)
+    if opcion == "cancelar":
+        return _cancelar_presentacion(ctx)
+    return textos.PRESENTACION_AYUDA
+
+
+async def _preparar_presentacion(ctx: Contexto) -> str:
+    if len(ctx.args) != 2:
+        return textos.PRESENTACION_FORMATO
+    if ctx.ajustes is None or not ctx.ajustes.valor("tag-presentacion"):
+        return textos.PRESENTACION_SIN_TAG
+    if ctx.cliente is None or ctx.sub_client is None:
+        return textos.PRESENTACION_SIN_CONEXION
+    if ctx.ia is None or ctx.ajustes is None or not ctx.ajustes.si("ia"):
+        return textos.IA_APAGADA
+    if not ctx.ia.disponible:
+        return textos.IA_SIN_CLAVE
+    try:
+        guardado = presentaciones.cargar(ctx.db, ctx.com_id)
+    except ValueError as error:
+        log.error("No pude leer el borrador de presentación de %s: %s", ctx.com_id, error)
+        return textos.PRESENTACION_BORRADOR_DANADO
+    if guardado is not None:
+        return textos.PRESENTACION_BORRADOR_EXISTE
+
+    enlace = ctx.args[1]
+    try:
+        info = await ctx.cliente.get_from_link(enlace)
+    except Exception as error:
+        log.warning("No pude resolver el enlace de presentación en %s: %s", ctx.com_id, error)
+        return textos.PRESENTACION_ENLACE_ERROR
+    if str(getattr(info, "comId", "")) != str(ctx.com_id):
+        return textos.PRESENTACION_OTRA_COMUNIDAD
+    blog_id = getattr(info, "objectId", None)
+    if not blog_id:
+        return textos.PRESENTACION_NO_ES_BLOG
+    try:
+        blog = await api.leer_blog(ctx.sub_client, ctx.com_id, str(blog_id))
+    except Exception as error:
+        log.warning("No pude leer la presentación %s en %s: %s", blog_id, ctx.com_id, error)
+        return textos.PRESENTACION_LECTURA_ERROR
+    if not isinstance(blog, dict):
+        return textos.PRESENTACION_LECTURA_ERROR
+    if str(blog.get("blogId", "")) != str(blog_id):
+        return textos.PRESENTACION_NO_ES_BLOG
+    blog_com_id = blog.get("ndcId") or blog.get("comId")
+    if blog_com_id and str(blog_com_id) != str(ctx.com_id):
+        return textos.PRESENTACION_OTRA_COMUNIDAD
+
+    esquema = presentaciones.esquema_publicacion(blog.get("content") or "")
+    if not esquema:
+        return textos.PRESENTACION_SIN_TEXTO
+    respuesta = await ia.charlar(
+        ctx.db, ctx.ajustes, ctx.ia, ctx.com_id, ctx.chat_id, ctx.autor_id, None,
+        "Esquema anonimizado de una publicación pública:\n" + esquema,
+        instrucciones=presentaciones.INSTRUCCIONES_IA, recordar=False,
+    )
+    if respuesta is None:
+        return textos.IA_APAGADA
+    errores_ia = {
+        textos.IA_SIN_CLAVE,
+        textos.IA_LIMITE_GLOBAL,
+        textos.IA_SATURADA,
+        textos.IA_FALLO,
+        textos.IA_LIMITE_PERSONA.format(
+            limite=int(ctx.ajustes.numero("ia-limite")), nombre=textos.nombre(ctx.autor_nick)),
+    }
+    if respuesta in errores_ia:
+        return respuesta
+    generado = presentaciones.analizar_respuesta(respuesta)
+    if generado is None:
+        return textos.PRESENTACION_IA_FORMATO
+    titulo, contenido = generado
+    borrador = presentaciones.Borrador(titulo, contenido, str(blog_id))
+    presentaciones.guardar(ctx.db, ctx.com_id, borrador)
+    return textos.PRESENTACION_PREPARADA.format(titulo=titulo, contenido=contenido)
+
+
+def _borrador_presentacion(ctx: Contexto) -> presentaciones.Borrador | None:
+    try:
+        return presentaciones.cargar(ctx.db, ctx.com_id)
+    except ValueError as error:
+        log.error("No pude leer el borrador de presentación de %s: %s", ctx.com_id, error)
+        raise
+
+
+def _ver_presentacion(ctx: Contexto) -> str:
+    try:
+        borrador = _borrador_presentacion(ctx)
+    except ValueError:
+        return textos.PRESENTACION_BORRADOR_DANADO
+    if borrador is None:
+        return textos.PRESENTACION_SIN_BORRADOR
+    if borrador.estado == "publicando":
+        return textos.PRESENTACION_RESULTADO_INCIERTO
+    return textos.PRESENTACION_PREPARADA.format(titulo=borrador.titulo, contenido=borrador.contenido)
+
+
+def _cancelar_presentacion(ctx: Contexto) -> str:
+    if len(ctx.args) > 2 or (len(ctx.args) == 2 and ctx.args[1].lower() != "confirmar"):
+        return textos.PRESENTACION_FORMATO
+    try:
+        borrador = presentaciones.cargar(ctx.db, ctx.com_id)
+    except ValueError as error:
+        log.error("No pude leer el borrador de presentación de %s: %s", ctx.com_id, error)
+        presentaciones.borrar(ctx.db, ctx.com_id)
+        return textos.PRESENTACION_CANCELADA
+    if borrador is None:
+        return textos.PRESENTACION_SIN_BORRADOR
+    if borrador.estado == "publicando" and len(ctx.args) != 2:
+        return textos.PRESENTACION_CANCELAR_CONFIRMAR
+    presentaciones.borrar(ctx.db, ctx.com_id)
+    return textos.PRESENTACION_CANCELADA
+
+
+async def _publicar_presentacion(ctx: Contexto) -> str:
+    if len(ctx.args) != 1:
+        return textos.PRESENTACION_FORMATO
+    if ctx.sub_client is None:
+        return textos.PRESENTACION_SIN_CONEXION
+    try:
+        borrador = _borrador_presentacion(ctx)
+    except ValueError:
+        return textos.PRESENTACION_BORRADOR_DANADO
+    if borrador is None:
+        return textos.PRESENTACION_SIN_BORRADOR
+    if borrador.estado == "publicando":
+        return textos.PRESENTACION_RESULTADO_INCIERTO
+    publicando = presentaciones.Borrador(
+        borrador.titulo, borrador.contenido, borrador.origen_id, "publicando")
+    presentaciones.guardar(ctx.db, ctx.com_id, publicando)
+    try:
+        blog_id = await api.publicar_blog(ctx.sub_client, ctx.com_id, publicando.titulo, publicando.contenido)
+    except Exception as error:
+        log.warning("No pude confirmar la publicación de presentación en %s: %s", ctx.com_id, error)
+        return textos.PRESENTACION_RESULTADO_INCIERTO
+    if not blog_id:
+        log.error("AltAmino no devolvió el ID del blog de presentación en %s", ctx.com_id)
+        return textos.PRESENTACION_RESULTADO_INCIERTO
+    presentaciones.borrar(ctx.db, ctx.com_id)
+    return textos.PRESENTACION_PUBLICADA.format(
+        enlace=f"[Ver blog|ndc://x{ctx.com_id}/blog/{blog_id}]")
 
 @comando("reglas")
 def _reglas(ctx: Contexto) -> str:

@@ -283,7 +283,7 @@ class Mensajes(Moderacion):
             pregunta = ia_mod.limpiar_pregunta(msg.content, "Bigotes")
             if pregunta:
                 await self.escribiendo(event.comId, msg.chatId)
-                texto = await comandos.utilidades.charlar(
+                texto = await ia_mod.charlar(
                     self.db, self.ajustes.de(event.comId), self.cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
                     pregunta)
                 if texto:

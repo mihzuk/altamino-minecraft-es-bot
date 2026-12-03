@@ -2,36 +2,11 @@
 
 import logging
 
-from bot import datos, textos, version
+from bot import textos, version
 from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de, tras_palabras
 from bot.funciones.utilidades import afk, citas, ia, sugerencias, tags
-from bot.nucleo import temas
 
 log = logging.getLogger(__name__)
-
-
-async def charlar(db, ajustes, cerebro, com_id: str, chat_id: str, autor_id: str, nick: str | None,
-                  pregunta: str) -> str | None:
-    """La respuesta de la IA a una pregunta, o el aviso de por qué no. None si la IA está apagada
-    (así las menciones no contestan nada)."""
-    if cerebro is None or ajustes is None or not ajustes.si("ia"):
-        return None
-    if not cerebro.disponible:
-        return textos.IA_SIN_CLAVE
-    limite = int(ajustes.numero("ia-limite"))
-    if ia.usos_hoy(db, com_id, autor_id) >= limite:
-        return textos.IA_LIMITE_PERSONA.format(limite=limite, nombre=textos.nombre(nick))
-    if ia.usos_totales_hoy(db, com_id) >= ia.LIMITE_GLOBAL:
-        return textos.IA_LIMITE_GLOBAL
-    try:
-        tema = temas.de(ajustes)
-        personalidad = datos.texto("personalidad.txt", tema.carpeta).strip()
-        respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"), personalidad)
-    except ia.ErrorIA as error:
-        log.warning("La IA no contestó: %s", error)
-        return textos.IA_SATURADA if error.tipo == "limite" else textos.IA_FALLO
-    ia.sumar_uso(db, com_id, autor_id)
-    return respuesta
 
 
 @comando("bigotes")
@@ -43,8 +18,8 @@ async def _bigotes(ctx: Contexto) -> str | None:
     pregunta = ia.limpiar_pregunta(" ".join(ctx.args))
     if not pregunta:
         return textos.IA_USO
-    respuesta = await charlar(ctx.db, ctx.ajustes, ctx.ia, ctx.com_id, ctx.chat_id, ctx.autor_id,
-                              ctx.autor_nick, pregunta)
+    respuesta = await ia.charlar(ctx.db, ctx.ajustes, ctx.ia, ctx.com_id, ctx.chat_id, ctx.autor_id,
+                                 ctx.autor_nick, pregunta)
     return respuesta or textos.IA_APAGADA
 
 
