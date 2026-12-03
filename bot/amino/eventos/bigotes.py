@@ -14,7 +14,7 @@ import logging
 import time
 from collections import deque
 
-from altamino.objects.args import wsEvent
+from zarpa.objects.args import wsEvent
 
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.vigilante import Vigilante

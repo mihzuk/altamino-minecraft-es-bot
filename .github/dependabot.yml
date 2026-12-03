@@ -1,6 +1,6 @@
 #dependabot avisa con un pull request cuando hay versiones nuevas. Sus commits empiezan por ci:
 #(no suben la versión del bot) y llevan la etiqueta dependencias.
-#altamino no está aquí porque va fijado a un commit de github y lo actualizo a mano
+#zarpa no está aquí porque va fijada a un commit de github y la actualizo a mano
 version: 2
 updates:
   - package-ecosystem: github-actions

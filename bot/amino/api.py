@@ -1,7 +1,7 @@
 """Todo lo que Bigotes le pide al servidor de AltAmino, en un solo sitio.
 
-Todo usa la librería altamino.py (el fork mihzuk/altamino.py, que trae los arreglos y las
-funciones que faltaban, todas probadas en vivo). Aquí se adapta a lo que espera el resto del bot: nombres en español,
+Todo usa la librería zarpa (mihzuk/zarpa, que nace del fork de altamino.py con los arreglos
+y las funciones que faltaban, todas probadas en vivo). Aquí se adapta a lo que espera el resto del bot: nombres en español,
 el ID de la comunidad explícito y diccionarios en vez de los objetos de la librería (de cada
 objeto se usa .data, la respuesta tal cual).
 
