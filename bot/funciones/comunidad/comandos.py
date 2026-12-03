@@ -185,16 +185,15 @@ async def _publicar_presentacion(ctx: Contexto) -> str:
         return textos.PRESENTACION_RESULTADO_INCIERTO
     #las imágenes se suben antes de marcar nada: si falla, no se publicó nada y se puede reintentar
     try:
-        imagenes = [
-            (presentaciones.IMG_GATO, await api.subir_imagen(ctx.sub_client, ctx.com_id, separadores.jpeg_gato())),
-            (presentaciones.IMG_HUELLAS, await api.subir_imagen(ctx.sub_client, ctx.com_id, separadores.jpeg_huellas())),
-        ]
+        gato = await api.subir_imagen(ctx.sub_client, ctx.com_id, separadores.jpeg_gato())
+        huellas = await api.subir_imagen(ctx.sub_client, ctx.com_id, separadores.jpeg_huellas())
     except Exception as error:
         log.warning("No pude subir las imágenes de la presentación en %s: %s", ctx.com_id, error)
         return textos.PRESENTACION_IMAGENES_ERROR
-    if not all(enlace for _, enlace in imagenes):
+    if not gato or not huellas:
         log.error("AltAmino no devolvió el enlace de una imagen de la presentación en %s", ctx.com_id)
         return textos.PRESENTACION_IMAGENES_ERROR
+    imagenes = [(presentaciones.IMG_GATO, gato), (presentaciones.IMG_HUELLAS, huellas)]
     #la foto de perfil ya está en AltAmino: se enlaza tal cual
     if ctx.foto_bot:
         imagenes.insert(0, (presentaciones.IMG_FOTO, ctx.foto_bot))
