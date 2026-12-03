@@ -9,6 +9,7 @@ from bot.amino.eventos import constantes as c
 from bot.amino.eventos.mensajes import Mensajes
 from bot.funciones.comunidad import bienvenidas as bienvenidas_mod
 from bot.funciones.comunidad import equipo
+from bot.funciones.moderacion import botlog
 
 log = logging.getLogger("bot")
 
@@ -57,6 +58,8 @@ class Miembros(Mensajes):
             msg = event.message
             message_id = msg.messageId or (msg.data or {}).get("deletedMessageId")
             encontrado = self.registro_borrados.marcar_borrado(msg.chatId, message_id, por_moderacion)
+            if self.ajustes.de(event.comId).si("botlog"):
+                botlog.marcar(self.db, event.comId, msg.chatId, message_id, por_moderacion, self.db.ahora())
             #para depurar !borrados: qué ID llega y si coincide con un mensaje que vi
             log.info("Borrado en %s: tipo %s, id %s, lo tenía guardado: %s, campos: %s",
                      msg.chatId, msg.type, message_id, encontrado, sorted((msg.data or {}).keys()))

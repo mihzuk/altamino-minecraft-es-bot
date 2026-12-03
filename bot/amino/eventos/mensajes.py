@@ -312,6 +312,8 @@ class Mensajes(Moderacion):
         #lo recuerdo un rato por si lo borran (solo en memoria)
         self.registro_borrados.guardar(msg.chatId, msg.messageId,
                                   textos.nombre(autor.nickname), msg.content)
+        #con !botlog, también en la base de datos unas horas
+        self.guardar_en_botlog(event.comId, msg, autor)
         #para que las tarjetas salgan antes: la foto de quien escribe y la de Bigotes se van
         #descargando en segundo plano, y cuando alguien pida !perfil o !top ya están listas
         if self.ajustes.de(event.comId).si("tarjetas"):

@@ -299,7 +299,7 @@ class Vigilante(Miembros, Cuenta):
                             self.revisar_bienvenidas, self.revisar_versiones, self.revisar_novedades_bigotes,
                             self.revisar_agenda, self.revisar_muro,
                             self.publicar_resumen, self.revisar_retos, self.publicar_dato, self.revisar_partidas,
-                            self.revisar_encadenadas, self.revisar_adivinanzas, self.mantener_salas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados,
+                            self.revisar_encadenadas, self.revisar_adivinanzas, self.mantener_salas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados, self.revisar_botlog,
                             self.hacer_copia):
                 try:
                     await revisar()

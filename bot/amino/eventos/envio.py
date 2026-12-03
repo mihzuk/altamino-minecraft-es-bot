@@ -84,24 +84,29 @@ class Envio(Estado):
         return etiquetado, [*(menciones or []), user_id]
 
     async def enviar(self, sub_client, chat_id: str, texto: str, destacando: bool = True,
-                     autor: tuple[str, str | None] | None = None, **opciones) -> None:
+                     autor: tuple[str, str | None] | None = None, **opciones) -> list[str]:
         """Todos los mensajes salen por aquí, así el formato se puede apagar en un solo sitio. Si
         no cabe en la pantalla del móvil, se manda en varios mensajes (por secciones): la cita
         va en el primero y cada mención en el trozo donde sale su nombre. Con autor, su nombre
-        se etiqueta de verdad (ver etiquetar)."""
+        se etiqueta de verdad (ver etiquetar). Devuelve los IDs de los mensajes que mandó."""
         texto, menciones = self.etiquetar(texto, opciones.pop("mentionUserIds", None), autor)
         com_id = sub_client.comId
         trozos = estilo.partir(self.dar_formato(texto, destacando, com_id),
                                int(self.ajustes.de(com_id).numero("lineas-mensaje")))
+        enviados = []
         try:
             for i, trozo in enumerate(trozos):
                 if i:
                     opciones.pop("replyId", None)
                     await asyncio.sleep(c.PAUSA_TROZOS)
                 suyas = menciones if len(trozos) == 1 or (menciones and estilo.INICIO_MENCION in trozo) else None
-                await sub_client.send_message(chat_id, trozo, mentionUserIds=suyas, **opciones)
+                message_id = api.id_de_mensaje(
+                    await sub_client.send_message(chat_id, trozo, mentionUserIds=suyas, **opciones))
+                if message_id:
+                    enviados.append(message_id)
         finally:
             await self.dejar_de_escribir(chat_id)
+        return enviados
 
     async def enviar_imagen(self, sub_client, chat_id: str, texto: str, imagen: bytes,
                             reply_id: str | None = None, menciones: list[str] | None = None,

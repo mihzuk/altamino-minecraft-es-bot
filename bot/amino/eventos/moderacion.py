@@ -1,4 +1,4 @@
-"""El automod y el anti-raid."""
+"""El automod, el anti-raid y el registro de mensajes borrados (!botlog)."""
 
 import asyncio
 import logging
@@ -8,13 +8,107 @@ from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.envio import Envio
+from bot.funciones.moderacion import botlog
 from bot.funciones.moderacion import moderacion as moderacion_mod
+from bot.nucleo import tiempo
 
 log = logging.getLogger("bot")
 
 
 class Moderacion(Envio):
-    """El automod y el anti-raid. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
+    """El automod, el anti-raid y !botlog. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
+
+    def guardar_en_botlog(self, com_id, msg, autor) -> None:
+        """Con !botlog encendido, cada mensaje con texto se guarda unas horas por si lo borran."""
+        if self.ajustes.de(com_id).si("botlog"):
+            botlog.guardar(self.db, com_id, msg.chatId, msg.messageId, autor.userId,
+                           textos.nombre(autor.nickname), msg.content, self.db.ahora())
+
+    async def revisar_botlog(self) -> None:
+        """Cada pocos minutos, en las comunidades con !botlog: borra lo caducado, mira el historial
+        de los chats con mensajes guardados y avisa en el registro de los borrados. Con !botlog
+        apagado, se asegura de que no quede nada guardado."""
+        ahora = time.time()
+        for com_id in list(self.comunidades):
+            ajustes = self.ajustes.de(com_id)
+            if not ajustes.si("botlog"):
+                if com_id not in self.botlog_vacio:
+                    botlog.borrar_todo(self.db, com_id)
+                    self.botlog_vacio.add(com_id)
+                continue
+            self.botlog_vacio.discard(com_id)
+            if ahora - self.ultima_revision_botlog.get(com_id, 0) < c.INTERVALO_BOTLOG:
+                continue
+            self.ultima_revision_botlog[com_id] = ahora
+            sub_client = self.client.get_community_client(int(com_id))
+            momento = self.db.ahora()
+            horas = botlog.horas(ajustes.valor("botlog-horas"))
+            botlog.limpiar(self.db, com_id, horas, momento)
+            await self.borrar_avisos_caducados(sub_client, com_id, horas, momento)
+            await self.buscar_borrados(sub_client, com_id, momento)
+            await self.avisar_borrados(sub_client, com_id)
+
+    async def borrar_avisos_caducados(self, sub_client, com_id, horas: int, momento: int) -> None:
+        """Los avisos del registro que ya pasaron las horas se borran también del chat. Si no se
+        puede (ya no existe, o AltAmino falla), se olvida igual: no se guarda nada para siempre."""
+        for chat_id, message_id in botlog.avisos_caducados(self.db, com_id, horas, momento):
+            try:
+                await api.borrar_mensaje_propio(sub_client, com_id, chat_id, message_id)
+            except Exception as error:
+                log.debug("Botlog: no pude borrar el aviso %s: %s", message_id, error)
+            botlog.olvidar_aviso(self.db, com_id, message_id)
+
+    async def buscar_borrados(self, sub_client, com_id, momento: int) -> None:
+        chats = botlog.chats_a_revisar(self.db, com_id)
+        if not chats:
+            return
+        try:
+            vigilados = {chat["threadId"] for chat in await api.chats_del_bot(sub_client, com_id, botlog.TIPOS_CHAT)}
+        except Exception as error:
+            log.warning("Botlog: no pude ver mis chats en %s: %s", com_id, error)
+            return
+        #lo de los chats privados (o de los que ya no estoy) no se guarda
+        botlog.olvidar_chats(self.db, com_id, [chat_id for chat_id in chats if chat_id not in vigilados])
+        for chat_id in chats:
+            if chat_id not in vigilados:
+                continue
+            try:
+                mensajes = await api.historial(sub_client, com_id, chat_id, botlog.MENSAJES_HISTORIAL)
+            except Exception as error:
+                log.debug("Botlog: no pude leer el historial de %s: %s", chat_id, error)
+                continue
+            nuevos = botlog.revisar_historial(self.db, com_id, chat_id, mensajes, momento)
+            if nuevos:
+                log.info("Botlog: %s mensajes borrados en %s", len(nuevos), chat_id)
+
+    async def avisar_borrados(self, sub_client, com_id) -> None:
+        """Manda al chat del registro los borrados que aún no se han contado (unos pocos cada vez)."""
+        registro = moderacion_mod.chat_modlog(self.db, com_id)
+        if not registro:
+            return
+        borrados = botlog.sin_avisar(self.db, com_id, botlog.POR_AVISO + 1)
+        if not borrados:
+            return
+        quedan = botlog.cuantos_sin_avisar(self.db, com_id) - botlog.POR_AVISO
+        borrados = borrados[:botlog.POR_AVISO]
+        filas = [(tiempo.fecha(b.enviado, "%H:%M"), b.autor, await self.titulo_de_chat(sub_client, b.chat_id),
+                  b.por_moderacion, b.texto) for b in borrados]
+        try:
+            enviados = await self.enviar(sub_client, registro, textos.aviso_borrados(filas, max(quedan, 0)))
+        except Exception as error:
+            log.warning("Botlog: no pude avisar en el registro de %s: %s", com_id, error)
+            return
+        botlog.marcar_avisados(self.db, com_id, borrados)
+        botlog.apuntar_avisos(self.db, com_id, registro, enviados or [], self.db.ahora())
+
+    async def titulo_de_chat(self, sub_client, chat_id: str) -> str:
+        if chat_id not in self.titulos_chat:
+            try:
+                chat = await sub_client.get_chat(chat_id)
+                self.titulos_chat[chat_id] = getattr(chat, "title", None) or "un chat"
+            except Exception:
+                return "un chat"
+        return self.titulos_chat[chat_id]
 
     async def revisar_raid(self, sub_client, com_id, nuevos: int) -> None:
         """Si entra demasiada gente nueva en poco tiempo, avisa al staff (y, si está encendido,

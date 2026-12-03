@@ -99,6 +99,11 @@ class Bigotes(Vigilante):
         self.ultima_revision_ascensos: dict[str, float] = {}
         self.ultima_revision_likes: dict[str, float] = {}
         self.ultima_revision_blog: dict[str, float] = {}
+        self.ultima_revision_botlog: dict[str, float] = {}
+        #comunidades con !botlog apagado y ya sin nada guardado
+        self.botlog_vacio: set[str] = set()
+        #el título de cada chat, para los avisos del registro
+        self.titulos_chat: dict[str, str] = {}
         self.ultima_revision_muro: dict[str, float] = {}
         #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
         self.escribiendo_en: dict[str, tuple[int, float]] = {}

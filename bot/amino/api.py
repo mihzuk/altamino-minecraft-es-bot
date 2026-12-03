@@ -246,6 +246,20 @@ async def borrar_mensaje(sub_client, com_id, chat_id: str, message_id: str, moti
     return await sub_client.delete_message(chat_id, message_id, asStaff=True, reason=motivo)
 
 
+async def borrar_mensaje_propio(sub_client, com_id, chat_id: str, message_id: str) -> dict:
+    """Borra un mensaje del propio bot (no hace falta ser staff)."""
+    return await sub_client.delete_message(chat_id, message_id)
+
+
+def id_de_mensaje(respuesta) -> str | None:
+    """El ID del mensaje que acaba de mandarse. AltAmino lo da dentro de «message», y el
+    resp.Message de la librería lo busca fuera, así que se mira en los dos sitios."""
+    datos = getattr(respuesta, "data", None)
+    if not isinstance(datos, dict):
+        return None
+    return (datos.get("message") or {}).get("messageId") or datos.get("messageId")
+
+
 async def solo_lectura(sub_client, com_id, chat_id: str, activar: bool) -> dict:
     """Pone un chat en solo lectura (nadie más que el anfitrión y los coanfitriones puede
     escribir) o lo quita. Bigotes tiene que ser anfitrión o coanfitrión de ese chat: ser curador

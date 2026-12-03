@@ -571,4 +571,40 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, blog_id)
     );
     """,
+    #35: !botlog: lo que se escribe en los chats (unas horas) y lo que se borró
+    """
+    CREATE TABLE botlog_mensajes (
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        autor_id TEXT NOT NULL,
+        autor TEXT NOT NULL,
+        texto TEXT NOT NULL,
+        enviado INTEGER NOT NULL,
+        PRIMARY KEY (com_id, message_id)
+    );
+    CREATE INDEX botlog_mensajes_chat ON botlog_mensajes (com_id, chat_id, enviado);
+    CREATE TABLE botlog_borrados (
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        autor_id TEXT NOT NULL,
+        autor TEXT NOT NULL,
+        texto TEXT NOT NULL,
+        enviado INTEGER NOT NULL,
+        borrado INTEGER NOT NULL,
+        por_moderacion INTEGER NOT NULL,
+        avisado INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (com_id, message_id)
+    );
+    CREATE INDEX botlog_borrados_chat ON botlog_borrados (com_id, chat_id, enviado);
+    CREATE TABLE botlog_avisos (
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        enviado INTEGER NOT NULL,
+        PRIMARY KEY (com_id, message_id)
+    );
+    CREATE INDEX botlog_avisos_enviado ON botlog_avisos (com_id, enviado);
+    """,
 ]

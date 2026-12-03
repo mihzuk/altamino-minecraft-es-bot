@@ -65,7 +65,7 @@ _POR_APARTADO = {
 
 def grupo_de(clave: str) -> str:
     """El apartado de !config donde sale cada ajuste."""
-    if clave.startswith(("automod", "anti-raid")):
+    if clave.startswith(("automod", "anti-raid", "botlog")):
         return GRUPOS["moderacion"]
     if clave.startswith("ia"):
         return GRUPOS["ia"]
@@ -117,6 +117,8 @@ CORTAS = {
     "anti-raid-silencio": "chats en solo lectura",
     "anti-raid-minutos": "minutos de solo lectura",
     "anti-raid-limite": "nuevos que son demasiados",
+    "botlog": "registro de borrados",
+    "botlog-horas": "horas que guardo",
     "ia": "charla con IA",
     "ia-limite": "preguntas por persona",
     "ia-modelo": "modelo de la IA",
@@ -197,6 +199,9 @@ AJUSTES: dict[str, Ajuste] = {
                                  "si-no", "no"),
     "anti-raid-minutos": Ajuste("anti-raid: cuántos minutos dura la solo lectura", "numero", "10"),
     "anti-raid-limite": Ajuste("anti-raid: cuántas personas nuevas en 10 minutos son demasiadas", "numero", "8"),
+    "botlog": Ajuste("guardar unas horas lo que se escribe en los chats de grupo y públicos y avisar en el chat "
+                     "de !botlog de los mensajes borrados (al apagarlo, se borra todo lo guardado)", "si-no", "no"),
+    "botlog-horas": Ajuste("botlog: cuántas horas se guarda todo (de 1 a 24)", "numero", "24"),
     "ia": Ajuste("contestar con IA a !bigotes y a las menciones (quien cuida del bot tiene que darle su "
                  "clave)", "si-no", "no"),
     "ia-limite": Ajuste("preguntas a la IA por persona y día", "numero", "15"),

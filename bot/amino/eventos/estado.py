@@ -94,6 +94,9 @@ class Estado:
     ultima_revision_ascensos: dict[str, float]
     ultima_revision_likes: dict[str, float]
     ultima_revision_blog: dict[str, float]
+    ultima_revision_botlog: dict[str, float]
+    botlog_vacio: set[str]
+    titulos_chat: dict[str, str]
     ultima_revision_muro: dict[str, float]
 
     #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
