@@ -217,6 +217,12 @@ class Articulo:
     #si es True no se vende: se gana (por ejemplo, el título del reto semanal); se_gana dice cómo
     exclusivo: bool = False
     se_gana: str = ""
+    #el mundo del que es (un paisaje del Nether solo tiene sentido en Minecraft); sin mundo, en todos
+    mundo: str | None = None
+
+    def hay_en(self, tema) -> bool:
+        """Si se vende (y se puede usar) en una comunidad con ese tema."""
+        return self.mundo is None or self.mundo in tema.mundos
 
     @property
     def gratis(self) -> bool:
@@ -253,8 +259,8 @@ TIENDA = {
     "fondo_tundra": Articulo("Tundra nevada", 1000, "fondo"),
     "fondo_oceano": Articulo("Océano", 1200, "fondo"),
     "fondo_cueva": Articulo("Cueva de cristal", 1500, "fondo"),
-    "fondo_nether": Articulo("Nether", 3000, "fondo"),
-    "fondo_end": Articulo("El End", 5000, "fondo"),
+    "fondo_nether": Articulo("Nether", 3000, "fondo", mundo="minecraft"),
+    "fondo_end": Articulo("El End", 5000, "fondo", mundo="minecraft"),
     "fondo_aurora": Articulo("Aurora boreal", 0, "fondo", exclusivo=True, se_gana=TEMPORADA),
     #marcos para la foto de la tarjeta
     "marco_piedra": Articulo("Marco de piedra", 300, "marco"),

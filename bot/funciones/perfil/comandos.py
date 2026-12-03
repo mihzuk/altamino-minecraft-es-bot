@@ -78,7 +78,7 @@ def _datos_tarjeta(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparien
     if clan is not None:
         subtitulo = f"Clan {clan.nombre} · {subtitulo}"
     if puesto.titulo:
-        subtitulo = f"«{TIENDA[puesto.titulo].nombre}» · {subtitulo}"
+        subtitulo = f"«{ctx.tema.adaptar(TIENDA[puesto.titulo].nombre)}» · {subtitulo}"
     insignias = apariencia.insignias_visibles(ctx.db, ctx.com_id, user_id, puesto)
     favorito = _favorito(ctx, user_id, puesto)
     return DatosPerfil(
@@ -158,7 +158,7 @@ def _perfil_texto(ctx: Contexto, user_id: str, usuario, nativo, puesto: Aparienc
 # ---------- ponerse cosas ----------
 
 def cambiar_puesto(ctx: Contexto, tipo: str) -> str | None:
-    """!titulo leyenda, !fondo nether, !marco oro...: se pone otra de las que ya tiene, o se la
+    """!titulo leyenda, !fondo oceano, !marco oro...: se pone otra de las que ya tiene, o se la
     quita con "quitar". None si no se pidió nada (entonces cada comando enseña lo suyo)."""
     if not ctx.args:
         return None
@@ -224,9 +224,9 @@ def _armario(ctx: Contexto) -> str:
 
 @comando("vistazo", perfil_nativo=True)
 async def _vistazo(ctx: Contexto):
-    """!vistazo fondo nether: tu tarjeta con eso puesto, antes de comprarlo."""
+    """!vistazo fondo oceano: tu tarjeta con eso puesto, antes de comprarlo."""
     clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args)) if ctx.args else None
-    if clave is None or TIENDA[clave].tipo not in ("titulo", "fondo", "marco"):
+    if clave is None or TIENDA[clave].tipo not in ("titulo", "fondo", "marco") or not TIENDA[clave].hay_en(ctx.tema):
         return textos.VISTAZO_FORMATO
     if not ctx.tarjetas:
         return textos.VISTAZO_SIN_TARJETAS
