@@ -2,14 +2,24 @@
 
 El catálogo está en bot/datos/logros.json: cada logro tiene un tipo (qué se mide), una meta y
 el icono con el que se ve como insignia en el perfil (los iconos están en bot/dibujo/iconos.py).
+Los que dependen de una función dicen qué comando necesitan ("requiere": "craftear") y, si son de
+un mundo concreto, cuál ("mundo": "minecraft"): en una comunidad sin esa función no salen ni se
+consiguen. "completa": true es «completar la colección»: su meta es lo que tenga la colección del
+tema (40 mobs en Minecraft, 31 personajes en Sonic).
 Después de cada mensaje se miran solo los logros que esa persona aún no tiene.
 """
+
+from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from bot import datos
+
+if TYPE_CHECKING:
+    from bot.nucleo.temas import Tema
 
 
 @dataclass(frozen=True)
@@ -20,6 +30,24 @@ class Logro:
     tipo: str
     meta: int
     icono: str
+    #el comando de la función que necesita y el mundo del que es (None: en todas las comunidades)
+    requiere: str | None = None
+    mundo: str | None = None
+    #si es «completar la colección» (la meta es el tamaño de la colección del tema)
+    completa: bool = False
+
+    def hay_en(self, tema: Tema) -> bool:
+        """Si se puede conseguir en una comunidad con ese tema."""
+        from bot.comandos.base import disponible
+        if self.mundo is not None and self.mundo not in tema.mundos:
+            return False
+        return self.requiere is None or disponible(self.requiere, tema)
+
+    def meta_en(self, tema: Tema | None) -> int:
+        if not self.completa:
+            return self.meta
+        from bot.funciones.coleccion import coleccion
+        return coleccion.total(tema.carpeta if tema is not None else None) or self.meta
 
 
 @cache
@@ -27,8 +55,9 @@ def _catalogo() -> tuple[Logro, ...]:
     return tuple(Logro(**logro) for logro in datos.cargar("logros")["logros"])
 
 
-def catalogo() -> list[Logro]:
-    return list(_catalogo())
+def catalogo(tema: Tema | None = None) -> list[Logro]:
+    """Los logros; con un tema, solo los que se pueden conseguir en esa comunidad."""
+    return [logro for logro in _catalogo() if tema is None or logro.hay_en(tema)]
 
 
 def _normalizar(texto: str) -> str:
@@ -85,17 +114,18 @@ def recientes(db, com_id, user_id: str, cantidad: int) -> list[str]:
     return [f["clave"] for f in filas]
 
 
-def revisar(db, com_id, user_id: str) -> list[Logro]:
-    """Desbloquea los logros que ya cumple y aún no tenía. Devuelve los nuevos."""
+def revisar(db, com_id, user_id: str, tema: Tema | None = None) -> list[Logro]:
+    """Desbloquea los logros que ya cumple y aún no tenía (con un tema, solo los de esa
+    comunidad). Devuelve los nuevos."""
     tiene = conseguidos(db, com_id, user_id)
     nuevos = []
     medidas: dict[str, int] = {}
-    for logro in catalogo():
+    for logro in catalogo(tema):
         if logro.clave in tiene:
             continue
         if logro.tipo not in medidas:
             medidas[logro.tipo] = medir(db, com_id, user_id, logro.tipo)
-        if medidas[logro.tipo] >= logro.meta:
+        if medidas[logro.tipo] >= logro.meta_en(tema):
             cursor = db.ejecutar("INSERT OR IGNORE INTO logros (com_id, user_id, clave, cuando) VALUES (?, ?, ?, ?)",
                                  (str(com_id), user_id, logro.clave, db.ahora()))
             if cursor.rowcount == 1:

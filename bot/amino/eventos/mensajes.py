@@ -92,7 +92,8 @@ class Mensajes(Moderacion):
         #se consiguen y se cobran siempre; el aviso en el chat, si la comunidad lo quiere
         avisar = self.ajustes.de(event.comId).si("avisos-logros")
         try:
-            for logro in logros.revisar(self.db, str(event.comId), autor.userId):
+            tema = temas.de(self.ajustes.de(event.comId))
+            for logro in logros.revisar(self.db, str(event.comId), autor.userId, tema):
                 if avisar:
                     await self.enviar(event.sub_client, chat_id, textos.logro_desbloqueado(
                         textos.nombre(autor.nickname), logro.nombre, logro.descripcion),

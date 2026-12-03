@@ -18,6 +18,7 @@ from bot.comandos.base import disponible
 from bot.funciones import ayuda
 from bot.funciones.ayuda import secciones
 from bot.funciones.ayuda.textos import DETALLES_AYUDA
+from bot.funciones.comunidad import logros
 from bot.funciones.economia.reglas_economia import TIENDA
 from bot.nucleo import temas
 
@@ -82,10 +83,14 @@ def textos_del_tema(tema: temas.Tema) -> list[tuple[str, str]]:
     if not datos.tiene(tema.carpeta, "mobs.json"):
         fuentes = [(ruta, texto) for ruta, texto in fuentes
                    if not any(ruta == s or ruta.startswith(s + ".") for s in SOLO_CON_COLECCION)]
-    #lo que se vende en la tienda de esa comunidad
+    #lo que hay en la tienda de esa comunidad (los exclusivos de la colección, solo si hay colección)
+    hay_coleccion = datos.tiene(tema.carpeta, "mobs.json")
     for clave, articulo in TIENDA.items():
-        if articulo.hay_en(tema) and not articulo.exclusivo:
-            fuentes.append((f"tienda {clave}", articulo.nombre))
+        if articulo.hay_en(tema) and (hay_coleccion or "colección" not in articulo.se_gana):
+            fuentes += [(f"tienda {clave}", articulo.nombre), (f"tienda {clave}", articulo.se_gana)]
+    #los logros que se pueden conseguir allí
+    for logro in logros.catalogo(tema):
+        fuentes += [(f"logro {logro.clave}", logro.nombre), (f"logro {logro.clave}", logro.descripcion)]
     for clave, (titulo, de_que_va, filas) in secciones.secciones_de(tema).items():
         _cadenas([titulo, de_que_va, filas], f"ayuda-{clave}", fuentes)
     for nombre, detalle in DETALLES_AYUDA.items():
@@ -139,6 +144,38 @@ class TestTemasNeutros(unittest.TestCase):
         self.assertEqual(responder("!comprar fondo nether", db=nueva_db(), tema=sonic), textos.COMPRAR_FORMATO)
         self.assertNotEqual(responder("!comprar fondo nether", db=nueva_db(), tema=temas.MINECRAFT),
                             textos.COMPRAR_FORMATO)
+
+    def test_el_codigo_es_neutro_y_cada_tema_pone_su_sabor(self):
+        neutros = {clave: TIENDA[clave].nombre for clave in ("leyenda", "domador", "marco_diamante", "marco_obsidiana")}
+        for nombre in neutros.values():
+            self.assertIsNone(MINECRAFT.search(nombre), nombre)
+        sonic = temas.TEMAS["sonic"]
+        self.assertEqual(temas.MINECRAFT.adaptar(neutros["leyenda"]), "Leyenda del Nether")
+        self.assertEqual(temas.MINECRAFT.adaptar(neutros["domador"]), "Domador de creepers")
+        self.assertEqual(temas.MINECRAFT.adaptar(neutros["marco_obsidiana"]), "Marco de obsidiana")
+        self.assertEqual(sonic.adaptar(neutros["leyenda"]), "Leyenda de Green Hill")
+        self.assertEqual(sonic.adaptar(neutros["domador"]), "Domador de badniks")
+        self.assertEqual(temas.TEMAS["generico"].adaptar(neutros["leyenda"]), neutros["leyenda"])
+        sabio = logros.buscar("sabio")
+        self.assertEqual(temas.MINECRAFT.adaptar(sabio.nombre), "Sabio de la aldea")
+
+    def test_cada_comunidad_tiene_sus_logros(self):
+        sonic = temas.TEMAS["sonic"]
+        de_sonic = {logro.clave for logro in logros.catalogo(sonic)}
+        de_minecraft = {logro.clave for logro in logros.catalogo(temas.MINECRAFT)}
+        #en Sonic no se craftea, no hay granja ni gatito, y el Dragón del End es de Minecraft
+        for clave in ("artesano", "maestro-herrero", "granjero", "amigo-de-bigotes", "matadragones"):
+            self.assertNotIn(clave, de_sonic)
+            self.assertIn(clave, de_minecraft)
+        #pero sí hay colección y jefes
+        self.assertIn("coleccion-completa", de_sonic)
+        self.assertIn("cazajefes", de_sonic)
+        #completar la colección es completar la de su tema
+        from bot.funciones.coleccion import coleccion
+        completa = logros.buscar("coleccion-completa")
+        self.assertEqual(completa.meta_en(sonic), coleccion.total("sonic"))
+        self.assertEqual(completa.meta_en(temas.MINECRAFT), coleccion.total("minecraft"))
+        self.assertNotIn("coleccion-completa", {logro.clave for logro in logros.catalogo(temas.TEMAS["generico"])})
 
     def test_el_escaner_encuentra_minecraft(self):
         #con el tema de Minecraft sí tiene que encontrarlo (si no, la prueba no mira nada)
