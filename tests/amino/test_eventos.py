@@ -1,6 +1,6 @@
 """Pruebas sin conexión: simulan mensajes del websocket y capturan las respuestas.
 
-Necesitan altamino instalado (pip install -r requirements.txt).
+Necesitan zarpabot instalado (pip install -r requirements.txt).
 """
 
 import asyncio
@@ -11,7 +11,7 @@ import unittest
 import unittest.mock as mock
 from datetime import UTC, datetime
 
-from altamino.utils import exceptions
+from zarpabot.utils import exceptions
 
 from bot import textos
 from bot.dibujo.estilo import mencion
@@ -97,7 +97,7 @@ class SubClientFalso(SubClientDeMentira):
         return Respuesta()
 
     async def get_user_info(self, userId):
-        from altamino.objects.resp import UserProfile
+        from zarpabot.objects.resp import UserProfile
         self.consultas.append(userId)
         datos = {"uid": userId, "role": self.roles.get(userId, 0)}
         datos.update(self.perfiles.get(userId, {}))
@@ -212,7 +212,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sub.enviados[0]["menciones"], ["uid-usuario"])
 
     def test_la_comunidad_de_siempre_sigue_con_minecraft(self):
-        import altamino
+        import zarpabot
 
         from bot.amino import eventos
         from bot.nucleo import temas
@@ -220,20 +220,20 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(db.cerrar)
         db.registrar_mensaje("302", "uid-steve", "Steve")
         config = Config(email="", password="", device_id="0" * 82, comunidad_id="302,150")
-        bigotes = eventos.registrar(altamino.AsyncClient(deviceId="0" * 82), config, db)
+        bigotes = eventos.registrar(zarpabot.AsyncClient(deviceId="0" * 82), config, db)
         self.assertEqual(temas.de(bigotes.ajustes.de("302")).clave, "minecraft")
         #la nueva empieza con el genérico
         self.assertEqual(temas.de(bigotes.ajustes.de("150")).clave, "generico")
 
     def test_una_instalacion_nueva_empieza_con_el_generico(self):
-        import altamino
+        import zarpabot
 
         from bot.amino import eventos
         from bot.nucleo import temas
         db = BaseDeDatos()
         self.addCleanup(db.cerrar)
         config = Config(email="", password="", device_id="0" * 82, comunidad_id="777")
-        bigotes = eventos.registrar(altamino.AsyncClient(deviceId="0" * 82), config, db)
+        bigotes = eventos.registrar(zarpabot.AsyncClient(deviceId="0" * 82), config, db)
         self.assertEqual(temas.de(bigotes.ajustes.de("777")).clave, "generico")
 
     async def test_filtra_por_comunidad(self):
@@ -1229,7 +1229,7 @@ class TestMensajesConEnlace(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(sub.enviados), 1)
 
     async def test_tras_reconectar_recupera_lo_perdido_en_los_chats_activos(self):
-        from altamino.objects.args import wsEvent
+        from zarpabot.objects.args import wsEvent
         client, sub = self.preparar()
         bigotes = client.handlers[wsEvent.on_text_message][0].__self__
         sub.roles["uid-usuario"] = 101
@@ -1256,7 +1256,7 @@ class TestMensajesConEnlace(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(sub.enviados), 1)
 
     async def test_tras_reiniciar_usa_los_chats_recientes_de_altamino(self):
-        from altamino.objects.args import wsEvent
+        from zarpabot.objects.args import wsEvent
         client, sub = self.preparar(comunidad_id="123")
         bigotes = client.handlers[wsEvent.on_text_message][0].__self__
         sub.roles["uid-usuario"] = 101

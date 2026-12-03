@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from altamino.clients._async.client import Client
+    from zarpabot.clients._async.client import Client
 
     from bot.funciones.eventos.encuestas import GestorEncuestas
     from bot.funciones.jefes.jefes import Actividad

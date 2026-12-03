@@ -4,7 +4,7 @@ quién cuenta como staff."""
 import logging
 import re
 
-from altamino.objects.args import wsEvent
+from zarpabot.objects.args import wsEvent
 
 from bot.funciones.eventos import encuestas as encuestas_mod
 from bot.funciones.juegos import trivia as trivia_mod

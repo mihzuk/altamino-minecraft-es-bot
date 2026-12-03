@@ -3,8 +3,8 @@
 import asyncio
 import logging
 
-import altamino
-from altamino.utils import exceptions
+import zarpabot
+from zarpabot.utils import exceptions
 
 from bot import version
 from bot.amino import eventos
@@ -23,8 +23,8 @@ ERRORES_LOGIN = {
 }
 
 
-def crear_cliente(config: Config, db: BaseDeDatos, apagar=None) -> altamino.AsyncClient:
-    client = altamino.AsyncClient(
+def crear_cliente(config: Config, db: BaseDeDatos, apagar=None) -> zarpabot.AsyncClient:
+    client = zarpabot.AsyncClient(
         deviceId=config.device_id,
         community_language="es",
         accept_language="es-es",
@@ -42,7 +42,7 @@ async def iniciar_sesion(client, config: Config) -> None:
 
 
 async def main() -> None:
-    #así se ven en consola los errores del bot y los avisos de reconexión de altamino
+    #así se ven en consola los errores del bot y los avisos de reconexión de zarpabot
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     #qué versión y qué commit arrancan: así se ve si el servidor tiene el código nuevo
     logging.info("Arrancando %s", version.descripcion())
@@ -64,12 +64,12 @@ async def main() -> None:
             print("Guarda ese Device ID en .env como BOT_DEVICE_ID para usar siempre el mismo.")
         #si se apagó con !mantenimiento, avisa de que ha vuelto
         await mantenimiento.volver(client, db, Ajustes(db, config).si("formato"))
-        #si se cae la conexión, altamino vuelve a conectar solo, no hace falta un bucle aquí.
+        #si se cae la conexión, zarpabot vuelve a conectar solo, no hace falta un bucle aquí.
         #Se espera hasta que se cierre la conexión o hasta que !mantenimiento pida apagar
         conexion = asyncio.create_task(client.socket_wait())
         pedido = asyncio.create_task(apagado.wait())
         await asyncio.wait((conexion, pedido), return_when=asyncio.FIRST_COMPLETED)
-        #al cancelarla, altamino cierra la conexión; se espera a que termine de cerrarla
+        #al cancelarla, zarpabot cierra la conexión; se espera a que termine de cerrarla
         for tarea in (conexion, pedido):
             tarea.cancel()
         await asyncio.gather(conexion, pedido, return_exceptions=True)
