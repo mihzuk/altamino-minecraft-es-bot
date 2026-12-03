@@ -17,7 +17,8 @@ BOTLOG_USO = (f"Así: {P}botlog aquí lo enciende y manda aquí los avisos, {P}b
 BOTLOG_PUESTO = (
     "Listo: este chat es mi registro de moderación. Guardo {horas} horas lo que se escribe en los chats de "
     "grupo y públicos donde estoy, y aquí te aviso de cada mensaje borrado (y del automod y el anti-raid). "
-    "Lo privado no lo guardo. Mejor que este chat sea solo del staff."
+    "Pasadas esas horas lo borro todo, también mis avisos de aquí. Lo privado no lo guardo. Mejor que "
+    "este chat sea solo del staff."
 )
 BOTLOG_APAGADO = ("Apagué el registro y borré todo lo que tenía guardado. Los avisos del automod siguen "
                   f"llegando a este chat; {P}modlog no los quita.")

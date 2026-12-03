@@ -598,5 +598,13 @@ MIGRACIONES = [
         PRIMARY KEY (com_id, message_id)
     );
     CREATE INDEX botlog_borrados_chat ON botlog_borrados (com_id, chat_id, enviado);
+    CREATE TABLE botlog_avisos (
+        com_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        enviado INTEGER NOT NULL,
+        PRIMARY KEY (com_id, message_id)
+    );
+    CREATE INDEX botlog_avisos_enviado ON botlog_avisos (com_id, enviado);
     """,
 ]

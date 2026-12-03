@@ -239,7 +239,8 @@ DETALLES_AYUDA = {
               "automod-expulsar saca del chat a las cuentas nuevas que lo mandan.",
     "botlog": f"{P}botlog aquí (staff): guardo unas horas lo que se escribe en los chats de grupo y "
               "públicos donde estoy y, cuando alguien borra un mensaje, lo cuento en este chat (el mismo "
-              f"registro de {P}modlog). {P}botlog horas 12 cambia cuánto lo guardo (de 1 a 24). "
+              f"registro de {P}modlog). {P}botlog horas 12 cambia cuánto lo guardo (de 1 a 24); pasadas "
+              "esas horas lo borro todo, también mis avisos de este chat. "
               f"{P}botlog apagar lo apaga y borra todo lo guardado. Los chats privados no se guardan.",
     "historial": f"{P}historial @alguien (staff): los avisos del automod que tiene apuntados. Lo demás "
                  "(avisos, sanciones, baneos) está en el menú de moderación de AltAmino.",

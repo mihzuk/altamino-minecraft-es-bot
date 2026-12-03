@@ -6,6 +6,9 @@ AltAmino no avisa cuando se borra un mensaje: en el historial del chat aparece c
 texto (ver TIPOS_BORRADO). Por eso Bigotes revisa de vez en cuando el historial de los chats con
 mensajes guardados y compara. Si algún día AltAmino manda el aviso, se aprovecha también.
 
+Pasadas esas horas no queda nada: se borra lo guardado y Bigotes borra también del chat del
+registro sus propios avisos (por eso se apuntan sus IDs en botlog_avisos).
+
 Viene apagado (ajuste «botlog»). Al apagarlo se borra todo lo guardado. Lo de los chats privados
 no se guarda: si llega a guardarse algo (al escribir no se sabe de qué tipo es el chat), se olvida
 en la siguiente revisión.
@@ -25,6 +28,8 @@ POR_AVISO = 10
 CHATS_POR_VUELTA = 15
 #cuántos mensajes del historial se miran por chat
 MENSAJES_HISTORIAL = 100
+#cuántos avisos caducados borra del chat en cada vuelta, para no saturar AltAmino
+AVISOS_POR_VUELTA = 20
 #tipos de chat de AltAmino que se vigilan: 1 grupo, 2 público (0 es privado)
 TIPOS_CHAT = (1, 2)
 
@@ -116,6 +121,26 @@ def marcar_avisados(db, com_id, borrados: list[Borrado]) -> None:
                         (str(com_id), borrado.message_id))
 
 
+def apuntar_avisos(db, com_id, chat_id: str, message_ids: list[str], ahora: int) -> None:
+    """Los mensajes que mandó Bigotes al registro, para borrarlos del chat cuando caduquen."""
+    with db.transaccion():
+        for message_id in message_ids:
+            db.ejecutar("INSERT OR IGNORE INTO botlog_avisos (com_id, chat_id, message_id, enviado) "
+                        "VALUES (?, ?, ?, ?)", (str(com_id), chat_id, message_id, ahora))
+
+
+def avisos_caducados(db, com_id, horas_guardado: int, ahora: int,
+                     cantidad: int = AVISOS_POR_VUELTA) -> list[tuple[str, str]]:
+    """(chat_id, message_id) de los avisos con más horas de las que se guarda, el más viejo primero."""
+    return [(f["chat_id"], f["message_id"]) for f in db.filas(
+        "SELECT chat_id, message_id FROM botlog_avisos WHERE com_id = ? AND enviado < ? ORDER BY enviado LIMIT ?",
+        (str(com_id), ahora - horas_guardado * 3600, cantidad))]
+
+
+def olvidar_aviso(db, com_id, message_id: str) -> None:
+    db.ejecutar("DELETE FROM botlog_avisos WHERE com_id = ? AND message_id = ?", (str(com_id), message_id))
+
+
 def ultimos(db, com_id, chat_id: str, cantidad: int) -> list[Borrado]:
     """Los últimos borrados de un chat, del más antiguo al más nuevo (para !borrados)."""
     filas = db.filas(
@@ -148,7 +173,9 @@ def limpiar(db, com_id, horas_guardado: int, ahora: int) -> None:
 
 
 def borrar_todo(db, com_id) -> None:
-    """Al apagar !botlog: no queda nada guardado de esa comunidad."""
+    """Al apagar !botlog: no queda nada guardado de esa comunidad (los avisos ya mandados se
+    quedan en el chat del registro: ese historial es del staff)."""
+    db.ejecutar("DELETE FROM botlog_avisos WHERE com_id = ?", (str(com_id),))
     olvidar_chats(db, com_id, [f["chat_id"] for f in db.filas(
         "SELECT chat_id FROM botlog_mensajes WHERE com_id = ? UNION SELECT chat_id FROM botlog_borrados WHERE com_id = ?",
         (str(com_id), str(com_id)))])

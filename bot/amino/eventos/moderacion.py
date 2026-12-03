@@ -42,9 +42,21 @@ class Moderacion(Envio):
             self.ultima_revision_botlog[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             momento = self.db.ahora()
-            botlog.limpiar(self.db, com_id, botlog.horas(ajustes.valor("botlog-horas")), momento)
+            horas = botlog.horas(ajustes.valor("botlog-horas"))
+            botlog.limpiar(self.db, com_id, horas, momento)
+            await self.borrar_avisos_caducados(sub_client, com_id, horas, momento)
             await self.buscar_borrados(sub_client, com_id, momento)
             await self.avisar_borrados(sub_client, com_id)
+
+    async def borrar_avisos_caducados(self, sub_client, com_id, horas: int, momento: int) -> None:
+        """Los avisos del registro que ya pasaron las horas se borran también del chat. Si no se
+        puede (ya no existe, o AltAmino falla), se olvida igual: no se guarda nada para siempre."""
+        for chat_id, message_id in botlog.avisos_caducados(self.db, com_id, horas, momento):
+            try:
+                await api.borrar_mensaje_propio(sub_client, com_id, chat_id, message_id)
+            except Exception as error:
+                log.debug("Botlog: no pude borrar el aviso %s: %s", message_id, error)
+            botlog.olvidar_aviso(self.db, com_id, message_id)
 
     async def buscar_borrados(self, sub_client, com_id, momento: int) -> None:
         chats = botlog.chats_a_revisar(self.db, com_id)
@@ -82,11 +94,12 @@ class Moderacion(Envio):
         filas = [(tiempo.fecha(b.enviado, "%H:%M"), b.autor, await self.titulo_de_chat(sub_client, b.chat_id),
                   b.por_moderacion, b.texto) for b in borrados]
         try:
-            await self.enviar(sub_client, registro, textos.aviso_borrados(filas, max(quedan, 0)))
+            enviados = await self.enviar(sub_client, registro, textos.aviso_borrados(filas, max(quedan, 0)))
         except Exception as error:
             log.warning("Botlog: no pude avisar en el registro de %s: %s", com_id, error)
             return
         botlog.marcar_avisados(self.db, com_id, borrados)
+        botlog.apuntar_avisos(self.db, com_id, registro, enviados or [], self.db.ahora())
 
     async def titulo_de_chat(self, sub_client, chat_id: str) -> str:
         if chat_id not in self.titulos_chat:

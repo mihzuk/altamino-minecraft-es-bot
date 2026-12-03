@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 class EnviarA(Protocol):
     """Escribe en otro chat (la usa !unete para saludar al entrar, o el staff para avisos)."""
 
-    def __call__(self, chat_id: str, texto: str, menciones: list[str] | None = None) -> Awaitable[None]: ...
+    def __call__(self, chat_id: str, texto: str, menciones: list[str] | None = None) -> Awaitable[object]: ...
 
 
 class Respondido(TypedDict):

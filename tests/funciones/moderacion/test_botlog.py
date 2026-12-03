@@ -7,12 +7,13 @@ from unittest import mock
 import zarpa
 
 from bot import textos
-from bot.amino import eventos
+from bot.amino import api, eventos
 from bot.funciones.moderacion import botlog
 from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.config import Config
 from tests.ayudantes import (
+    SubClientDeMentira,
     SubClientRanking,
     nueva_db,
     responder,
@@ -105,6 +106,21 @@ class PruebasLogica(unittest.TestCase):
         self.assertEqual(botlog.chats_a_revisar(self.db, COM), ["c"])
         self.assertEqual(botlog.cuantos(self.db, COM), (1, 0))
 
+    def test_avisos_caducados(self):
+        hora = 3600
+        botlog.apuntar_avisos(self.db, COM, "registro", ["a1", "a2"], 0)
+        botlog.apuntar_avisos(self.db, COM, "registro", ["a3"], 20 * hora)
+        botlog.apuntar_avisos(self.db, "150", "otro", ["b1"], 0)
+        caducados = botlog.avisos_caducados(self.db, COM, 12, 24 * hora)
+        self.assertEqual(caducados, [("registro", "a1"), ("registro", "a2")])
+        self.assertEqual(botlog.avisos_caducados(self.db, COM, 12, 24 * hora, cantidad=1), [("registro", "a1")])
+        botlog.olvidar_aviso(self.db, COM, "a1")
+        self.assertEqual(botlog.avisos_caducados(self.db, COM, 12, 24 * hora), [("registro", "a2")])
+        #al apagarlo se olvidan (los mensajes se quedan en el chat del staff)
+        botlog.borrar_todo(self.db, COM)
+        self.assertEqual(botlog.avisos_caducados(self.db, COM, 1, 100 * hora), [])
+        self.assertEqual(botlog.avisos_caducados(self.db, "150", 12, 24 * hora), [("otro", "b1")])
+
     def test_olvidar_y_borrar_todo_por_comunidad(self):
         guardar(self.db, "m1", chat="privado")
         guardar(self.db, "m2", chat="grupo")
@@ -115,6 +131,14 @@ class PruebasLogica(unittest.TestCase):
         botlog.borrar_todo(self.db, COM)
         self.assertEqual(botlog.cuantos(self.db, COM), (0, 0))
         self.assertEqual(botlog.cuantos(self.db, "150"), (1, 0))
+
+
+class PruebasIdDeMensaje(unittest.TestCase):
+    def test_lo_saca_de_la_respuesta_de_altamino(self):
+        self.assertEqual(api.id_de_mensaje(SimpleNamespace(data={"message": {"messageId": "m1"}})), "m1")
+        self.assertEqual(api.id_de_mensaje(SimpleNamespace(data={"messageId": "m2"})), "m2")
+        self.assertIsNone(api.id_de_mensaje(SimpleNamespace(data={})))
+        self.assertIsNone(api.id_de_mensaje(None))
 
 
 class PruebasComando(unittest.TestCase):
@@ -177,13 +201,21 @@ class PruebasRevision(unittest.IsolatedAsyncioTestCase):
         self.db = nueva_db()
         config = Config(email="", password="", device_id="0" * 82, comunidad_id=COM)
         client = zarpa.AsyncClient(deviceId="0" * 82)
-        self.sub = SimpleNamespace(get_chat=mock.AsyncMock(return_value=SimpleNamespace(title="General")))
+        self.borrados_del_chat = []
+
+        async def delete_message(chat_id, message_id):
+            self.borrados_del_chat.append((chat_id, message_id))
+            if message_id == "roto":
+                raise ConnectionError("502")
+        self.sub = SimpleNamespace(get_chat=mock.AsyncMock(return_value=SimpleNamespace(title="General")),
+                                   delete_message=delete_message)
         client.get_community_client = lambda comId=None, aminoId=None: self.sub
         self.bigotes = eventos.registrar(client, config, self.db)
         self.enviados = []
 
         async def enviar(sub_client, chat_id, texto, *args, **opciones):
             self.enviados.append((chat_id, texto))
+            return [f"aviso-{len(self.enviados)}"]
         self.bigotes.enviar = enviar
         self.chats = [{"threadId": "grupo"}]
         self.historial = {"grupo": [{"messageId": "m1", "type": 100}]}
@@ -259,6 +291,40 @@ class PruebasRevision(unittest.IsolatedAsyncioTestCase):
         with mock.patch.object(self.db, "ahora", return_value=dentro_de_13_horas):
             await self.vuelta()
         self.assertEqual(botlog.cuantos(self.db, COM), (0, 0))
+
+    async def test_al_acabarse_el_tiempo_borra_sus_avisos_del_chat(self):
+        self.encender()
+        self.mensaje("m1")
+        await self.vuelta()
+        await self.vuelta()
+        self.assertEqual(self.borrados_del_chat, [])
+        dentro_de_25_horas = self.db.ahora() + 25 * 3600
+        with mock.patch.object(self.db, "ahora", return_value=dentro_de_25_horas):
+            await self.vuelta()
+        self.assertEqual(self.borrados_del_chat, [("registro", "aviso-1")])
+        #y no lo vuelve a intentar
+        with mock.patch.object(self.db, "ahora", return_value=dentro_de_25_horas):
+            await self.vuelta()
+        self.assertEqual(len(self.borrados_del_chat), 1)
+
+    async def test_si_no_puede_borrar_el_aviso_lo_olvida_igual(self):
+        self.encender()
+        botlog.apuntar_avisos(self.db, COM, "registro", ["roto"], 0)
+        await self.vuelta()
+        self.assertEqual(self.borrados_del_chat, [("registro", "roto")])
+        self.assertEqual(botlog.avisos_caducados(self.db, COM, 1, self.db.ahora()), [])
+
+    async def test_enviar_devuelve_los_ids_de_lo_que_manda(self):
+        from zarpa.objects.resp import Message
+        mandados = []
+
+        class SubClientQueContesta(SubClientDeMentira):
+            async def send_message(self, chatId, message, replyId=None, mentionUserIds=None):
+                mandados.append(message)
+                #así contesta AltAmino: el mensaje va dentro de «message»
+                return Message({"message": {"messageId": f"id-{len(mandados)}"}})
+        del self.bigotes.enviar
+        self.assertEqual(await self.bigotes.enviar(SubClientQueContesta(), "chat-1", "hola"), ["id-1"])
 
     async def test_olvida_los_chats_privados(self):
         self.encender()
