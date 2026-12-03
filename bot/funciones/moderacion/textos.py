@@ -1,7 +1,7 @@
 """Moderación automática: el chat del staff (!modlog), avisos del automod y del anti-raid,
 historial y las listas de palabras y enlaces."""
 
-from bot.dibujo.estilo import VIÑETA, bloque, seccion
+from bot.dibujo.estilo import VIÑETA, bloque, cierre, encabezado, lista, seccion
 from bot.textos.base import P
 
 #el chat del staff
@@ -10,6 +10,45 @@ MODLOG_PUESTO = ("Hecho: los avisos del automod y del anti-raid llegarán a este
 MODLOG_QUITADO = "Hecho: ya no mando los avisos de moderación a ningún chat."
 MODLOG_ACTUAL = f"Los avisos de moderación llegan a «{{titulo}}». {P}modlog aquí lo cambia a este chat; {P}modlog no lo quita."
 MODLOG_NINGUNO = f"Aún no hay chat para los avisos de moderación. Escribe {P}modlog aquí en el chat del staff."
+
+#!botlog: el registro de mensajes borrados (va al mismo chat que !modlog)
+BOTLOG_USO = (f"Así: {P}botlog aquí lo enciende y manda aquí los avisos, {P}botlog horas 12 cambia cuánto "
+              f"guardo (de 1 a 24), {P}botlog apagar lo apaga y borra lo guardado, y {P}botlog solo te dice cómo está.")
+BOTLOG_PUESTO = (
+    "Listo: este chat es mi registro de moderación. Guardo {horas} horas lo que se escribe en los chats de "
+    "grupo y públicos donde estoy, y aquí te aviso de cada mensaje borrado (y del automod y el anti-raid). "
+    "Lo privado no lo guardo. Mejor que este chat sea solo del staff."
+)
+BOTLOG_APAGADO = ("Apagué el registro y borré todo lo que tenía guardado. Los avisos del automod siguen "
+                  f"llegando a este chat; {P}modlog no los quita.")
+BOTLOG_HORAS = "Hecho: ahora guardo {horas} horas lo que se escribe."
+BOTLOG_HORAS_FORMATO = f"Dime cuántas horas, de 1 a 24: {P}botlog horas 12"
+
+
+def botlog_estado(encendido: bool, chat: str | None, horas: int, mensajes: int, borrados: int) -> str:
+    if not encendido:
+        return bloque(encabezado("Registro de moderación", "apagado"),
+                      f"No guardo nada. {P}botlog aquí lo enciende en este chat.")
+    return bloque(
+        encabezado("Registro de moderación", "encendido"),
+        lista([("Avisos en", f"«{chat}»" if chat else f"ningún chat ({P}botlog aquí)"),
+               ("Guardo", f"{horas} horas"),
+               ("Ahora tengo", f"{mensajes} mensajes y {borrados} borrados")]),
+        "",
+        f"{P}botlog horas 12 cambia el tiempo; {P}botlog apagar lo apaga y lo borra todo.",
+    )
+
+
+def aviso_borrados(filas: list[tuple[str, str, str, bool, str]], quedan: int = 0) -> str:
+    """filas: (hora, autor, chat, por_moderacion, texto). quedan: los que irán en el siguiente aviso."""
+    lineas = [encabezado("Mensajes borrados", "lo que se borró en los chats")]
+    for hora, autor, chat, por_moderacion, texto in filas:
+        marca = " · quitado por moderación" if por_moderacion else ""
+        lineas += ["", f"[C]{VIÑETA} {hora} {autor} en «{chat}»{marca}", f"[CI]«{texto}»"]
+    if quedan:
+        lineas += ["", f"[C]y {quedan} más en el siguiente aviso"]
+    lineas += ["", cierre()]
+    return bloque(*lineas)
 
 #automod
 NOMBRES_FILTRO = {

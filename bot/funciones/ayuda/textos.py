@@ -180,6 +180,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}salir", "me voy de este chat"),
     (f"{P}chats", "mis chats; salir 3 me saca de uno"),
     (f"{P}modlog", "aquí: los avisos de moderación a este chat"),
+    (f"{P}botlog", "aquí: los mensajes borrados a este chat"),
     (f"{P}historial", "@alguien: sus avisos del automod"),
     (f"{P}filtro", "añadir o quitar palabras prohibidas"),
     (f"{P}enlaces", "permitir o quitar sitios"),
@@ -236,6 +237,10 @@ DETALLES_AYUDA = {
               "automod-mayusculas); automod-recordar le recuerda la norma a quien escribió. El anti-raid, "
               f"con {P}config anti-raid si. Si soy curador, automod-borrar borra el spam al momento y "
               "automod-expulsar saca del chat a las cuentas nuevas que lo mandan.",
+    "botlog": f"{P}botlog aquí (staff): guardo unas horas lo que se escribe en los chats de grupo y "
+              "públicos donde estoy y, cuando alguien borra un mensaje, lo cuento en este chat (el mismo "
+              f"registro de {P}modlog). {P}botlog horas 12 cambia cuánto lo guardo (de 1 a 24). "
+              f"{P}botlog apagar lo apaga y borra todo lo guardado. Los chats privados no se guardan.",
     "historial": f"{P}historial @alguien (staff): los avisos del automod que tiene apuntados. Lo demás "
                  "(avisos, sanciones, baneos) está en el menú de moderación de AltAmino.",
     "filtro": f"{P}filtro añadir palabra, {P}filtro quitar palabra o {P}filtro (staff). Vale una frase. "
@@ -446,7 +451,8 @@ DETALLES_AYUDA = {
     "gracias": f"{P}gracias @alguien le da un punto de agradecimiento (también vale {P}rep). "
                "Hasta 3 al día, a personas distintas. Salen en su perfil y en "
                f"{P}top-gracias.",
-    "borrados": f"{P}borrados muestra 5; {P}borrados 10, hasta 15. Solo la última hora.",
+    "borrados": f"{P}borrados muestra 5; {P}borrados 10, hasta 15. Solo la última hora (con "
+                f"{P}botlog encendido, las horas que se guarda).",
 }
 
 _PIE_AYUDA = bloque(LINEA_VACIA, centrado(f"Más detalles: {P}ayuda y el comando"), CIERRE_MENU)

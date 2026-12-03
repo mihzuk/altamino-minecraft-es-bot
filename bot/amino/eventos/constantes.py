@@ -40,6 +40,8 @@ INTERVALO_LIKES = 300
 PAUSA_LIKES = 2.0
 #cada cuántos segundos se mira si el blog de Bigotes está al día
 INTERVALO_BLOG = 3600
+#cada cuántos segundos revisa !botlog los historiales en busca de mensajes borrados
+INTERVALO_BOTLOG = 300
 #anti-raid: pausa entre cerrar un chat y el siguiente
 PAUSA_SILENCIO = 0.5
 #pausa entre los trozos de un mensaje largo

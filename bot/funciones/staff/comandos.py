@@ -19,6 +19,7 @@ from bot.funciones.ayuda.textos import SECCIONES_AYUDA
 from bot.funciones.comunidad import normas
 from bot.funciones.comunidad.comandos import MAX_CHATS
 from bot.funciones.cuenta import checkin
+from bot.funciones.moderacion import botlog
 from bot.funciones.moderacion.borrados import MENSAJES_HISTORIAL
 from bot.funciones.staff import apagados, estadisticas, historial_config, mantenimiento
 from bot.funciones.staff import chats as chats_mod
@@ -71,6 +72,8 @@ async def _borrados(ctx: Contexto) -> str:
     cantidad = 5
     if ctx.args and ctx.args[0].isdigit():
         cantidad = max(1, min(int(ctx.args[0]), 15))
+    if ctx.ajustes is not None and ctx.ajustes.si("botlog"):
+        return await _borrados_guardados(ctx, cantidad, botlog.horas(ctx.ajustes.valor("botlog-horas")))
     if ctx.borrados is None:
         return textos.BORRADOS_VACIO
     #AltAmino no avisa de los borrados: miro el historial para encontrarlos
@@ -89,6 +92,23 @@ async def _borrados(ctx: Contexto) -> str:
         hora = tiempo.fecha(b.hora, "%H:%M")
         marca = textos.MARCA_MODERACION if b.por_moderacion else ""
         filas.append((f"{hora} {b.autor}{marca}", b.texto))
+    return textos.borrados(len(filas), filas)
+
+
+async def _borrados_guardados(ctx: Contexto, cantidad: int, horas: int) -> str:
+    """Con !botlog encendido: los borrados de este chat que hay en la base de datos (las últimas
+    horas que se guardan), mirando antes el historial por si hay alguno nuevo."""
+    if ctx.sub_client is not None:
+        try:
+            mensajes = await api.historial(ctx.sub_client, ctx.com_id, ctx.chat_id, MENSAJES_HISTORIAL)
+            botlog.revisar_historial(ctx.db, ctx.com_id, ctx.chat_id, mensajes, ctx.db.ahora())
+        except Exception:
+            pass
+    borrados = botlog.ultimos(ctx.db, ctx.com_id, ctx.chat_id, cantidad)
+    if not borrados:
+        return textos.BORRADOS_VACIO_BOTLOG.format(horas=horas)
+    filas = [(f"{tiempo.fecha(b.enviado, '%H:%M')} {b.autor}{textos.MARCA_MODERACION if b.por_moderacion else ''}",
+              b.texto) for b in borrados]
     return textos.borrados(len(filas), filas)
 
 

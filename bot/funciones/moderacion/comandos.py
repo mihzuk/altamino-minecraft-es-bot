@@ -9,7 +9,7 @@ cada vuelta del vigilante, con las reglas de bot/funciones/moderacion/moderacion
 
 from bot import textos
 from bot.comandos.base import Contexto, comando, fecha, nick_de
-from bot.funciones.moderacion import moderacion
+from bot.funciones.moderacion import botlog, moderacion
 
 AQUI = ("aquí", "aqui")
 ANADIR = ("añadir", "anadir", "agregar", "poner")
@@ -41,6 +41,36 @@ async def _modlog(ctx: Contexto) -> str:
     if not chat_id:
         return textos.MODLOG_NINGUNO
     return textos.MODLOG_ACTUAL.format(titulo=await titulo_chat(ctx, chat_id))
+
+
+
+#el registro de mensajes borrados: usa el mismo chat que !modlog
+@comando("botlog", solo_staff=True)
+async def _botlog(ctx: Contexto) -> str:
+    if ctx.ajustes is None:
+        return textos.BOTLOG_USO
+    accion = ctx.args[0].lower() if ctx.args else ""
+    if accion in AQUI and len(ctx.args) == 1:
+        moderacion.poner_chat_modlog(ctx.db, ctx.com_id, ctx.chat_id)
+        ctx.ajustes.poner("botlog", "si")
+        return textos.BOTLOG_PUESTO.format(horas=botlog.horas(ctx.ajustes.valor("botlog-horas")))
+    if accion in ("apagar", "no") and len(ctx.args) == 1:
+        ctx.ajustes.poner("botlog", "no")
+        botlog.borrar_todo(ctx.db, ctx.com_id)
+        return textos.BOTLOG_APAGADO
+    if accion == "horas":
+        if len(ctx.args) != 2 or not ctx.args[1].isdigit() or not 1 <= int(ctx.args[1]) <= botlog.HORAS_MAXIMAS:
+            return textos.BOTLOG_HORAS_FORMATO
+        horas = int(ctx.args[1])
+        ctx.ajustes.poner("botlog-horas", str(horas))
+        botlog.limpiar(ctx.db, ctx.com_id, horas, ctx.db.ahora())
+        return textos.BOTLOG_HORAS.format(horas=horas)
+    if accion:
+        return textos.BOTLOG_USO
+    chat_id = moderacion.chat_modlog(ctx.db, ctx.com_id)
+    return textos.botlog_estado(
+        ctx.ajustes.si("botlog"), await titulo_chat(ctx, chat_id) if chat_id else None,
+        botlog.horas(ctx.ajustes.valor("botlog-horas")), *botlog.cuantos(ctx.db, ctx.com_id))
 
 
 #historial de una persona

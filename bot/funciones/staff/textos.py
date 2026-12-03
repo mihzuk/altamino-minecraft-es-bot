@@ -28,6 +28,7 @@ ESTADO = bloque(
 
 #mensajes borrados (solo para el staff)
 BORRADOS_VACIO = "No he visto borrar ningún mensaje en este chat en la última hora."
+BORRADOS_VACIO_BOTLOG = "No se ha borrado ningún mensaje en este chat en las últimas {horas} horas."
 #se añade al autor cuando el mensaje lo quitó el staff o AltAmino, no su autor
 MARCA_MODERACION = " (quitado por moderación)"
 
