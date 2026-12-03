@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from bot.funciones.moderacion.borrados import RegistroBorrados
     from bot.funciones.moderacion.moderacion import Avisados, Flood, Raid
     from bot.funciones.roleplay.matrimonio import GestorPropuestas
+    from bot.funciones.salas.proyeccion import GestorSalas
     from bot.funciones.utilidades.ia import IA
     from bot.nucleo.ajustes import Ajustes
     from bot.nucleo.antispam import Limitador
@@ -67,6 +68,8 @@ class Estado:
     blackjack: GestorBlackjack
     encadenadas: GestorEncadenada
     adivinanzas: GestorAdivina
+    #las salas de proyección abiertas
+    salas: GestorSalas
     #quién escribe en cada chat, para saber cuándo hay ambiente para un jefe
     actividad: Actividad
     #la IA de !bigotes

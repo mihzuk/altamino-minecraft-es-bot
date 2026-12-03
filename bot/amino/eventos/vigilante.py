@@ -186,6 +186,20 @@ class Vigilante(Miembros, Cuenta):
             except Exception as error:
                 log.error("No pude dar la pista en %s: %s", chat_id, error)
 
+    async def mantener_salas(self) -> None:
+        """Las salas de proyección: avisa a AltAmino de que Bigotes sigue en ellas, pone el
+        siguiente vídeo cuando acaba uno y cierra las que llevan mucho rato quietas (y lo anuncia)."""
+        for suceso in await self.salas.mantener(self.client):
+            if suceso.siguiente is not None:
+                texto = textos.SIGUIENTE_SOLO.format(titulo=suceso.siguiente.titulo)
+            else:
+                texto = textos.SALA_CERRADA_PAUSA if suceso.cerrada == "pausa" else textos.SALA_CERRADA_INACTIVA
+            try:
+                await self.enviar(self.client.get_community_client(int(suceso.sala.com_id)), suceso.sala.chat_id,
+                             texto)
+            except Exception as error:
+                log.error("No pude avisar en la sala de %s: %s", suceso.sala.chat_id, error)
+
     async def revisar_partidas(self) -> None:
         """Las partidas en las que alguien lleva 5 minutos sin mover: pierde quien tenía el turno."""
         for chat_id, partida in self.partidas.caducadas():
@@ -242,7 +256,7 @@ class Vigilante(Miembros, Cuenta):
             for revisar in (self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios, self.revisar_cumpleanos,
                             self.revisar_bienvenidas, self.revisar_versiones, self.revisar_agenda, self.revisar_muro,
                             self.publicar_resumen, self.revisar_retos, self.publicar_dato, self.revisar_partidas,
-                            self.revisar_encadenadas, self.revisar_adivinanzas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados,
+                            self.revisar_encadenadas, self.revisar_adivinanzas, self.mantener_salas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados,
                             self.hacer_copia):
                 try:
                     await revisar()

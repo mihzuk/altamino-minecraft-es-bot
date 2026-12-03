@@ -376,6 +376,7 @@ class Mensajes(Moderacion):
             blackjack=self.blackjack,
             encadenadas=self.encadenadas,
             adivinanzas=self.adivinanzas,
+            salas=self.salas,
             ia=self.cerebro,
             actividad=self.actividad,
             cliente=self.client,
