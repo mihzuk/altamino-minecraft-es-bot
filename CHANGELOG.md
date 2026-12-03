@@ -10,7 +10,6 @@ Todo lo que cambia en Bigotes, versión a versión.
 * la sala de proyección pide que Bigotes sea anfitrión o coanfitrión ([52d1be0](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/52d1be06beda4c8d114e10be821f62e025d07c04))
 * quitar vídeos de la cola y cerrar la sala sola si no suena nada ([51dc5cf](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/51dc5cfa6a0041e0771462c68538c484098b367b))
 * respuestas de la sala de proyección con la estética de Bigotes ([fafa992](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/fafa992992bfe3dc4c9e2a7dcb3820faea177a68))
-* sala de proyección con vídeos de YouTube ([1587048](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/15870482b8d64b19a05cce825d07f5743b969abb))
 * sala de proyección con vídeos de YouTube ([70d88fd](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/70d88fde827c17bed424ad02ef7bcff2842a5841))
 
 
