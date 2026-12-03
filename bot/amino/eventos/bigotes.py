@@ -88,6 +88,7 @@ class Bigotes(Vigilante):
         self.vigilancia_raid = moderacion_mod.Raid()
         self.cerebro = IA(self.config.ia_clave, self.config.ia_url)
         self.ultima_revision_versiones = [0.0]
+        self.ultima_revision_novedades_bigotes = [0.0]
         #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
         #por última vez su lista de miembros
         self.comunidades: set[str] = set(self.config.comunidades)

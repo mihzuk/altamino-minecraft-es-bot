@@ -42,6 +42,15 @@ class PruebasTexto(unittest.TestCase):
         self.assertEqual(version, "1.2.0")
         self.assertEqual(lineas, ["El blog de Bigotes", "!ship con tarjeta nueva", "El ahorcado acepta tildes"])
 
+    def test_novedades_filtradas_por_categoria(self):
+        changelog = CHANGELOG.replace(
+            "### Arreglos",
+            "### Rendimiento\n\n* reducir la espera\n\n### Arreglos",
+        )
+        version, lineas = blog.novedades(changelog, frozenset({"novedades", "arreglos"}))
+        self.assertEqual(version, "1.2.0")
+        self.assertEqual(lineas, ["El blog de Bigotes", "!ship con tarjeta nueva", "El ahorcado acepta tildes"])
+
     def test_novedades_sin_changelog(self):
         self.assertEqual(blog.novedades(""), (None, []))
 

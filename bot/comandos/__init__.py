@@ -43,7 +43,11 @@ from bot.funciones.perfil.comandos import fondo_de_perfil
 from bot.funciones.roleplay import comandos as roleplay
 from bot.funciones.salas import comandos as salas
 from bot.funciones.staff import comandos as staff
-from bot.funciones.staff.comandos import CLAVE_NOVEDADES
+from bot.funciones.staff.comandos import (
+    CLAVE_NOVEDADES,
+    CLAVE_NOVEDADES_BIGOTES,
+    CLAVE_VERSION_NOVEDADES_BIGOTES,
+)
 from bot.funciones.temporada import comandos as temporada
 from bot.funciones.utilidades import comandos as utilidades
 
@@ -52,7 +56,7 @@ AREAS = [actividades, ayuda, casino, clanes, coleccion, comunidad, economia, exp
          jefes, juegos, mesa, moderacion, perfil, roleplay, salas, staff, temporada, utilidades]
 
 __all__ = [
-    "AREAS", "CLAVE_NOVEDADES", "COMANDOS", "Comando", "Contexto", "Respuesta", "aviso_evento", "aviso_recordatorio",
-    "comando", "felicitacion", "fondo_de_perfil", "mensaje_resumen", "objetivo_perfil", "resultado_sorteo",
-    "responder", "separar",
+    "AREAS", "CLAVE_NOVEDADES", "CLAVE_NOVEDADES_BIGOTES", "CLAVE_VERSION_NOVEDADES_BIGOTES", "COMANDOS",
+    "Comando", "Contexto", "Respuesta", "aviso_evento", "aviso_recordatorio", "comando", "felicitacion",
+    "fondo_de_perfil", "mensaje_resumen", "objetivo_perfil", "resultado_sorteo", "responder", "separar",
 ]

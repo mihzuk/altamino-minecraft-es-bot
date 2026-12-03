@@ -86,6 +86,7 @@ class Estado:
     comunidades: set[str]
     #cuándo se hizo por última vez cada tarea del vigilante (por comunidad, o una sola vez)
     ultima_revision_versiones: list[float]
+    ultima_revision_novedades_bigotes: list[float]
     ultima_revision_miembros: dict[str, float]
     ultima_presencia: list[float]
     en_linea_desde: dict[str, float]

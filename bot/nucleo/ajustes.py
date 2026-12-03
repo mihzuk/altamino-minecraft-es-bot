@@ -55,7 +55,7 @@ _POR_APARTADO = {
     "comunidad": {"tema", "normas", "avisos-nivel", "avisos-logros", "salas", "zona-horaria"},
     "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
     "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
-                   "titulos-amino", "invitaciones"},
+                   "titulos-amino", "invitaciones", "novedades-bigotes"},
 }
 
 
@@ -97,6 +97,7 @@ CORTAS = {
     "likes-blogs": "«me gusta» a blogs nuevos",
     "aceptar-ascensos": "acepta ser curador",
     "invitaciones": "quién me mete en chats",
+    "novedades-bigotes": "novedades de Bigotes",
     "automod": "vigila los mensajes",
     "automod-palabras": "palabras prohibidas",
     "automod-enlaces": "enlaces no permitidos",
@@ -160,6 +161,8 @@ AJUSTES: dict[str, Ajuste] = {
     "invitaciones": Ajuste("quién puede meterme en un chat invitándome desde la app (también privados y grupos): "
                            "todos, staff (solo líderes y curadores) o nadie", "opcion", "todos",
                            opciones=("todos", "staff", "nadie")),
+    "novedades-bigotes": Ajuste("avisar en el chat elegido cuando sale una versión nueva de Bigotes",
+                                "si-no", "no"),
     "aceptar-ascensos": Ajuste("aceptar solo las invitaciones del staff a curador o líder (nunca a agente)",
                                "si-no", "si"),
     #moderación: todo apagado de entrada; cada comunidad enciende lo que quiera

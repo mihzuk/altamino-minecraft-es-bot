@@ -165,20 +165,23 @@ def enlace_normas(ajuste: str | None, destacados: list[dict], com_id) -> str | N
     return None
 
 
-def novedades(changelog: str | None = None) -> tuple[str | None, list[str]]:
+def novedades(changelog: str | None = None,
+              categorias: frozenset[str] | None = None) -> tuple[str | None, list[str]]:
     """La última versión del CHANGELOG y sus novedades, ya limpias para Amino."""
     if changelog is None:
         try:
             changelog = _CHANGELOG.read_text(encoding="utf-8")
         except OSError:
             return None, []
-    version, lineas = None, []
+    version, categoria, lineas = None, None, []
     for linea in changelog.splitlines():
         if linea.startswith("## "):
             if version:
                 break
             version = _ENLACE_MD.sub(r"\1", linea[3:]).split(" ")[0]
-        elif version and linea.startswith("* "):
+        elif version and linea.startswith("### "):
+            categoria = linea[4:].strip().lower()
+        elif version and linea.startswith("* ") and (categorias is None or categoria in categorias):
             texto = _ENLACE_MD.sub(r"\1", _ENLACE_COMMIT.sub("", linea[2:])).replace("`", "").strip()
             lineas.append(texto[:1].upper() + texto[1:])
     return version, lineas
