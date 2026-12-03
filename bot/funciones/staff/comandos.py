@@ -31,15 +31,17 @@ log = logging.getLogger(__name__)
 @comando("monedas", solo_staff=True)
 async def _monedas(ctx: Contexto) -> str:
     """Las monedas de AltAmino de Bigotes y lo que le tocó hoy en la lotería del check-in."""
-    if ctx.cliente is None:
-        return textos.MONEDAS_ERROR
-    try:
-        total = checkin.total_monedas(await api.monedero(ctx.cliente))
-    except Exception:
-        return textos.MONEDAS_ERROR
-    if total is None:
-        return textos.MONEDAS_ERROR
-    return textos.monedas_bigotes(f"{total:g}", checkin.loteria_de_hoy(ctx.db, ctx.com_id))
+    total = None
+    if ctx.cliente is not None:
+        try:
+            total = checkin.total_monedas(await api.monedero(ctx.cliente))
+        except Exception as error:
+            log.warning("No pude mirar el monedero de Bigotes: %s", error)
+    return textos.monedas_bigotes(
+        f"{total:g}" if total is not None else None,
+        checkin.loteria_de_hoy(ctx.db, ctx.com_id),
+        checkin.estado_loteria_de_hoy(ctx.db, ctx.com_id),
+    )
 
 
 @comando("estadisticas", solo_staff=True)

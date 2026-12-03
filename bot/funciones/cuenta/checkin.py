@@ -11,6 +11,13 @@ from bot.nucleo import tiempo
 CLAVE = "checkin_hecho:"
 #lo que salió en la lotería de hoy en cada comunidad ("2026-12-01:5"), para !monedas
 CLAVE_LOTERIA = "loteria:"
+CLAVE_ESTADO_LOTERIA = "loteria_estado:"
+
+CHECKIN_PENDIENTE = "checkin_pendiente"
+CHECKIN_FALLIDO = "checkin_fallido"
+LOTERIA_PENDIENTE = "loteria_pendiente"
+LOTERIA_FALLIDA = "loteria_fallida"
+LOTERIA_JUGADA = "loteria_jugada"
 
 
 def toca(db, com_id) -> bool:
@@ -56,6 +63,7 @@ def premio_loteria(respuesta: dict) -> tuple[bool, float | None]:
 
 def apuntar_loteria(db, com_id, monedas: float | None) -> None:
     db.guardar_ajuste(CLAVE_LOTERIA + str(com_id), f"{tiempo.hoy().isoformat()}:{monedas if monedas is not None else ''}")
+    registrar_estado_loteria(db, com_id, LOTERIA_JUGADA)
 
 
 def loteria_de_hoy(db, com_id) -> float | None:
@@ -65,6 +73,18 @@ def loteria_de_hoy(db, com_id) -> float | None:
     if dia != tiempo.hoy().isoformat() or not valor:
         return None
     return float(valor)
+
+
+def registrar_estado_loteria(db, com_id, estado: str) -> None:
+    db.guardar_ajuste(CLAVE_ESTADO_LOTERIA + str(com_id), f"{tiempo.hoy().isoformat()}:{estado}")
+
+
+def estado_loteria_de_hoy(db, com_id) -> str | None:
+    guardado = db.ajuste(CLAVE_ESTADO_LOTERIA + str(com_id)) or ""
+    dia, _, estado = guardado.partition(":")
+    if dia != tiempo.hoy().isoformat() or not estado:
+        return None
+    return estado
 
 
 def total_monedas(monedero: dict) -> float | None:
