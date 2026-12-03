@@ -2,6 +2,19 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.7.0](https://github.com/mihzuk/bigotes-bot/compare/v1.6.0...v1.7.0) (2026-12-03)
+
+
+### Novedades
+
+* !botlog borra del chat sus avisos al acabarse las horas ([a25a3a2](https://github.com/mihzuk/bigotes-bot/commit/a25a3a22599b9b337b068b69b5bd2309bb3ba6ad))
+* !botlog, registro de mensajes borrados de las últimas horas ([536e977](https://github.com/mihzuk/bigotes-bot/commit/536e977239600bf432a58be8c97747227f974ce6)), closes [#52](https://github.com/mihzuk/bigotes-bot/issues/52)
+
+
+### Arreglos
+
+* zarpa se instala desde PyPI (0.1.1) ([77250f3](https://github.com/mihzuk/bigotes-bot/commit/77250f36b157658eb08d51f46a371b570079bdc6))
+
 ## [1.6.0](https://github.com/mihzuk/bigotes-bot/compare/v1.5.0...v1.6.0) (2026-12-03)
 
 
