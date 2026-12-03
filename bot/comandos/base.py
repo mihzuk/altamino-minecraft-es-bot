@@ -210,14 +210,20 @@ def separar(texto: str | None) -> tuple[str, list[str]] | None:
     """Separa "!perfil @Alex" en ("perfil", ["@Alex"]). None si no es un comando.
 
     El nombre del comando se normaliza (NFKC): "!𝗱𝗶𝗮𝗿𝗶𝗼", copiado en negrita de la ayuda, o
-    "！diario" con la exclamación ancha de algunos teclados, valen como "!diario". El resto no
-    se toca (un nick con letras decoradas tiene que llegar tal cual)."""
+    "！diario" con la exclamación ancha de algunos teclados, valen como "!diario". También se le
+    quitan las tildes, porque ningún comando las lleva: "!presentación" es "!presentacion". El
+    resto no se toca (un nick con letras decoradas tiene que llegar tal cual)."""
     if not texto or unicodedata.normalize("NFKC", texto[:1]) != textos.PREFIJO:
         return None
     partes = texto[1:].split()
     if not partes:
         return None
-    return unicodedata.normalize("NFKC", partes[0]).lower(), partes[1:]
+    nombre = unicodedata.normalize("NFKC", partes[0]).lower()
+    #la ñ se queda: es una letra, no una tilde
+    sin_tildes = "".join(letra if letra == "ñ" else
+                         "".join(c for c in unicodedata.normalize("NFD", letra) if not unicodedata.combining(c))
+                         for letra in unicodedata.normalize("NFC", nombre))
+    return sin_tildes, partes[1:]
 
 
 def responder(texto: str | None, ctx: Contexto) -> str | None:
