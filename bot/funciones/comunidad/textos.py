@@ -55,7 +55,7 @@ PERFIL_YO = bloque(
     "",
     lista([
         ("Vidas", "9 (de momento)"),
-        ("Creepers que han pasado", "0"),
+        ("Monstruos que han pasado", "0"),
         ("Siestas al día", "todas las que puedo"),
     ], etiquetas_versalitas=True),
     "",
@@ -256,7 +256,7 @@ def felicitacion(nombre: str) -> str:
         "",
         f"[CB]{mencion(nombre)}",
         "",
-        centrado("Que tengas un día lleno de diamantes y sin creepers"),
+        centrado("Que tengas un día lleno de suerte y sin monstruos"),
         centrado("Te traigo un pescado de regalo, no preguntes de dónde"),
         cierre(),
     )
@@ -367,7 +367,7 @@ PRUEBA = "[CI]Así lo vería alguien que entra (contigo de ejemplo):"
 
 
 #logros
-LOGROS_BIGOTES = "Mis logros: espantar 9.999 creepers y dormir 16 horas al día. Imbatible."
+LOGROS_BIGOTES = "Mis logros: espantar 9.999 monstruos y dormir 16 horas al día. Imbatible."
 
 
 def lista_logros(nombre_de: str, filas: list[tuple[str, str, bool]]) -> str:

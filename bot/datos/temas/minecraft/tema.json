@@ -4,11 +4,27 @@
     "minecraft"
   ],
   "palabras": {
+    "Aprendiz de aventurero": "Aprendiz de minero",
+    "reto creativo": "reto de construcción",
+    "tema creativo": "tema de construcción",
+    "tu creación": "tu construcción",
+    "¡a crear!": "¡a construir!",
+    "Crea algo": "Construye algo",
+    "¡Gracias por participar!": "¡Gracias por construir!",
+    "Artista de la semana": "Arquitecto de la semana",
+    "fuera, monstruos": "fuera, creepers",
+    "tres bombas... explotan": "tres creepers... explotan",
+    "¡Tres veces Creeper! ¡BUM!": "¡Tres creepers! ...ssssss ¡BUM!",
+    "Los Valientes": "Los Creepers",
+    "El monstruo se ha llevado al pobre muñeco": "Un creeper se ha llevado al pobre aldeano",
+    "Que tengas un día lleno de suerte y sin monstruos": "Que tengas un día lleno de diamantes y sin creepers",
+    "espantar 9.999 monstruos": "espantar 9.999 creepers",
     "Leyenda viviente": "Leyenda del Nether",
     "Domador de monstruos": "Domador de creepers",
     "Marco brillante": "Marco de diamante",
     "Marco de medianoche": "Marco de obsidiana",
     "Sabio de la comunidad": "Sabio de la aldea"
   },
-  "presentacion": "También tengo trivia, juegos para dos, esmeraldas, una granja, mobs que coleccionar, jefes que derrotar entre todos, clanes, eventos y retos de construcción."
+  "presentacion": "También tengo trivia, juegos para dos, esmeraldas, una granja, mobs que coleccionar, jefes que derrotar entre todos, clanes, eventos y retos de construcción.",
+  "creditos": "Los resúmenes de !wiki son de la Minecraft Wiki en español (CC BY-NC-SA 3.0). Minecraft es de Mojang y Microsoft: no soy un proyecto suyo."
 }

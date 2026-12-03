@@ -16,7 +16,7 @@ log = logging.getLogger("bot")
 #los títulos fijos: (texto, color)
 DRAGON = ("Vencedor del dragón", "#B05AF0")
 COLECCIONISTA = ("Coleccionista de mobs", "#2E9E4F")
-ARQUITECTO = ("Arquitecto de la semana", "#E0A23A")
+ARQUITECTO = ("Artista de la semana", "#E0A23A")
 CAMPEON_COLOR = "#F2C230"
 #AltAmino no deja tener muchos: si se pasa, se quitan los más viejos que puso Bigotes
 MAX_TITULOS = 20
@@ -57,9 +57,11 @@ def juntar(actuales: list[dict], titulo: str, color: str) -> list[dict] | None:
     return nueva[-MAX_TITULOS:]
 
 
-async def poner_pendientes(db, cliente_de, encendido=lambda com_id: True) -> int:
-    """Pone los títulos que faltan. cliente_de(com_id) da el cliente de esa comunidad y
-    encendido(com_id) dice si allí está encendido. Devuelve cuántos ha puesto. Si AltAmino no
+async def poner_pendientes(db, cliente_de, encendido=lambda com_id: True,
+                           adaptar=lambda com_id, texto: texto) -> int:
+    """Pone los títulos que faltan. cliente_de(com_id) da el cliente de esa comunidad,
+    encendido(com_id) dice si allí está encendido y adaptar(com_id, texto) lo dice con las palabras
+    de su tema («Coleccionista de personajes» en Sonic). Devuelve cuántos ha puesto. Si AltAmino no
     deja (Bigotes no es staff), se quedan para otra vez."""
     puestos = 0
     for com_id, user_id, titulo, color in pendientes(db):
@@ -69,7 +71,7 @@ async def poner_pendientes(db, cliente_de, encendido=lambda com_id: True) -> int
         try:
             perfil = await sub_client.get_user_info(user_id)
             actuales = (perfil.extensions or {}).get("customTitles") or []
-            nueva = juntar(actuales, titulo, color)
+            nueva = juntar(actuales, adaptar(com_id, titulo), color)
             if nueva is not None:
                 respuesta = await sub_client.edit_titles(user_id, [{t["title"]: t["color"]} for t in nueva])
                 if isinstance(respuesta, dict) and respuesta.get("api:statuscode", 0) != 0:

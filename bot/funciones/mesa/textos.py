@@ -71,7 +71,7 @@ def lista_juegos(filas: list[tuple[str, str, str]]) -> str:
 #ahorcado
 AHORCADO_EN_MARCHA = "Ya hay un ahorcado en marcha en este chat:"
 AHORCADO_NINGUNO = f"No hay ningún ahorcado en marcha. Empieza uno con {P}ahorcado"
-RESOLVER_FORMATO = f"Escribe la palabra: {P}resolver creeper"
+RESOLVER_FORMATO = f"Escribe la palabra: {P}resolver gato"
 
 
 def ahorcado(oculta: str, vidas: int, fallos: list[str], aviso: str = "") -> str:
@@ -88,7 +88,7 @@ def ahorcado_final(palabra: str, ganado: bool, nombre: str | None) -> str:
     if ganado:
         texto = f"¡{nombre} lo ha resuelto!" if nombre else "¡Palabra completada!"
     else:
-        texto = "¡Sin vidas! Un creeper se ha llevado al pobre aldeano."
+        texto = "¡Sin vidas! El monstruo se ha llevado al pobre muñeco."
     return bloque(
         "[CB]୨ ᴀʜᴏʀᴄᴀᴅᴏ ୧",
         f"[CB]{palabra.upper()}",

@@ -134,12 +134,12 @@ class TestDesafio(unittest.TestCase):
         self.assertEqual(len(vistos), retos.SIN_REPETIR)
 
     def test_el_titulo_no_se_vende(self):
-        self.assertNotIn("Arquitecto", self.responder("!tienda"))
+        self.assertNotIn("Artista", self.responder("!tienda"))
         self.assertEqual(self.responder("!comprar arquitecto"),
-                         textos.COMPRAR_EXCLUSIVO.format(nombre="Arquitecto de la semana", como=reglas_economia.RETO))
+                         textos.COMPRAR_EXCLUSIVO.format(nombre="Artista de la semana", como=reglas_economia.RETO))
         self.db.ejecutar("INSERT INTO compras (com_id, user_id, articulo) VALUES ('123', 'uid-steve', 'arquitecto')")
-        self.assertIn("Arquitecto", self.responder("!tienda"))
-        self.assertIn("Arquitecto de la semana", self.responder("!titulo arquitecto"))
+        self.assertIn("Artista", self.responder("!tienda"))
+        self.assertIn("Artista de la semana", self.responder("!titulo arquitecto"))
 
 
 class TestDato(unittest.TestCase):

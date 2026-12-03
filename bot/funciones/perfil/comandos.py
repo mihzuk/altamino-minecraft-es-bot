@@ -165,7 +165,7 @@ def cambiar_puesto(ctx: Contexto, tipo: str) -> str | None:
     if ctx.args[0].lower() == "quitar":
         apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, tipo, None)
         return textos.QUITADOS[tipo]
-    clave = apariencia.buscar_suyo(ctx.db, ctx.com_id, ctx.autor_id, tipo, " ".join(ctx.args))
+    clave = apariencia.buscar_suyo(ctx.db, ctx.com_id, ctx.autor_id, tipo, " ".join(ctx.args), ctx.tema)
     if clave is None:
         return textos.NO_LO_TIENES
     apariencia.poner(ctx.db, ctx.com_id, ctx.autor_id, tipo, clave)
@@ -205,7 +205,7 @@ def _insignias(ctx: Contexto) -> str:
         return textos.INSIGNIAS_AUTO
     #varias con espacios en el nombre se separan con comas; si no, cada palabra es una clave
     partes = [p for p in (texto.split(",") if "," in texto else ctx.args) if p.strip()]
-    elegidas = apariencia.elegir_insignias(ctx.db, ctx.com_id, ctx.autor_id, partes)
+    elegidas = apariencia.elegir_insignias(ctx.db, ctx.com_id, ctx.autor_id, partes, ctx.tema)
     if elegidas is None:
         return textos.INSIGNIAS_NO
     return textos.INSIGNIAS_OK.format(nombres=" · ".join(lg.nombre for lg in elegidas))
@@ -225,7 +225,7 @@ def _armario(ctx: Contexto) -> str:
 @comando("vistazo", perfil_nativo=True)
 async def _vistazo(ctx: Contexto):
     """!vistazo fondo oceano: tu tarjeta con eso puesto, antes de comprarlo."""
-    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args)) if ctx.args else None
+    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args), tema=ctx.tema) if ctx.args else None
     if clave is None or TIENDA[clave].tipo not in ("titulo", "fondo", "marco") or not TIENDA[clave].hay_en(ctx.tema):
         return textos.VISTAZO_FORMATO
     if not ctx.tarjetas:

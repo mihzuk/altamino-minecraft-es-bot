@@ -224,7 +224,8 @@ class Cuenta(Envio):
     async def poner_titulos(self) -> None:
         """Los títulos de AltAmino ganados (si Bigotes es staff y el ajuste está encendido)."""
         await titulos_amino.poner_pendientes(self.db, lambda com_id: self.client.get_community_client(int(com_id)),
-                                             lambda com_id: self.ajustes.de(com_id).si("titulos-amino"))
+                                             lambda com_id: self.ajustes.de(com_id).si("titulos-amino"),
+                                             lambda com_id, texto: temas.de(self.ajustes.de(com_id)).adaptar(texto))
 
     async def revisar_muro(self) -> None:
         """Contesta a los comentarios nuevos del muro de Bigotes."""

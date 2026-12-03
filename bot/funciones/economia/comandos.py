@@ -275,7 +275,7 @@ def _tienda(ctx: Contexto) -> str:
 
 @comando("comprar")
 def _comprar(ctx: Contexto) -> str:
-    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args)) if ctx.args else None
+    clave = reglas_economia.buscar(TIENDA, " ".join(ctx.args), tema=ctx.tema) if ctx.args else None
     if clave is None or not TIENDA[clave].hay_en(ctx.tema):
         return textos.COMPRAR_FORMATO
     articulo = TIENDA[clave]

@@ -59,7 +59,7 @@ SECCIONES_AYUDA = {
         (f"{P}saludar", "@alguien: hola desde una torre"),
         (f"{P}regalar", "@alguien: un regalo sorpresa"),
         (f"{P}pastel", "@alguien: compartid un pastel"),
-        (f"{P}proteger", "@alguien: fuera, creepers"),
+        (f"{P}proteger", "@alguien: fuera, monstruos"),
         (f"{P}domesticar", "@alguien: un hueso y listo"),
         (f"{P}golpear", "@alguien: con espada de madera"),
         (f"{P}empujar", "@alguien: al lago, con cariño"),
@@ -155,8 +155,8 @@ SECCIONES_AYUDA = {
         (f"{P}eventos", "lo que viene en la comunidad"),
         (f"{P}voy", "apúntate al próximo evento"),
         (f"{P}resumen", "lo mejor de la semana"),
-        (f"{P}desafio", "el reto de construcción"),
-        (f"{P}entregar", "enlace: tu construcción"),
+        (f"{P}desafio", "el reto creativo"),
+        (f"{P}entregar", "enlace: tu creación"),
         (f"{P}entregas", "las de esta semana"),
         (f"{P}votarreto", "2: vota una (fin de semana)"),
         (f"{P}dato", "un dato curioso del tema"),
@@ -223,9 +223,9 @@ DETALLES_AYUDA = {
               "Las detecta aunque las escriban con tildes, números (h0l4) o letras repetidas.",
     "enlaces": f"{P}enlaces permitir youtube.com, {P}enlaces quitar youtube.com o {P}enlaces (staff): los "
                "sitios a los que se puede enlazar sin que salte el automod.",
-    "desafio": f"Cada lunes hay un tema de construcción. Entrega hasta el viernes con {P}entregar y el enlace a "
+    "desafio": f"Cada lunes hay un tema creativo. Entrega hasta el viernes con {P}entregar y el enlace a "
             f"tu blog o foto; el fin de semana se vota con {P}votarreto y el número ({P}entregas las muestra). "
-            "Quien gane se lleva 300 esmeraldas y el título «Arquitecto de la semana», y todo el que "
+            "Quien gane se lleva 300 esmeraldas y el título «Artista de la semana», y todo el que "
             f"participe gana 25. Staff: {P}desafio aquí, {P}desafio no y {P}desafio tema texto.",
     "dato": f"Un dato curioso del tema de la comunidad. Con {P}dato aquí (staff), uno cada día a mediodía en ese chat.",
     "wiki": f"{P}wiki ajolote busca en la Minecraft Wiki en español y te da el resumen con el enlace.",
@@ -258,7 +258,7 @@ DETALLES_AYUDA = {
               "lo quita.",
     "cumples": "Los cumpleaños de hoy y de los próximos 7 días.",
     "tragaperras": f"{P}tragaperras 50 apuesta 50 esmeraldas (de 5 a 1.000; sin número, 10). Tres iguales "
-                   "pagan mucho, una pareja recupera algo y tres creepers... explotan.",
+                   "pagan mucho, una pareja recupera algo y tres bombas... explotan.",
     "blackjack": f"{P}blackjack 50 y luego escribe pedir o plantarse. Bigotes se planta en 17; un "
                  "blackjack paga 3 a 2.",
     "rueda": "Gratis una vez al día (se reinicia a medianoche): de 10 a 250 esmeraldas.",
@@ -271,7 +271,7 @@ DETALLES_AYUDA = {
     "rendirse": "Abandona la partida: gana tu rival y se lleva la apuesta.",
     "ahorcado": f"Juega todo el chat: escribe una letra para probarla, o {P}resolver y la palabra. "
                 "Seis vidas.",
-    "resolver": f"{P}resolver creeper prueba la palabra entera del ahorcado. Fallar quita una vida.",
+    "resolver": f"{P}resolver gato prueba la palabra entera del ahorcado. Fallar quita una vida.",
     "logros": f"Insignias que se consiguen solas: escribiendo, acertando la trivia, recibiendo gracias, "
               f"juntando esmeraldas... {P}logros @alguien enseña las suyas.",
     "resumen": f"Lo mejor de la semana hasta ahora. El staff elige dónde se publica cada domingo por "
@@ -325,7 +325,7 @@ DETALLES_AYUDA = {
     "plantar": f"{P}plantar trigo, patatas, zanahorias, calabaza o sandía, en la primera parcela libre. "
                f"Cuanto más tarda, más vale. Mira las semillas en {P}granja.",
     "cosechar": f"Recoge todo lo que esté listo en tu {P}granja y lo guarda en tu {P}inventario.",
-    "clan": f"{P}clan crear Los Creepers funda un clan (1.000 esmeraldas). El jefe invita con {P}clan "
+    "clan": f"{P}clan crear Los Valientes funda un clan (1.000 esmeraldas). El jefe invita con {P}clan "
             f"invitar @alguien (se contesta con {P}aceptar) y echa con {P}clan expulsar @alguien. "
             f"{P}clan donar 100 pone esmeraldas en el banco: sube el nivel y caben más miembros (no se "
             f"pueden sacar). {P}clan salir para irte. {P}clan @alguien enseña el clan de otro.",

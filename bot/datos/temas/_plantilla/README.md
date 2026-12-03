@@ -23,7 +23,7 @@ sus datos curiosos, sus frases. Crear uno no necesita programar:
 | `palabras.json` | Palabras sueltas del `!ahorcado` (sin espacios; las tildes valen) |
 | `reglas.json` | Las normas de siempre de `!reglas` (el staff luego las cambia con `!regla`) |
 | `muro.json` | Lo que contesta Bigotes en su muro. `{nombre}` es quien comentó |
-| `juegos.json` | Respuestas de `!8ball`, premios de `!ruleta` (con su `peso`: cuanto más, más sale), frases de `!ship` (desde qué porcentaje) y lo que hace la mascota con `!mascota` |
+| `juegos.json` | Respuestas de `!8ball`, premios de `!ruleta` (con su `peso`: cuanto más, más sale), frases de `!ship` (desde qué porcentaje), lo que hace la mascota con `!mascota` y, si quieres, los nombres de los 6 símbolos de `!tragaperras` en `simbolos_tragaperras` (del mejor al peor; el último es la «bomba»). Sin ellos salen los de siempre: Diamante, Estrella, Corona, Campana, Cereza y Bomba |
 | `roleplay.json` | Las frases de cada acción (`!abrazar`, `!bailar`...). `{de}` es quien lo hace y `{para}`, a quien. Tienen que estar todas las acciones de la plantilla |
 | `personalidad.txt` | Cómo habla Bigotes con la IA (`!bigotes`). Deja las normas del final tal cual |
 
@@ -38,9 +38,9 @@ comunidad tiene la función; si no, no sale ni en `!ayuda`:
 | `mobs.json` | La colección (`!explorar`, `!coleccion`, `!mob`, `!adivina`...): personajes, criaturas o lo que se coleccione en tu comunidad. Cada uno: `clave` (única, también entre temas), `nombre`, `rareza` (`comun`, `poco_comun`, `raro`, `epico` o `legendario`; al menos uno de cada), `lugar` (el paisaje de su tarjeta), un `dato` curioso y su cara en un `dibujo` de 8 × 8 con sus `colores`. Si en tu tema no se llaman «mobs», añade `"mobs": "personajes"` y `"mob": "personaje"` a las `palabras` |
 | `jefes.json` | Los jefes del chat (`!atacar`, `!jefe`, `!top-jefes`). Cada uno: `clave` (única, también entre temas), `nombre`, `lugar` (el paisaje de su tarjeta: los de `bot/dibujo/escenas.py`), `vida` y `premio` por persona, `peso` (lo fácil que es que salga), su cara en un `dibujo` de 8 × 8 letras con sus `colores` (`.` es transparente) y sus frases: `aparece`, `contraataque`, `huye` y `vencido`. Mira el de `sonic` |
 
-Para que sus textos encajen, añade en `palabras` de `tema.json` cómo se llama allí el reto: por
-ejemplo `"reto de construcción": "reto de fanart"` y `"Arquitecto de la semana": "Artista de la semana"`
-(mira el `tema.json` de `sonic`).
+Bigotes lo llama «reto creativo» y al ganador, «Artista de la semana». Si en tu comunidad tiene otro
+nombre, ponlo en `palabras` de `tema.json`: por ejemplo `"reto creativo": "reto de fanart"` (mira el
+`tema.json` de `sonic`, o el de `minecraft`, que lo convierte en «reto de construcción»).
 
 ## tema.json
 
@@ -49,18 +49,23 @@ ejemplo `"reto de construcción": "reto de fanart"` y `"Arquitecto de la semana"
   "nombre": "Pokémon",
   "mundos": [],
   "moneda": {"singular": "pokécuarto", "plural": "pokécuartos", "masculina": true},
-  "palabras": {" de Minecraft": "", "creepers": "Team Rocket", "creeper": "Team Rocket"},
+  "palabras": {"Domador de monstruos": "Domador del Team Rocket", "reto creativo": "reto de dibujo"},
   "alias": {"pokécuartos": "esmeraldas", "top-pokécuartos": "top-esmeraldas"},
-  "presentacion": "También tengo trivia Pokémon, juegos para dos, casino, clanes y eventos."
+  "presentacion": "También tengo trivia Pokémon, juegos para dos, casino, clanes y eventos.",
+  "creditos": "Pokémon es de Nintendo, Game Freak y The Pokémon Company: no soy un proyecto oficial suyo."
 }
 ```
 
 - **moneda**: Bigotes escribe siempre «esmeraldas» y aquí se cambia por la de tu comunidad.
   `masculina` es para que cambie bien «las esmeraldas» por «los pokécuartos». No puede llamarse
   como un comando que ya exista (`!monedas` ya es del staff).
-- **palabras**: otras palabras que se cambian en todo lo que dice Bigotes. `" de Minecraft": ""`
-  convierte «una pregunta de Minecraft» en «una pregunta».
+- **palabras**: el sabor de tu comunidad. Bigotes habla en neutro («Leyenda viviente», «Domador de
+  monstruos», «reto creativo») y aquí cambias las frases que quieras por las de tu mundo, en todo lo
+  que dice (también en la tienda y en los títulos). No hace falta ninguna: sin palabras, Bigotes se
+  queda en neutro. Mira el `tema.json` de `minecraft` y el de `sonic` para ver ejemplos.
 - **alias**: para que `!pokécuartos` funcione igual que `!esmeraldas`.
 - **mundos**: los comandos de un mundo concreto que tiene tu tema. `["minecraft"]` le da también
   `!nether`, `!minar`, la colección de mobs y los jefes. Vacío: solo lo general.
 - **presentacion**: una frase sobre lo que hay en tu comunidad, para el blog de Bigotes.
+- **creditos**: de quién son los nombres o datos de tu mundo y que Bigotes no es oficial. Sale en
+  los créditos del blog.

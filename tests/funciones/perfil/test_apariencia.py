@@ -158,7 +158,7 @@ class TestFondosYMarcos(Base):
 
     def test_exclusivo(self):
         self.assertEqual(self.c("!comprar arquitecto"),
-                         textos.COMPRAR_EXCLUSIVO.format(nombre="Arquitecto de la semana", como=reglas_economia.RETO))
+                         textos.COMPRAR_EXCLUSIVO.format(nombre="Artista de la semana", como=reglas_economia.RETO))
 
     def test_armario(self):
         self.rico()

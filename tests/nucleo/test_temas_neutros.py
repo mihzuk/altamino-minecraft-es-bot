@@ -159,6 +159,27 @@ class TestTemasNeutros(unittest.TestCase):
         sabio = logros.buscar("sabio")
         self.assertEqual(temas.MINECRAFT.adaptar(sabio.nombre), "Sabio de la aldea")
 
+    def test_el_codigo_es_neutro_sin_parches(self):
+        #un tema sin palabras propias (como uno recién creado) no puede enseñar nada de Minecraft:
+        #si falla, alguien ha escrito Minecraft en el código en vez de en el tema de Minecraft
+        from dataclasses import replace
+        sin_parches = replace(temas.TEMAS["generico"], palabras=())
+        restos = restos_de_minecraft(sin_parches)
+        self.assertEqual(restos, [], "\n".join(restos))
+        self.assertNotIn("palabras", json.loads((Path(datos.__file__).parent / "temas" / "generico" / "tema.json")
+                                                .read_text(encoding="utf-8")))
+
+    def test_se_compra_por_el_nombre_que_da_el_tema(self):
+        from bot import textos
+        from tests.ayudantes import nueva_db, responder
+        db = nueva_db()
+        db.pagar_esmeraldas("123", "uid-steve", "Steve", 5000)
+        sonic = temas.TEMAS["sonic"]
+        self.assertEqual(responder("!comprar leyenda de green hill", db=db, tema=sonic),
+                         textos.COMPRAR_TITULO.format(nombre="Leyenda viviente"))
+        self.assertEqual(responder("!comprar domador de creepers", db=db, tema=temas.MINECRAFT),
+                         textos.COMPRAR_TITULO.format(nombre="Domador de monstruos"))
+
     def test_cada_comunidad_tiene_sus_logros(self):
         sonic = temas.TEMAS["sonic"]
         de_sonic = {logro.clave for logro in logros.catalogo(sonic)}

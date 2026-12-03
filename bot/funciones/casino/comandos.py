@@ -6,7 +6,7 @@ bot/amino/eventos/mensajes.py con jugar_blackjack().
 
 from datetime import datetime, time, timedelta
 
-from bot import textos
+from bot import datos, textos
 from bot.comandos.base import Contexto, comando
 from bot.funciones.mesa.partidas import casino
 from bot.funciones.mesa.partidas.blackjack import PEDIR, PLANTARSE, GestorBlackjack, Mano, valor
@@ -34,10 +34,11 @@ def _tragaperras(ctx: Contexto) -> str:
     apuesta = _apuesta(ctx, 10)
     if isinstance(apuesta, str):
         return apuesta
-    tirada = casino.tragaperras(apuesta)
+    tirada = casino.tragaperras(apuesta, nombres=datos.cargar("juegos", ctx.tema.carpeta).get("simbolos_tragaperras"))
     if tirada.premio:
         ctx.db.pagar_esmeraldas(ctx.com_id, ctx.autor_id, ctx.autor_nick, tirada.premio)
-    return textos.tragaperras(tirada.rodillos, apuesta, tirada.premio, ctx.db.esmeraldas(ctx.com_id, ctx.autor_id))
+    return textos.tragaperras(tirada.rodillos, apuesta, tirada.premio, ctx.db.esmeraldas(ctx.com_id, ctx.autor_id),
+                              tirada.explota)
 
 
 @comando("rasca")

@@ -10,13 +10,13 @@ BLACKJACK_EN_MARCHA = "Ya tienes una mano de blackjack en marcha: escribe pedir 
 BLACKJACK_FORMATO = f"¿Cuánto apuestas? {P}blackjack 50"
 
 
-def tragaperras(rodillos: list[str], apuesta: int, premio: int, total: int) -> str:
+def tragaperras(rodillos: list[str], apuesta: int, premio: int, total: int, explota: bool = False) -> str:
     if premio > apuesta:
         resultado = f"¡Premio! Ganas {premio} esmeraldas"
     elif premio:
         resultado = f"Recuperas {premio} esmeraldas"
-    elif "Creeper" in rodillos and rodillos.count("Creeper") == 3:
-        resultado = "¡Tres creepers! ...ssssss ¡BUM! Pierdes la apuesta"
+    elif explota:
+        resultado = f"¡Tres veces {rodillos[0]}! ¡BUM! Pierdes la apuesta"
     else:
         resultado = "Esta vez no hay suerte"
     return bloque(

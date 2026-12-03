@@ -11,7 +11,7 @@ MOTIVOS = {
     "mision": "completar una misión",
     "cosecha": "cosechar una parcela",
     "gatito": "cuidar a Bigotes",
-    "reto": "ganar el reto de construcción",
+    "reto": "ganar el reto creativo",
     "adivina": "adivinar el mob",
 }
 MEDALLAS = ("🥇", "🥈", "🥉")

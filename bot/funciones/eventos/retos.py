@@ -1,7 +1,7 @@
 """El reto semanal de construcción. Cada lunes Bigotes propone un tema en el chat que elija el
 staff (!reto aquí). De lunes a viernes se entrega con !entregar y el enlace al blog o la foto de
 la construcción; el sábado y el domingo se vota con !votarreto. El lunes siguiente se anuncian
-los ganadores (esmeraldas y el título exclusivo «Arquitecto de la semana») y empieza otro reto.
+los ganadores (esmeraldas y el título exclusivo «Artista de la semana») y empieza otro reto.
 
 Todo está en la base de datos, así que un reinicio no pierde nada: si el bot estuvo apagado el
 lunes, el reto empieza en cuanto vuelve.

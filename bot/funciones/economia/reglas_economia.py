@@ -237,13 +237,13 @@ TUTORIAL = "terminando los primeros pasos (!empezar)"
 DRAGON = "ayudando a vencer al Dragón del End cuando aparece como jefe (!atacar)"
 
 TIENDA = {
-    "aprendiz": Articulo("Aprendiz de minero", 150, "titulo"),
+    "aprendiz": Articulo("Aprendiz de aventurero", 150, "titulo"),
     "explorador": Articulo("Explorador de cuevas", 400, "titulo"),
     "domador": Articulo("Domador de monstruos", 800, "titulo"),
     "leyenda": Articulo("Leyenda viviente", 2000, "titulo"),
     #antes se vendía por 5.000; quien lo compró lo conserva (está en sus compras)
     "dragon": Articulo("Vencedor del dragón", 0, "titulo", exclusivo=True, se_gana=DRAGON),
-    "arquitecto": Articulo("Arquitecto de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
+    "arquitecto": Articulo("Artista de la semana", 0, "titulo", exclusivo=True, se_gana=RETO),
     "aventurero": Articulo("Aventurero de Bigotes", 0, "titulo", exclusivo=True, se_gana=TUTORIAL),
     "coleccionista": Articulo("Coleccionista de mobs", 0, "titulo", exclusivo=True, se_gana=COLECCION),
     "pollito": Articulo("Pollito", 100, "mascota"),
@@ -278,11 +278,12 @@ def acciones_mascota(carpeta: str | None = None) -> list[str]:
     return datos.cargar("juegos", carpeta)["acciones_mascota"]
 
 
-def buscar(diccionario: dict, texto: str, tipo: str | None = None) -> str | None:
+def buscar(diccionario: dict, texto: str, tipo: str | None = None, tema=None) -> str | None:
     """La clave de un diccionario (recetas, tienda...) por su clave o por su nombre.
 
     Con tipo, solo entre los artículos de ese tipo, y vale escribirlo sin él: con tipo "marco",
-    "oro", "marco oro" y "marco de oro" dan "marco_oro"."""
+    "oro", "marco oro" y "marco de oro" dan "marco_oro". Con el tema de la comunidad, vale también
+    el nombre como se dice allí («Leyenda del Nether» en Minecraft es la «Leyenda viviente»)."""
     buscado = _normalizar(texto.strip())
     formas = {buscado}
     if tipo:
@@ -292,6 +293,8 @@ def buscar(diccionario: dict, texto: str, tipo: str | None = None) -> str | None
             continue
         nombre = getattr(valor, "nombre", None)
         nombres = {clave, _normalizar(nombre)} if nombre else {clave}
+        if nombre and tema is not None:
+            nombres.add(_normalizar(tema.adaptar(nombre)))
         if formas & nombres:
             return clave
     return None

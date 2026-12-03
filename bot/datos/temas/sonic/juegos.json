@@ -42,5 +42,6 @@
     "{mascota} de {nombre} trae un anillo. Nadie sabe de dónde lo ha sacado",
     "{mascota} de {nombre} mira fijamente a un badnik hasta que se va",
     "{mascota} de {nombre} pide un chili dog con cara de pena"
-  ]
+  ],
+  "simbolos_tragaperras": ["Chaos Emerald", "Anillo", "Monitor", "Chili dog", "Flicky", "Eggman"]
 }

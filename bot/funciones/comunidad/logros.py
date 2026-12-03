@@ -65,11 +65,15 @@ def _normalizar(texto: str) -> str:
     return "".join(c for c in sin_tildes if not unicodedata.combining(c)).replace(" ", "-")
 
 
-def buscar(texto: str) -> Logro | None:
-    """Un logro por su clave o su nombre, sin importar tildes ni mayúsculas."""
+def buscar(texto: str, tema: Tema | None = None) -> Logro | None:
+    """Un logro por su clave o su nombre (también como se dice en el tema de la comunidad), sin
+    importar tildes ni mayúsculas."""
     buscado = _normalizar(texto)
     for logro in _catalogo():
-        if buscado in (logro.clave, _normalizar(logro.nombre)):
+        nombres = {logro.clave, _normalizar(logro.nombre)}
+        if tema is not None:
+            nombres.add(_normalizar(tema.adaptar(logro.nombre)))
+        if buscado in nombres:
             return logro
     return None
 
