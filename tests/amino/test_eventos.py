@@ -1204,6 +1204,59 @@ class TestMensajesConEnlace(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(sub.enviados), 1)
 
+    async def test_tras_reconectar_recupera_lo_perdido_en_los_chats_activos(self):
+        from altamino.objects.args import wsEvent
+        client, sub = self.preparar()
+        bigotes = client.handlers[wsEvent.on_text_message][0].__self__
+        sub.roles["uid-usuario"] = 101
+        #se estaba hablando en chat-1; el mensaje con enlace no llegó (AltAmino cortó)
+        await client.call(evento("hola", chat="chat-1"))
+        texto = "!config normas https://altamino.top/p/NqKtYLXx"
+        sub.historial = [del_historial(texto, "msg-perdido")]
+
+        client.connection = object()
+        self.assertFalse(bigotes.revisar_conexion())  #la primera conexión no es una reconexión
+        self.assertFalse(bigotes.revisar_conexion())  #la misma, tampoco
+        client.connection = None
+        self.assertFalse(bigotes.revisar_conexion())  #cortada, aún sin la nueva
+        client.connection = object()
+        self.assertTrue(bigotes.revisar_conexion())
+        await bigotes.recuperar_tras_reconectar()
+
+        self.assertEqual(Ajustes(self.db).de(123).valor("normas"), "https://altamino.top/p/NqKtYLXx")
+        self.assertEqual([e["replyId"] for e in sub.enviados], ["msg-perdido"])
+        #una segunda reconexión no lo atiende otra vez
+        client.connection = object()
+        self.assertTrue(bigotes.revisar_conexion())
+        await bigotes.recuperar_tras_reconectar()
+        self.assertEqual(len(sub.enviados), 1)
+
+    async def test_tras_reiniciar_usa_los_chats_recientes_de_altamino(self):
+        from altamino.objects.args import wsEvent
+        client, sub = self.preparar(comunidad_id="123")
+        bigotes = client.handlers[wsEvent.on_text_message][0].__self__
+        sub.roles["uid-usuario"] = 101
+        texto = "!config normas https://altamino.top/p/NqKtYLXx"
+        sub.historial = [del_historial(texto, "msg-primero", hace=3)]
+        hace_poco = datetime.fromtimestamp(time.time() - 3, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        hace_mucho = datetime.fromtimestamp(time.time() - 3600, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        chats = [{"threadId": "chat-staff", "latestActivityTime": hace_poco},
+                 {"threadId": "chat-dormido", "latestActivityTime": hace_mucho}]
+        mirados = []
+        historial_real = bigotes.recuperar_del_historial
+
+        async def recuperar(sub_client, com_id, chat_id):
+            mirados.append(chat_id)
+            return await historial_real(sub_client, com_id, chat_id)
+
+        #recién encendido: Bigotes no ha visto ningún mensaje todavía
+        with mock.patch("bot.amino.eventos.mensajes.api.chats_recientes", mock.AsyncMock(return_value=chats)), \
+                mock.patch.object(bigotes, "recuperar_del_historial", recuperar):
+            await bigotes.recuperar_tras_reconectar()
+
+        self.assertEqual(mirados, ["chat-staff"])
+        self.assertEqual(Ajustes(self.db).de(123).valor("normas"), "https://altamino.top/p/NqKtYLXx")
+
     async def test_sin_enlace_no_mira_el_historial(self):
         client, sub = self.preparar()
         sub.historial = [del_historial("!ayuda", "msg-1")]

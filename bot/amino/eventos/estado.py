@@ -103,5 +103,9 @@ class Estado:
     #los últimos mensajes vistos, para no responder dos veces al mismo
     ultimos_ids: deque[str]
     ids_vistos: set[str]
+    #dónde se ha hablado hace poco (chat -> comunidad y cuándo) y el websocket de la última vez,
+    #para buscar los mensajes perdidos si AltAmino lo corta
+    chats_recientes: dict[str, tuple[int, float]]
+    conexion_vista: object | None
     #los avisos de AltAmino que ya se han apuntado en la consola
     avisos_vistos: set[str]

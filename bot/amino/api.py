@@ -184,6 +184,11 @@ async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None
     return chats
 
 
+async def chats_recientes(sub_client, com_id, cantidad: int = 25) -> list[dict]:
+    """Los chats del bot con actividad más reciente (una sola página), con su latestActivityTime."""
+    return [chat.data for chat in await sub_client.get_my_chats(0, cantidad)]
+
+
 async def abrir_chat_privado(sub_client, com_id, user_id: str, texto: str) -> str | None:
     """Abre un chat privado con alguien, con un primer mensaje. Devuelve el ID del chat."""
     return (await sub_client.start_chat([user_id], texto, CHAT_PRIVADO)).chatId
