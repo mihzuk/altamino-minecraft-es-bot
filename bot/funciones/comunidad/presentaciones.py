@@ -75,7 +75,24 @@ def analizar_respuesta(texto: str) -> tuple[str, str] | None:
     contenido = coincidencia.group("contenido").strip()
     if not titulo or len(titulo) > MAXIMO_TITULO or not contenido or len(contenido) > MAXIMO_CONTENIDO:
         return None
+    #las imágenes las pone Bigotes, no la IA
+    if "[img=" in contenido.lower():
+        return None
     return titulo, contenido
+
+
+#las claves de las imágenes del blog: [IMG=clave] en el texto y la misma clave en mediaList
+IMG_FOTO = "bigotes"
+IMG_GATO = "separador1"
+IMG_HUELLAS = "separador2"
+
+
+def con_imagenes(contenido: str, con_foto: bool = True) -> str:
+    """El texto del blog con sus imágenes: la foto de Bigotes arriba, el separador del gatito
+    antes del texto y el de huellas al final."""
+    partes = [f"[IMG={IMG_FOTO}]"] if con_foto else []
+    partes += [f"[IMG={IMG_GATO}]", contenido, f"[IMG={IMG_HUELLAS}]"]
+    return "\n".join(partes)
 
 
 def _clave(com_id: str) -> str:

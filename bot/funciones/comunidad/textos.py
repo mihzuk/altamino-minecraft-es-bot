@@ -402,17 +402,25 @@ def logro_desbloqueado(nombre_de: str, logro: str, descripcion: str) -> str:
 #publicación nueva de Bigotes a partir del esquema de una presentación
 PRESENTACION_AYUDA = bloque(
     seccion("Publicación de presentación"),
-    f"{P}presentacion preparar enlace ── crea una vista previa a partir de un blog del tag",
+    f"{P}presentacion preparar ── lee el blog del tag de presentación y crea una vista previa",
+    f"{P}presentacion preparar enlace ── lo mismo, con otro blog de la comunidad",
     f"{P}presentacion ver ── vuelve a mostrarla",
     f"{P}presentacion publicar ── la publica como un blog nuevo en el feed",
     f"{P}presentacion cancelar ── descarta la vista previa",
-    "Nada se publica hasta aprobarlo. Solo se usa el esquema del texto; no se copian respuestas ni imágenes.",
+    "Nada se publica hasta aprobarlo. Solo se usa el esquema del texto; no se copian respuestas ni imágenes. "
+    "El blog lleva mi foto de perfil y dos separadores de gatitos dibujados por mí.",
 )
 PRESENTACION_FORMATO = (
-    f"Usa {P}presentacion preparar enlace, {P}presentacion ver, {P}presentacion publicar o "
+    f"Usa {P}presentacion preparar (o preparar enlace), {P}presentacion ver, {P}presentacion publicar o "
     f"{P}presentacion cancelar."
 )
-PRESENTACION_SIN_TAG = f"Configura primero el enlace con {P}config tag-presentacion URL."
+PRESENTACION_SIN_TAG = (
+    f"No sé qué blog leer. Pon el enlace del tag de presentación con {P}config tag-presentacion URL "
+    f"o pásamelo: {P}presentacion preparar enlace."
+)
+PRESENTACION_IMAGENES_ERROR = (
+    "No pude subir las imágenes del blog a AltAmino. No se publicó nada; inténtalo otra vez en un rato."
+)
 PRESENTACION_SIN_CONEXION = "Ahora mismo no puedo consultar o publicar en la comunidad."
 PRESENTACION_BORRADOR_DANADO = (
     f"No pude leer el borrador guardado. Usa {P}presentacion cancelar y vuelve a prepararlo."
@@ -430,6 +438,7 @@ PRESENTACION_PREPARADA = (
     "[CB]Vista previa (todavía no publicada)\n"
     "[B]Título: {titulo}\n\n"
     "{contenido}\n\n"
+    "[I]En la imagen: mi foto arriba y los separadores de gatitos antes y después del texto.\n"
     f"Apruébala con {P}presentacion publicar o descártala con {P}presentacion cancelar."
 )
 PRESENTACION_SIN_BORRADOR = "No hay una vista previa pendiente."
