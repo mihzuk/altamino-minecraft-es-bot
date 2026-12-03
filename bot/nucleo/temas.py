@@ -7,7 +7,8 @@ cada archivo). Hoy hay minecraft, sonic y generico (para comunidades sin un mund
 
 - tema.json: su nombre, su moneda («anillos» en Sonic; si no dice, esmeraldas), otras palabras
   de su mundo («Minecraft» -> «Sonic»), alias de comandos (!anillos es !esmeraldas), los mundos
-  cuyos comandos tiene y una frase para presentarse en el blog.
+  cuyos comandos tiene, una frase para presentarse en el blog y, si quiere, el adorno entre
+  párrafos de sus blogs («separador»).
 - Sus datos: trivia.json, consejos.json, personalidad.txt... (ver bot/datos/__init__.py).
 
 Los comandos no se apuntan aquí: cada uno dice su mundo donde se registra
@@ -22,7 +23,7 @@ import re
 from dataclasses import dataclass, field
 
 from bot import datos
-from bot.dibujo.estilo import versalitas
+from bot.dibujo.estilo import SEPARADOR_PARRAFO, versalitas
 
 #el tema de siempre: el de los textos y los datos tal como están escritos
 BASE = datos.TEMA_BASE
@@ -49,6 +50,8 @@ class Tema:
     presentacion: str = ""
     #los créditos y avisos de su mundo para el blog (de quién son los datos, que no es oficial...)
     creditos: str = ""
+    #el adorno entre párrafos de los blogs de Bigotes (con su código de Amino: «[C]· ⛏ ·»)
+    separador: str = SEPARADOR_PARRAFO
 
     @property
     def carpeta(self) -> str:
@@ -109,6 +112,7 @@ def leer(clave: str, info: dict) -> Tema:
         alias=dict(info.get("alias") or {}),
         presentacion=info.get("presentacion", ""),
         creditos=info.get("creditos", ""),
+        separador=info.get("separador") or SEPARADOR_PARRAFO,
     )
 
 

@@ -40,6 +40,7 @@ from bot.funciones.mesa import comandos as mesa
 from bot.funciones.moderacion import comandos as moderacion
 from bot.funciones.perfil import comandos as perfil
 from bot.funciones.perfil.comandos import fondo_de_perfil
+from bot.funciones.publicaciones import comandos as publicaciones
 from bot.funciones.roleplay import comandos as roleplay
 from bot.funciones.salas import comandos as salas
 from bot.funciones.staff import comandos as staff
@@ -54,7 +55,7 @@ from bot.funciones.voz import comandos as voz
 
 #las áreas (su módulo de comandos)
 AREAS = [actividades, ayuda, casino, clanes, coleccion, comunidad, economia, expediciones, gatito, granja,
-         jefes, juegos, mesa, moderacion, perfil, roleplay, salas, staff, temporada, utilidades, voz]
+         jefes, juegos, mesa, moderacion, perfil, publicaciones, roleplay, salas, staff, temporada, utilidades, voz]
 
 __all__ = [
     "AREAS", "CLAVE_NOVEDADES", "CLAVE_NOVEDADES_BIGOTES", "CLAVE_VERSION_NOVEDADES_BIGOTES", "COMANDOS",

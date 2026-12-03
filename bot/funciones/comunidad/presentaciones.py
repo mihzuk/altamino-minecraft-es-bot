@@ -118,13 +118,16 @@ _MARCADORES = re.compile(r"\[(?:párrafo|elemento omitido|campo|enlace)\]\s*", r
 _ES_TITULO = re.compile(r"[BU]", re.IGNORECASE)
 
 
-def vestir_blog(contenido: str, etiquetas: Sequence[str] = ()) -> str:
+def vestir_blog(contenido: str, etiquetas: Sequence[str] = (),
+                separador: str = estilo.SEPARADOR_PARRAFO) -> str:
     """El blog de la IA con la estética de Bigotes: su encabezado, los títulos de sección como
-    en sus mensajes, las preguntas y los campos en versalitas con ◆, su cierre y, al final, los
-    hashtags del tag y los que haya puesto la IA."""
+    en sus mensajes, las preguntas y los campos en versalitas con ◆, el separador del tema entre
+    párrafo y párrafo, su cierre y, al final, los hashtags del tag y los que haya puesto la IA."""
     lineas = [estilo.encabezado("Bigotes", "mi presentación"), ""]
     todos = list(etiquetas)
     pregunta_sin_respuesta = False
+    #si lo último escrito fue un párrafo: el siguiente, tras una línea en blanco, lleva separador
+    tras_parrafo = False
     for linea in contenido.splitlines():
         linea = linea.strip()
         coincidencia = _CODIGOS.match(linea)
@@ -140,6 +143,14 @@ def vestir_blog(contenido: str, etiquetas: Sequence[str] = ()) -> str:
             if lineas[-1] != "":
                 lineas.append("")
             continue
+        es_parrafo = not ("?" in texto or pregunta_sin_respuesta)
+        etiqueta, dos_puntos, valor = texto.partition(":")
+        es_campo = bool(dos_puntos) and 0 < len(etiqueta.strip()) <= MAXIMO_ENCABEZADO
+        es_titulo = bool(_ES_TITULO.search(marcas)) and len(texto) <= MAXIMO_ENCABEZADO
+        es_parrafo = es_parrafo and not es_campo and not es_titulo
+        if es_parrafo and tras_parrafo and lineas[-1] == "":
+            lineas += [separador, ""]
+        tras_parrafo = es_parrafo
         if "?" in texto:
             #la pregunta como el nombre de un comando en sus menús; la respuesta, debajo
             corte = texto.index("?") + 1
@@ -155,10 +166,9 @@ def vestir_blog(contenido: str, etiquetas: Sequence[str] = ()) -> str:
             lineas.append(f"[C]{texto}")
             pregunta_sin_respuesta = False
             continue
-        etiqueta, dos_puntos, valor = texto.partition(":")
-        if dos_puntos and 0 < len(etiqueta.strip()) <= MAXIMO_ENCABEZADO:
+        if es_campo:
             lineas.append(f"[C]{estilo.VIÑETA} {estilo.versalitas(etiqueta.strip())}: {valor.strip()}")
-        elif _ES_TITULO.search(marcas) and len(texto) <= MAXIMO_ENCABEZADO:
+        elif es_titulo:
             if lineas[-1] != "":
                 lineas.append("")
             lineas += [estilo.titulo_seccion(texto.strip("✦✧★☆♡◆ ")), estilo.PUNTOS]
@@ -209,6 +219,11 @@ def publicada(db, com_id: str) -> str | None:
 
 def apuntar_publicada(db, com_id: str, blog_id: str) -> None:
     db.guardar_ajuste(f"presentacion-hecha:{com_id}", blog_id)
+
+
+def olvidar_publicada(db, com_id: str) -> None:
+    """Tras borrar su presentación: Bigotes puede volver a presentarse."""
+    db.guardar_ajuste(f"presentacion-hecha:{com_id}", None)
 
 
 def preparaciones_hoy(db, com_id: str, hoy: str) -> int:
