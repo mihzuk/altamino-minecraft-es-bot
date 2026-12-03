@@ -16,7 +16,7 @@ aiohttp_socks==0.12.0
 aiosignal==1.4.0
 anyio==4.16.0
 attrs==26.1.0
-av==19.0.2
+av==18.1.1
 certifi==2026.11.20
 colorama==0.4.6
 edge-tts==7.4.2
