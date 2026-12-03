@@ -185,6 +185,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
     (f"{P}despedida", "el texto de despedida"),
     (f"{P}comandos", "apagar o encender secciones y comandos"),
+    (f"{P}chat", "lo mismo, pero solo en este chat"),
     (f"{P}evento", "5/12 18:00 título: crea un evento"),
     (f"{P}sugerencias", "las pendientes (o aquí)"),
     (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
@@ -194,6 +195,9 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
 
 #más detalles de cada comando, para !ayuda <comando>
 DETALLES_AYUDA = {
+    "chat": f"{P}chat (staff) es como {P}comandos pero solo para el chat donde lo escribes: {P}chat apagar casino, "
+            f"{P}chat encender casino, {P}chat solo juegos casino (aquí solo esas secciones, para un chat de juegos) "
+            f"y {P}chat todo (como el resto de la comunidad). {P}chat solo dice cómo está.",
     "seguir": f"{P}seguir: Bigotes te sigue en AltAmino. {P}dejar-de-seguir lo deshace. Solo a quien lo pide: "
               f"seguir a todos los miembros solo, el staff lo enciende con {P}config seguir si.",
     "proyectar": f"{P}proyectar abre la sala de proyección del chat (entra desde el chat para verla). "

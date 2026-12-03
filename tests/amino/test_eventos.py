@@ -543,11 +543,31 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
 
         sub.make_async_request = peticion
 
-    def invitacion(self, com_id=123, nick="Alex"):
+    def invitacion(self, com_id=123, nick="Alex", rol=None):
         payload = {"notifType": 21, "ndcId": com_id, "tid": "chat-nuevo"}
         if nick:
             payload["nickname"] = nick
+        if rol is not None:
+            payload["uid"] = "uid-invita"
+            payload["userProfile"] = {"uid": "uid-invita", "nickname": nick, "role": rol}
         return {"t": 10, "o": {"ndcId": com_id, "payload": payload}}
+
+    async def test_invitaciones_solo_del_staff_o_de_nadie(self):
+        client, sub = self.preparar()
+        self.preparar_chats(sub)
+        Ajustes(self.db).de("123").poner("invitaciones", "staff")
+        #un miembro normal no puede meterle en un chat
+        await client.call(self.invitacion(rol=0))
+        await client.call(self.invitacion())
+        self.assertEqual(sub.unidos, [])
+        #un curador sí
+        await client.call(self.invitacion(rol=101))
+        self.assertEqual(sub.unidos, ["chat-nuevo"])
+        #con nadie, ni el staff
+        sub.unidos.clear()
+        Ajustes(self.db).de("123").poner("invitaciones", "nadie")
+        await client.call(self.invitacion(rol=100))
+        self.assertEqual(sub.unidos, [])
 
     async def test_entra_al_ser_invitado(self):
         client, sub = self.preparar()

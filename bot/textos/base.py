@@ -17,6 +17,7 @@ NO_EN_ESTA_COMUNIDAD = "Ese comando no está en esta comunidad. Mira lo que teng
 #cuando mencionan a Bigotes y le preguntan por el prefijo
 PREFIJO_AQUI = "Aquí mis comandos empiezan por «{prefijo}». Prueba {prefijo}ayuda"
 APAGADO = "El staff ha apagado ese comando en esta comunidad. Mira lo que hay en !ayuda."
+APAGADO_CHAT = "En este chat ese comando está apagado: pruébalo en otro chat de la comunidad."
 
 
 NOMBRE_POR_DEFECTO = "aventurero"

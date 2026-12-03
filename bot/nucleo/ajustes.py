@@ -27,11 +27,13 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace", "zona", "texto", "tema" o "prefijo"
+    #"si-no", "numero", "enlace", "zona", "texto", "tema", "prefijo" u "opcion"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
     campo_env: str | None = None
+    #con tipo "opcion": los valores que vale
+    opciones: tuple[str, ...] = ()
 
 
 #los que no salen en !config: detalles técnicos que no hace falta tocar (siguen funcionando)
@@ -53,7 +55,7 @@ _POR_APARTADO = {
     "comunidad": {"tema", "normas", "avisos-nivel", "avisos-logros", "salas", "zona-horaria"},
     "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
     "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
-                   "titulos-amino"},
+                   "titulos-amino", "invitaciones"},
 }
 
 
@@ -94,6 +96,7 @@ CORTAS = {
     "salas": "sala de proyección",
     "likes-blogs": "«me gusta» a blogs nuevos",
     "aceptar-ascensos": "acepta ser curador",
+    "invitaciones": "quién me mete en chats",
     "automod": "vigila los mensajes",
     "automod-palabras": "palabras prohibidas",
     "automod-enlaces": "enlaces no permitidos",
@@ -154,6 +157,9 @@ AJUSTES: dict[str, Ajuste] = {
                           "si-no", "no"),
     "salas": Ajuste("abrir la sala de proyección del chat y poner vídeos de YouTube con !poner (música o lo que "
                     "sea; cada móvil reproduce el vídeo)", "si-no", "no"),
+    "invitaciones": Ajuste("quién puede meterme en un chat invitándome desde la app (también privados y grupos): "
+                           "todos, staff (solo líderes y curadores) o nadie", "opcion", "todos",
+                           opciones=("todos", "staff", "nadie")),
     "aceptar-ascensos": Ajuste("aceptar solo las invitaciones del staff a curador o líder (nunca a agente)",
                                "si-no", "si"),
     #moderación: todo apagado de entrada; cada comunidad enciende lo que quiera
@@ -215,6 +221,8 @@ def validar(clave: str, valor: str) -> str | None:
         return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
     if ajuste.tipo == "prefijo":
         return prefijos.valido(valor)
+    if ajuste.tipo == "opcion":
+        return valor.lower() if valor.lower() in ajuste.opciones else None
     if ajuste.tipo == "tema":
         return valor.lower() if valor.lower() in TEMAS else None
     if ajuste.tipo == "zona":

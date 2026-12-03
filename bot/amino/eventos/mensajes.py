@@ -371,6 +371,7 @@ class Mensajes(Moderacion):
             ajustes=self.ajustes.de(event.comId),
             tema=temas.de(self.ajustes.de(event.comId)),
             apagados=apagados.de(self.db, event.comId),
+            apagados_chat=apagados.del_chat(self.db, event.comId, msg.chatId),
             propuestas=self.propuestas,
             partidas=self.partidas,
             ahorcados=self.ahorcados,
