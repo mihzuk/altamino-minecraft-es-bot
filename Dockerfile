@@ -2,11 +2,6 @@
 #(docker compose up -d). Lee la cuenta del .env y guarda la base de datos en /app/datos.
 FROM python:3.15-slim
 
-#git, para instalar zarpa desde GitHub (aún no está en PyPI)
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 
 #primero solo las dependencias: si no cambian, Docker reutiliza esta capa y construye en segundos
