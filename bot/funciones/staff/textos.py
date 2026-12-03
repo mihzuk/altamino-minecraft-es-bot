@@ -11,6 +11,7 @@ from bot.dibujo.estilo import (
     lista,
     seccion,
 )
+from bot.funciones.cuenta import checkin
 from bot.textos.base import P
 
 ESTADO = bloque(
@@ -247,17 +248,31 @@ def estadisticas(mensajes: str, cambio_mensajes: int | None, personas: str, camb
 MONEDAS_ERROR = "Ahora mismo no puedo mirar mi monedero. Prueba en un rato."
 
 
-def monedas_bigotes(total: str, loteria: float | None) -> str:
+def monedas_bigotes(total: str | None, loteria: float | None, estado_loteria: str | None) -> str:
     """!monedas: el saldo de Bigotes y lo que le tocó hoy en la lotería del check-in."""
-    if loteria is None:
-        hoy = "Hoy aún no he jugado la lotería del check-in (o no me dijeron el premio)."
-    elif loteria:
-        hoy = f"Hoy la lotería del check-in me dio {loteria:g} monedas."
+    if estado_loteria == checkin.CHECKIN_PENDIENTE:
+        hoy = "El check-in de hoy aún no tiene respuesta. Revisa los registros de Bigotes."
+    elif estado_loteria == checkin.CHECKIN_FALLIDO:
+        hoy = "No pude jugar la lotería: el check-in falló. Revisa los registros de Bigotes."
+    elif estado_loteria == checkin.LOTERIA_PENDIENTE:
+        hoy = "Intenté jugar la lotería, pero aún no tengo confirmación. Revisa los registros de Bigotes."
+    elif estado_loteria == checkin.LOTERIA_FALLIDA:
+        hoy = "Intenté jugar la lotería, pero AltAmino dio un error. Revisa los registros de Bigotes."
+    elif estado_loteria == checkin.LOTERIA_JUGADA or (estado_loteria is None and loteria is not None):
+        if loteria is None:
+            hoy = "Hoy sí jugué la lotería, pero AltAmino no informó el premio."
+        elif loteria:
+            hoy = f"Hoy la lotería del check-in me dio {loteria:g} monedas."
+        else:
+            hoy = "Hoy la lotería del check-in no me dio nada. ¡Mañana más!"
+    elif estado_loteria is None:
+        hoy = "Hoy aún no hay registro de que haya jugado la lotería del check-in."
     else:
-        hoy = "Hoy la lotería del check-in no me dio nada. ¡Mañana más!"
+        hoy = "No reconozco el estado de la lotería de hoy. Revisa los registros de Bigotes."
+    saldo = f"{VIÑETA} Monedas: {total}" if total is not None else f"{VIÑETA} {MONEDAS_ERROR}"
     return bloque(
         seccion("Monedero de Bigotes"),
-        f"{VIÑETA} Monedas: {total}",
+        saldo,
         f"{VIÑETA} {hoy}",
         "[I]Juego la lotería una vez al día, después del check-in, como cualquier miembro.",
     )

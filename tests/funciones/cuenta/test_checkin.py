@@ -9,6 +9,7 @@ from altamino.api._async.users import GlobalUsersModule
 
 from bot import comandos, textos
 from bot.funciones.cuenta import checkin
+from bot.funciones.staff import textos as textos_staff
 from bot.nucleo import tiempo
 from bot.nucleo.db import BaseDeDatos
 
@@ -47,11 +48,29 @@ class TestCheckIn(unittest.TestCase):
     def test_loteria_de_hoy(self):
         with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
             self.assertIsNone(checkin.loteria_de_hoy(self.db, "123"))
+            self.assertIsNone(checkin.estado_loteria_de_hoy(self.db, "123"))
             checkin.apuntar_loteria(self.db, "123", 5.0)
             self.assertEqual(checkin.loteria_de_hoy(self.db, "123"), 5.0)
+            self.assertEqual(checkin.estado_loteria_de_hoy(self.db, "123"), checkin.LOTERIA_JUGADA)
         #al día siguiente ya no es la de hoy
         with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 2)):
             self.assertIsNone(checkin.loteria_de_hoy(self.db, "123"))
+            self.assertIsNone(checkin.estado_loteria_de_hoy(self.db, "123"))
+
+    def test_estado_loteria_persistente(self):
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
+            checkin.registrar_estado_loteria(self.db, "123", checkin.LOTERIA_FALLIDA)
+            self.assertEqual(checkin.estado_loteria_de_hoy(self.db, "123"), checkin.LOTERIA_FALLIDA)
+
+    def test_monedas_reconoce_resultados_anteriores_al_estado(self):
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
+            self.db.guardar_ajuste(checkin.CLAVE_LOTERIA + "123", "2026-12-01:5")
+            texto = textos_staff.monedas_bigotes(
+                "42",
+                checkin.loteria_de_hoy(self.db, "123"),
+                checkin.estado_loteria_de_hoy(self.db, "123"),
+            )
+        self.assertIn("me dio 5 monedas", texto)
 
     def test_total_monedas(self):
         self.assertEqual(checkin.total_monedas({"totalCoins": 12, "totalCoinsFloat": 12.5}), 12.5)
@@ -73,7 +92,7 @@ class TestCheckIn(unittest.TestCase):
 
         cliente = Monedero()
 
-        def pedir(staff):
+        def pedir(staff, cliente=cliente):
             ctx = comandos.Contexto(args=[], autor_id="uid-1", autor_nick="A", com_id="123", db=self.db,
                                     es_staff=staff, cliente=cliente)
             respuesta = comandos.responder("!monedas", ctx)
@@ -85,6 +104,13 @@ class TestCheckIn(unittest.TestCase):
             texto = pedir(True)
         self.assertIn("Monedas: 42", texto)
         self.assertIn("me dio 2 monedas", texto)
+        checkin.registrar_estado_loteria(self.db, "123", checkin.LOTERIA_FALLIDA)
+        texto = pedir(True, cliente=None)
+        self.assertIn("AltAmino dio un error", texto)
+        self.assertIn(textos.MONEDAS_ERROR, texto)
+        checkin.registrar_estado_loteria(self.db, "123", checkin.CHECKIN_FALLIDO)
+        texto = pedir(True, cliente=None)
+        self.assertIn("No pude jugar", texto)
 
 
 if __name__ == "__main__":

@@ -192,24 +192,29 @@ class Cuenta(Envio):
             if not checkin.toca(self.db, com_id):
                 continue
             checkin.apuntar(self.db, com_id)
+            checkin.registrar_estado_loteria(self.db, com_id, checkin.CHECKIN_PENDIENTE)
             try:
                 respuesta = await api.check_in(self.client.get_community_client(int(com_id)), com_id,
                                                checkin.minutos_zona())
             except Exception as error:
+                checkin.registrar_estado_loteria(self.db, com_id, checkin.CHECKIN_FALLIDO)
                 log.warning("No pude hacer el check-in en %s: %s", com_id, error)
                 continue
             bien, dias = checkin.resultado(respuesta)
             if bien:
                 log.info("Check-in hecho en la comunidad %s%s", com_id, f" ({dias} {'día seguido' if dias == 1 else 'días seguidos'})" if dias else "")
             else:
+                checkin.registrar_estado_loteria(self.db, com_id, checkin.CHECKIN_FALLIDO)
                 log.warning("AltAmino no aceptó el check-in en %s: %s", com_id,
                             respuesta.get("api:message") or respuesta.get("api:statuscode"))
                 continue
             #después, las tarjetas de la lotería del check-in
+            checkin.registrar_estado_loteria(self.db, com_id, checkin.LOTERIA_PENDIENTE)
             try:
                 respuesta = await api.loteria(self.client.get_community_client(int(com_id)), com_id,
                                               checkin.minutos_zona())
             except Exception as error:
+                checkin.registrar_estado_loteria(self.db, com_id, checkin.LOTERIA_FALLIDA)
                 log.warning("No pude jugar la lotería del check-in en %s: %s", com_id, error)
                 continue
             bien, monedas = checkin.premio_loteria(respuesta)
@@ -218,6 +223,7 @@ class Cuenta(Envio):
                 log.info("Lotería del check-in en %s: %s", com_id,
                          f"+{monedas:g} monedas" if monedas else "sin premio esta vez")
             else:
+                checkin.registrar_estado_loteria(self.db, com_id, checkin.LOTERIA_FALLIDA)
                 log.warning("AltAmino no aceptó la lotería del check-in en %s: %s", com_id,
                             respuesta.get("api:message") or respuesta.get("api:statuscode"))
 
