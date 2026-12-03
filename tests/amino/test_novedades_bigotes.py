@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-import altamino
+import zarpa
 
 from bot import version
 from bot.amino import eventos
@@ -25,7 +25,7 @@ class PruebasNovedadesBigotes(unittest.IsolatedAsyncioTestCase):
         self.db = BaseDeDatos()
         self.addCleanup(self.db.cerrar)
         config = Config(email="", password="", device_id="0" * 82, comunidad_id="123")
-        self.client = altamino.AsyncClient(deviceId="0" * 82)
+        self.client = zarpa.AsyncClient(deviceId="0" * 82)
         self.sub = SubClientNovedades()
         self.client.get_community_client = lambda comId=None, aminoId=None: self.sub
         self.bigotes = eventos.registrar(self.client, config, self.db)

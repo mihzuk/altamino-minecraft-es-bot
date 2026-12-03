@@ -5,7 +5,7 @@ import inspect
 import logging
 import time
 
-from altamino.objects.resp.event import Event
+from zarpa.objects.resp.event import Event
 
 from bot import comandos, textos
 from bot.amino import api, fotos

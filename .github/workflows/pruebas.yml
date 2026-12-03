@@ -105,7 +105,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pip-audit==2.10.1
-      #las librerías del bot con fallos de seguridad conocidos (altamino se salta: no está en PyPI)
+      #las librerías del bot con fallos de seguridad conocidos (zarpa se salta: aún no está en PyPI)
       - run: pip-audit -r requirements.txt --progress-spinner off
 
   arranque:

@@ -1,7 +1,7 @@
 import unittest
 
-import altamino
-from altamino.utils import exceptions
+import zarpa
+from zarpa.utils import exceptions
 
 from bot.amino import eventos
 from bot.funciones.ayuda import textos as textos_ayuda
@@ -169,7 +169,7 @@ class PruebasTenerAlDia(unittest.IsolatedAsyncioTestCase):
         self.db = BaseDeDatos()
         self.addCleanup(self.db.cerrar)
         config = Config(email="", password="", device_id="0" * 82, comunidad_id="123")
-        client = altamino.AsyncClient(deviceId="0" * 82)
+        client = zarpa.AsyncClient(deviceId="0" * 82)
         self.sub = SubClientBlog()
         client.get_community_client = lambda comId=None, aminoId=None: self.sub
         self.bigotes = eventos.registrar(client, config, self.db)

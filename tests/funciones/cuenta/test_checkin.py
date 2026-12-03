@@ -5,7 +5,7 @@ import unittest
 import unittest.mock as mock
 from datetime import date
 
-from altamino.api._async.users import GlobalUsersModule
+from zarpa.api._async.users import GlobalUsersModule
 
 from bot import comandos, textos
 from bot.funciones.cuenta import checkin
