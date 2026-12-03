@@ -247,6 +247,19 @@ class PruebasRevision(unittest.IsolatedAsyncioTestCase):
         await self.bigotes.revisar_botlog()
         self.assertEqual(len(self.enviados), 1)
 
+    async def test_al_acabarse_el_tiempo_se_borra_todo(self):
+        #pasadas las horas del ajuste no queda nada: ni los mensajes ni los borrados ya avisados
+        self.encender()
+        self.bigotes.ajustes.de(COM).poner("botlog-horas", "12")
+        self.mensaje("m1")
+        self.mensaje("m2", texto="hola")
+        await self.vuelta()
+        self.assertEqual(botlog.cuantos(self.db, COM), (1, 1))
+        dentro_de_13_horas = self.db.ahora() + 13 * 3600
+        with mock.patch.object(self.db, "ahora", return_value=dentro_de_13_horas):
+            await self.vuelta()
+        self.assertEqual(botlog.cuantos(self.db, COM), (0, 0))
+
     async def test_olvida_los_chats_privados(self):
         self.encender()
         self.mensaje("p1", chat="privado")
