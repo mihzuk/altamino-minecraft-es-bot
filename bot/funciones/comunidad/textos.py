@@ -397,3 +397,49 @@ def logro_desbloqueado(nombre_de: str, logro: str, descripcion: str) -> str:
         centrado(f"{nombre_de} consigue «{logro}»"),
         f"[CI]{descripcion}",
     )
+
+
+#publicación nueva de Bigotes a partir del esquema de una presentación
+PRESENTACION_AYUDA = bloque(
+    seccion("Publicación de presentación"),
+    f"{P}presentacion preparar enlace ── crea una vista previa a partir de un blog del tag",
+    f"{P}presentacion ver ── vuelve a mostrarla",
+    f"{P}presentacion publicar ── la publica como un blog nuevo en el feed",
+    f"{P}presentacion cancelar ── descarta la vista previa",
+    "Nada se publica hasta aprobarlo. Solo se usa el esquema del texto; no se copian respuestas ni imágenes.",
+)
+PRESENTACION_FORMATO = (
+    f"Usa {P}presentacion preparar enlace, {P}presentacion ver, {P}presentacion publicar o "
+    f"{P}presentacion cancelar."
+)
+PRESENTACION_SIN_TAG = f"Configura primero el enlace con {P}config tag-presentacion URL."
+PRESENTACION_SIN_CONEXION = "Ahora mismo no puedo consultar o publicar en la comunidad."
+PRESENTACION_BORRADOR_DANADO = (
+    f"No pude leer el borrador guardado. Usa {P}presentacion cancelar y vuelve a prepararlo."
+)
+PRESENTACION_BORRADOR_EXISTE = (
+    f"Ya hay una vista previa pendiente. Revísala con {P}presentacion ver, publícala o cancélala antes de crear otra."
+)
+PRESENTACION_ENLACE_ERROR = "No pude resolver ese enlace. Cópialo desde la publicación de presentación."
+PRESENTACION_NO_ES_BLOG = "Ese enlace no parece ser una publicación de blog válida."
+PRESENTACION_OTRA_COMUNIDAD = "Ese blog no pertenece a esta comunidad."
+PRESENTACION_LECTURA_ERROR = "No pude leer ese blog ahora mismo. No se preparó ni publicó nada."
+PRESENTACION_SIN_TEXTO = "Ese blog no tiene texto suficiente para usar como referencia."
+PRESENTACION_IA_FORMATO = "La IA no devolvió un borrador válido. No se guardó ni publicó nada; inténtalo otra vez."
+PRESENTACION_PREPARADA = (
+    "[CB]Vista previa (todavía no publicada)\n"
+    "[B]Título: {titulo}\n\n"
+    "{contenido}\n\n"
+    f"Apruébala con {P}presentacion publicar o descártala con {P}presentacion cancelar."
+)
+PRESENTACION_SIN_BORRADOR = "No hay una vista previa pendiente."
+PRESENTACION_CANCELAR_CONFIRMAR = (
+    "La publicación quedó en estado incierto. Revisa primero el feed; si confirmas que no apareció, "
+    f"usa {P}presentacion cancelar confirmar."
+)
+PRESENTACION_RESULTADO_INCIERTO = (
+    "No pude confirmar si AltAmino creó el blog. Revisa el feed antes de intentarlo otra vez; "
+    f"si no aparece, usa {P}presentacion cancelar confirmar."
+)
+PRESENTACION_CANCELADA = "Vista previa descartada. No se publicó nada."
+PRESENTACION_PUBLICADA = "¡Publicado como blog nuevo en el feed de la comunidad! {enlace}"

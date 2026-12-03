@@ -121,8 +121,9 @@ PRIVACIDAD = [
     "cosas así. Los mensajes borrados solo los recuerdo una hora y en memoria, nunca en disco, para "
     f"que el staff pueda verlos con {P}borrados.",
     sub("Lo que mando fuera") +
-    "{servicios}Nunca mando nada de la comunidad ni de quien escribe. Si la IA está encendida, solo le "
-    "mando la pregunta, tu apodo y los últimos mensajes de esa charla.",
+    "{servicios}Si le escribes con IA, mando la pregunta, tu apodo y los últimos mensajes de esa charla. "
+    f"Cuando el staff prepara un blog con {P}presentacion, mando solo el esquema de campos de la "
+    "publicación elegida: no sus respuestas ni imágenes.",
 ]
 #lo que se pregunta fuera en las comunidades de Minecraft (!server, !wiki y las versiones)
 SERVICIOS_MINECRAFT = (f"Para {P}server, {P}wiki y los avisos de versiones de Minecraft pregunto a servicios "
