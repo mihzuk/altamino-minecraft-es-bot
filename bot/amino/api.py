@@ -9,6 +9,7 @@ Si AltAmino cambia algo, se arregla en la librería (o aquí, si es cómo lo usa
 Todas reciben el cliente de la comunidad (sub_client) y el ID de la comunidad.
 """
 
+import base64
 
 #tipos de chat de AltAmino
 CHAT_PRIVADO = 0
@@ -107,16 +108,16 @@ async def subir_imagen(sub_client, com_id, imagen: bytes, tipo: str = "image/jpe
 
 
 async def publicar_blog_con_imagenes(sub_client, com_id, titulo: str, texto: str,
-                                     imagenes: list[tuple[str, str]]) -> str | None:
-    """Publica un blog con imágenes y devuelve su ID. imagenes: (clave, enlace) de cada una; en el
-    texto, [IMG=clave] marca dónde va cada imagen, como hace la app.
+                                     imagenes: list[str]) -> str | None:
+    """Publica un blog con imágenes y devuelve su ID. imagenes: los enlaces, en orden; como en la
+    app, van arriba del blog y la primera es la que se ve en el feed.
 
     post_blog de la librería no manda imágenes (mediaList). PENDIENTE de probar en vivo y de pasar
     al fork."""
     datos = {
         "title": titulo,
         "content": texto,
-        "mediaList": [[100, enlace, None, clave] for clave, enlace in imagenes],
+        "mediaList": [[100, enlace, None] for enlace in imagenes],
         "type": 0,
     }
     respuesta = await (await sub_client.req.make_async_request(
@@ -184,6 +185,11 @@ async def chats_del_bot(sub_client, com_id, tipos: tuple[int, ...] | None = None
     return chats
 
 
+async def chats_recientes(sub_client, com_id, cantidad: int = 25) -> list[dict]:
+    """Los chats del bot con actividad más reciente (una sola página), con su latestActivityTime."""
+    return [chat.data for chat in await sub_client.get_my_chats(0, cantidad)]
+
+
 async def abrir_chat_privado(sub_client, com_id, user_id: str, texto: str) -> str | None:
     """Abre un chat privado con alguien, con un primer mensaje. Devuelve el ID del chat."""
     return (await sub_client.start_chat([user_id], texto, CHAT_PRIVADO)).chatId
@@ -192,6 +198,26 @@ async def abrir_chat_privado(sub_client, com_id, user_id: str, texto: str) -> st
 async def historial(sub_client, com_id, chat_id: str, cantidad: int = 100) -> list[dict]:
     """Los últimos mensajes de un chat, del más nuevo al más antiguo."""
     return [mensaje.data for mensaje in await sub_client.get_chat_messages(chat_id, cantidad)]
+
+
+async def enviar_nota_de_voz(sub_client, com_id, chat_id: str, audio: bytes,
+                            reply_id: str | None = None) -> None:
+    """Una nota de voz: audio AAC en ADTS, como el que graba la app (probado en vivo el 2026-12-03).
+
+    Va directo a la petición: send_media de la librería lo intenta, pero está marcado como
+    pendiente de arreglar. PENDIENTE de pasar al fork."""
+    datos = {
+        "type": 2,
+        "content": None,
+        "attachedObject": None,
+        "mediaType": 110,
+        "mediaUploadValueContentType": "audio/aac",
+        "mediaUploadValue": base64.b64encode(audio).decode(),
+        "uid": sub_client.userId,
+    }
+    if reply_id:
+        datos["replyMessageId"] = reply_id
+    await sub_client.req.make_async_request("POST", f"/x{com_id}/s/chat/thread/{chat_id}/message", datos)
 
 
 async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: bytes,

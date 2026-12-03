@@ -108,6 +108,10 @@ class Bigotes(Vigilante):
         #tras un error), no se responde dos veces
         self.ultimos_ids: deque[str] = deque(maxlen=c.MENSAJES_RECORDADOS)
         self.ids_vistos: set[str] = set()
+        #dónde se ha hablado hace poco (chat -> comunidad y cuándo) y el websocket de la última
+        #vez: si AltAmino lo corta, al reconectar se busca lo perdido en esos chats
+        self.chats_recientes: dict[str, tuple[int, float]] = {}
+        self.conexion_vista: object | None = None
         #AltAmino ahora mismo no manda estos avisos (los borrados se buscan en el historial al pedir
         #!borrados), pero si algún día los manda, el bot los aprovecha
         for tipo_evento, por_moderacion in c.EVENTOS_BORRADO.items():
@@ -126,6 +130,7 @@ class Bigotes(Vigilante):
         #y, con todo listo, el vigilante (sorteos, recordatorios, cumpleaños, jefes...)
         try:
             asyncio.get_running_loop().create_task(self.vigilar())
+            asyncio.get_running_loop().create_task(self.vigilar_conexion())
         except RuntimeError:
             #sin bucle de asyncio en marcha (no pasa al arrancar el bot normalmente)
             log.warning("No pude empezar a vigilar los sorteos y recordatorios")

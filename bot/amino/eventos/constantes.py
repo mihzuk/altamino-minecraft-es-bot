@@ -84,6 +84,10 @@ ESPERA_MENSAJE_PERDIDO = 3
 MENSAJES_A_RECUPERAR = 10
 #los de hace más de esto ya no se recuperan (no se contesta a destiempo)
 ANTIGUEDAD_RECUPERABLE = 120
+#tras un corte del websocket se mira el historial de los chats con mensajes en estos últimos
+#segundos, como mucho de tantos (los más recientes)
+CHATS_ACTIVOS_SEGUNDOS = 600
+CHATS_A_REVISAR = 5
 ENLACE_EN_AVISO = re.compile(r"https?://|altamino\.top|aminoapps\.com", re.IGNORECASE)
 
 #los comandos que responden con una tarjeta firmada con la foto de Bigotes (y los !top-...)

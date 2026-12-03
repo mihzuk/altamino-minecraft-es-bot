@@ -17,6 +17,7 @@ from bot import textos
 from bot.dibujo.estilo import mencion
 from bot.dibujo.estilo import vestir as v
 from bot.funciones.comunidad import equipo, normas, ranking
+from bot.funciones.voz import comandos as voz_comandos
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
@@ -1107,6 +1108,29 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn(f"ꜰɪᴄʜᴀ ᴅᴇ {mencion('Steve')}", sub.enviados[0]["mensaje"])
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ", sub.enviados[0]["mensaje"])
 
+    async def test_voz_como_nota_de_voz(self):
+        client, sub = self.preparar()
+        Ajustes(self.db).poner("voz", "si")
+        voz_comandos.olvidar()
+        with mock.patch("bot.funciones.voz.sintesis.nota_de_voz", mock.AsyncMock(return_value=b"\xff\xf1aac")):
+            await client.call(evento("!voz hola a todos", message_id="msg-1"))
+        self.assertEqual(sub.enviados, [])
+        nota = sub.imagenes[0]
+        self.assertTrue(nota["ruta"].endswith("/s/chat/thread/chat-1/message"))
+        self.assertEqual((nota["type"], nota["mediaType"]), (2, 110))
+        self.assertEqual(nota["mediaUploadValueContentType"], "audio/aac")
+        self.assertEqual(nota["replyMessageId"], "msg-1")
+        self.assertEqual(base64.b64decode(nota["mediaUploadValue"]), b"\xff\xf1aac")
+
+    async def test_si_falla_la_nota_de_voz_manda_lo_que_decia(self):
+        client, sub = self.preparar()
+        Ajustes(self.db).poner("voz", "si")
+        voz_comandos.olvidar()
+        sub.falla_imagen = True
+        with mock.patch("bot.funciones.voz.sintesis.nota_de_voz", mock.AsyncMock(return_value=b"\xff\xf1aac")):
+            await client.call(evento("!voz hola a todos"))
+        self.assertIn("hola a todos", sub.enviados[0]["mensaje"])
+
     async def test_top_como_tarjeta(self):
         client, sub = self.preparar(tarjetas=True)
         sub.ranking = [{"nickname": "Annn", "reputation": 11.98, "level": 3, "icon": "https://ejemplo/a.png"}]
@@ -1203,6 +1227,59 @@ class TestMensajesConEnlace(unittest.IsolatedAsyncioTestCase):
         await client.call(aviso_mensaje(texto))
 
         self.assertEqual(len(sub.enviados), 1)
+
+    async def test_tras_reconectar_recupera_lo_perdido_en_los_chats_activos(self):
+        from altamino.objects.args import wsEvent
+        client, sub = self.preparar()
+        bigotes = client.handlers[wsEvent.on_text_message][0].__self__
+        sub.roles["uid-usuario"] = 101
+        #se estaba hablando en chat-1; el mensaje con enlace no llegó (AltAmino cortó)
+        await client.call(evento("hola", chat="chat-1"))
+        texto = "!config normas https://altamino.top/p/NqKtYLXx"
+        sub.historial = [del_historial(texto, "msg-perdido")]
+
+        client.connection = object()
+        self.assertFalse(bigotes.revisar_conexion())  #la primera conexión no es una reconexión
+        self.assertFalse(bigotes.revisar_conexion())  #la misma, tampoco
+        client.connection = None
+        self.assertFalse(bigotes.revisar_conexion())  #cortada, aún sin la nueva
+        client.connection = object()
+        self.assertTrue(bigotes.revisar_conexion())
+        await bigotes.recuperar_tras_reconectar()
+
+        self.assertEqual(Ajustes(self.db).de(123).valor("normas"), "https://altamino.top/p/NqKtYLXx")
+        self.assertEqual([e["replyId"] for e in sub.enviados], ["msg-perdido"])
+        #una segunda reconexión no lo atiende otra vez
+        client.connection = object()
+        self.assertTrue(bigotes.revisar_conexion())
+        await bigotes.recuperar_tras_reconectar()
+        self.assertEqual(len(sub.enviados), 1)
+
+    async def test_tras_reiniciar_usa_los_chats_recientes_de_altamino(self):
+        from altamino.objects.args import wsEvent
+        client, sub = self.preparar(comunidad_id="123")
+        bigotes = client.handlers[wsEvent.on_text_message][0].__self__
+        sub.roles["uid-usuario"] = 101
+        texto = "!config normas https://altamino.top/p/NqKtYLXx"
+        sub.historial = [del_historial(texto, "msg-primero", hace=3)]
+        hace_poco = datetime.fromtimestamp(time.time() - 3, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        hace_mucho = datetime.fromtimestamp(time.time() - 3600, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        chats = [{"threadId": "chat-staff", "latestActivityTime": hace_poco},
+                 {"threadId": "chat-dormido", "latestActivityTime": hace_mucho}]
+        mirados = []
+        historial_real = bigotes.recuperar_del_historial
+
+        async def recuperar(sub_client, com_id, chat_id):
+            mirados.append(chat_id)
+            return await historial_real(sub_client, com_id, chat_id)
+
+        #recién encendido: Bigotes no ha visto ningún mensaje todavía
+        with mock.patch("bot.amino.eventos.mensajes.api.chats_recientes", mock.AsyncMock(return_value=chats)), \
+                mock.patch.object(bigotes, "recuperar_del_historial", recuperar):
+            await bigotes.recuperar_tras_reconectar()
+
+        self.assertEqual(mirados, ["chat-staff"])
+        self.assertEqual(Ajustes(self.db).de(123).valor("normas"), "https://altamino.top/p/NqKtYLXx")
 
     async def test_sin_enlace_no_mira_el_historial(self):
         client, sub = self.preparar()

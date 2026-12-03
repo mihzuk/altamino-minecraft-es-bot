@@ -122,8 +122,9 @@ PRIVACIDAD = [
     f"que el staff pueda verlos con {P}borrados.",
     sub("Lo que mando fuera") +
     "{servicios}Si le escribes con IA, mando la pregunta, tu apodo y los últimos mensajes de esa charla. "
-    f"Cuando el staff prepara un blog con {P}presentacion, mando solo el esquema de campos de la "
-    "publicación elegida: no sus respuestas ni imágenes.",
+    f"Con {P}voz, mando el texto al servicio de voces de Microsoft para convertirlo en audio. "
+    f"Cuando el staff prepara un blog con {P}presentacion, mando las preguntas y los títulos de la "
+    "publicación elegida: no las respuestas largas ni las imágenes.",
 ]
 #lo que se pregunta fuera en las comunidades de Minecraft (!server, !wiki y las versiones)
 SERVICIOS_MINECRAFT = (f"Para {P}server, {P}wiki y los avisos de versiones de Minecraft pregunto a servicios "

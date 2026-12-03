@@ -11,6 +11,7 @@ from bot.dibujo.estilo import (
     seccion,
     seccion_menu,
 )
+from bot.funciones.comunidad.presentaciones import PREPARACIONES_AL_DIA as PREPARACIONES
 from bot.textos.base import NOMBRE_BOT, P
 
 #la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
@@ -149,6 +150,10 @@ SECCIONES_AYUDA = {
         (f"{P}pausa", "pausa el vídeo"),
         (f"{P}reanudar", "sigue donde se quedó"),
     ]),
+    "voz": ("Voz de Bigotes", "notas de voz con lo que escribas", [
+        (f"{P}voz", "hola a todos: te lo digo en voz"),
+        (f"{P}voces", "las voces que tengo"),
+    ]),
     "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
         (f"{P}encuesta", "pregunta / opción / opción"),
         (f"{P}votar", "vota en la encuesta del chat"),
@@ -203,6 +208,9 @@ DETALLES_AYUDA = {
             f"y {P}chat todo (como el resto de la comunidad). {P}chat solo dice cómo está.",
     "seguir": f"{P}seguir: Bigotes te sigue en AltAmino. {P}dejar-de-seguir lo deshace. Solo a quien lo pide: "
               f"seguir a todos los miembros solo, el staff lo enciende con {P}config seguir si.",
+    "voz": f"{P}voz y un texto lo digo en una nota de voz (hasta 200 letras). Con otra voz: {P}voz ardilla "
+           f"hola; {P}voces las enseña. No digo groserías, insultos, palabras prohibidas ni enlaces, y cada "
+           f"persona espera un minuto entre notas. El staff la enciende con {P}config voz si.",
     "proyectar": f"{P}proyectar abre la sala de proyección del chat (entra desde el chat para verla). "
                  f"{P}proyectar y una canción la abre y la pone. {P}proyectar cerrar la cierra (quien la abrió "
                  f"o el staff). Tengo que ser anfitrión o coanfitrión del chat. El staff la enciende con {P}config salas si.",
@@ -292,12 +300,13 @@ DETALLES_AYUDA = {
     "cita": f"Responde a un mensaje con {P}cita para guardarlo. {P}cita sola saca una al azar y "
             f"{P}cita @alguien, una suya. El staff borra con {P}cita borrar 3.",
     "presentacion": (
-        f"{P}presentacion preparar lee el esquema del blog del tag configurado con "
-        f"{P}config tag-presentacion (o el del enlace que añadas) y crea una vista previa original, "
-        "con mi foto y dos separadores de gatitos. La IA recibe los campos "
-        f"del esquema, no las respuestas ni imágenes. El staff la revisa con {P}presentacion ver, "
+        f"{P}presentacion preparar lee las preguntas del blog del tag configurado con "
+        f"{P}config tag-presentacion (o el del código que añadas, lo último del enlace) y crea una vista previa donde las "
+        "contesto yo, con mi foto y dos imágenes blancas detrás. La IA recibe las preguntas y los "
+        f"títulos, no las respuestas largas ni las imágenes. El staff la revisa con {P}presentacion ver, "
         f"la publica como un blog nuevo del feed con {P}presentacion publicar o la descarta con "
-        f"{P}presentacion cancelar. Requiere {P}config ia si."
+        f"{P}presentacion cancelar. Me presento una sola vez por comunidad y preparo "
+        f"{PREPARACIONES} vistas previas al día como mucho. Requiere {P}config ia si."
     ),
     "sugerir": f"{P}sugerir un evento de parkour manda tu idea al staff. Te aviso cuando la miren.",
     "tags": f"Respuestas que crea el staff: {P}tag crear nombre texto y luego {P}nombre. "

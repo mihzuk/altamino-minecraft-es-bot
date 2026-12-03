@@ -159,12 +159,66 @@ class Mensajes(Moderacion):
             return
         #primero se da tiempo al websocket, por si esta vez sí lo manda
         await asyncio.sleep(c.ESPERA_MENSAJE_PERDIDO)
+        await self.recuperar_del_historial(event.sub_client, event.comId, chat_id)
+
+    async def vigilar_conexion(self) -> None:
+        """Cada segundo, si el websocket se reconectó, busca lo que se perdió en el corte."""
+        while True:
+            await asyncio.sleep(1)
+            try:
+                if self.revisar_conexion():
+                    await self.recuperar_tras_reconectar()
+            except Exception as error:
+                log.error("Fallo al buscar mensajes perdidos tras reconectar: %s", error)
+
+    def revisar_conexion(self) -> bool:
+        """Si el websocket es otro que la última vez (AltAmino lo cortó y la librería volvió a
+        conectar). Lo mira el vigilante cada segundo."""
+        actual = getattr(self.client, "connection", None)
+        if actual is None:
+            return False
+        anterior, self.conexion_vista = self.conexion_vista, actual
+        return anterior is not None and actual is not anterior
+
+    async def recuperar_tras_reconectar(self) -> None:
+        """Tras un corte del websocket, los mensajes de ese rato se pierden (los que llevan un
+        enlace, siempre: AltAmino corta al mandarlos). Se buscan en el historial de los chats
+        donde se estaba hablando."""
+        ahora = time.time()
+        #los chats donde se estaba hablando, según lo que ha visto Bigotes...
+        candidatos = {chat_id: (cuando, com_id) for chat_id, (com_id, cuando) in self.chats_recientes.items()
+                      if cuando >= ahora - c.CHATS_ACTIVOS_SEGUNDOS}
+        #...y según AltAmino: tras un reinicio Bigotes aún no ha visto nada, y el mensaje perdido
+        #puede ser el primero de su chat
+        for comunidad in self.config.comunidades or tuple(self.comunidades):
+            try:
+                chats = await api.chats_recientes(self.client.get_community_client(int(comunidad)), comunidad)
+            except Exception as error:
+                log.warning("No pude ver los chats recientes de %s: %s", comunidad, error)
+                continue
+            for chat in chats:
+                cuando = leer_fecha_iso(chat.get("latestActivityTime")) or 0
+                if chat.get("threadId") and cuando >= ahora - c.ANTIGUEDAD_RECUPERABLE:
+                    anterior = candidatos.get(chat["threadId"], (0, int(comunidad)))
+                    candidatos[chat["threadId"]] = (max(cuando, anterior[0]), anterior[1])
+        activos = sorted(((cuando, chat_id, com_id) for chat_id, (cuando, com_id) in candidatos.items()),
+                         reverse=True)[:c.CHATS_A_REVISAR]
+        if activos:
+            log.info("Reconectado: miro si se perdió algún mensaje en %s chats", len(activos))
+        for _, chat_id, com_id in activos:
+            sub_client = self.client.get_community_client(com_id)
+            await self.recuperar_del_historial(sub_client, com_id, chat_id)
+
+    async def recuperar_del_historial(self, sub_client, com_id, chat_id: str) -> int:
+        """Atiende los mensajes recientes de un chat que no llegaron por el websocket. Los que ya
+        se vieron se saltan. Devuelve cuántos atendió."""
         try:
-            recientes = await api.historial(event.sub_client, event.comId, chat_id, c.MENSAJES_A_RECUPERAR)
+            recientes = await api.historial(sub_client, com_id, chat_id, c.MENSAJES_A_RECUPERAR)
         except Exception as error:
-            log.warning("No pude buscar en el historial un mensaje con enlace de %s: %s", chat_id, error)
-            return
+            log.warning("No pude mirar el historial de %s: %s", chat_id, error)
+            return 0
         limite = time.time() - c.ANTIGUEDAD_RECUPERABLE
+        recuperados = 0
         #del más antiguo al más nuevo, para atenderlos en orden
         for datos in reversed(recientes):
             if datos.get("messageId") in self.ids_vistos:
@@ -174,9 +228,12 @@ class Mensajes(Moderacion):
             escrito = leer_fecha_iso(datos.get("createdTime"))
             if escrito is None or escrito < limite:
                 continue
-            log.info("Mensaje con enlace recuperado del historial de %s", chat_id)
+            recuperados += 1
             mensaje = {**datos, "threadId": datos.get("threadId") or chat_id}
-            await self.al_recibir_mensaje(Event({"ndcId": event.comId, "chatMessage": mensaje}, self.client))
+            await self.al_recibir_mensaje(Event({"ndcId": com_id, "chatMessage": mensaje}, self.client))
+        if recuperados:
+            log.info("Recuperados %s mensajes perdidos del historial de %s", recuperados, chat_id)
+        return recuperados
 
     async def al_recibir_mensaje(self, event):
         if self.debe_ignorar(event):
@@ -241,6 +298,8 @@ class Mensajes(Moderacion):
         self.db.registrar_mensaje(event.comId, autor.userId, autor.nickname)
         resumen.contar_mensaje(self.db, event.comId, autor.userId, autor.nickname)
         self.actividad.registrar(msg.chatId, autor.userId)
+        #por si se corta el websocket: dónde se estaba hablando, para buscar lo perdido
+        self.chats_recientes[msg.chatId] = (event.comId, time.time())
         if str(event.comId) not in self.comunidades:
             #así quien monta su Bigotes ve el ID que poner en BOT_COMUNIDAD_ID
             log.info("Trabajando en la comunidad %s", event.comId)

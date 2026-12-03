@@ -62,7 +62,7 @@ class TestAjustes(unittest.TestCase):
 
     def test_valores_malos(self):
         for texto in ["!config tarjetas quizas", "!config espera mucho", "!config espera 9999",
-                      "!config normas no-es-enlace", "!config tag-presentacion no-es-enlace",
+                      "!config normas no-es-enlace", "!config tag-presentacion no/es/enlace",
                       "!config zona-horaria Marte/Base"]:
             self.assertTrue(self.c(texto).startswith("Ese valor no sirve"), texto)
         self.assertEqual(self.c("!config nada si"), textos.CONFIG_NO_EXISTE.format(clave="nada"))

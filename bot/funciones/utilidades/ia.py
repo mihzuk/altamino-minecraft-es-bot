@@ -101,17 +101,19 @@ class IA:
         return self._memoria.setdefault(chat_id, deque(maxlen=MEMORIA_MENSAJES))
 
     async def preguntar(self, chat_id: str, nick: str | None, pregunta: str, modelo: str,
-                        personalidad: str | None = None, recordar: bool = True) -> str:
+                        personalidad: str | None = None, recordar: bool = True,
+                        max_tokens: int = 600, maximo: int = MAXIMO_RESPUESTA) -> str:
         """La respuesta de Bigotes, con la personalidad del tema de la comunidad (si no se da,
         la de siempre). Si recordar es False, hace una consulta aislada sin leer ni guardar
-        historial. Lanza ErrorIA si el servicio falla."""
+        historial. max_tokens y maximo (en letras) dejan escribir más largo que en una charla,
+        como en el blog de presentación. Lanza ErrorIA si el servicio falla."""
         historial = self._historial(chat_id) if recordar else None
         mensaje = {"role": "user", "content": f"{nick or 'Alguien'}: {pregunta}"}
         cuerpo = {
             "model": modelo,
             "messages": [{"role": "system", "content": self._fija or personalidad or self.personalidad},
                          *(historial or ()), mensaje],
-            "max_completion_tokens": 600,
+            "max_completion_tokens": max_tokens,
             "temperature": 0.8,
         }
         if any(nombre in modelo for nombre in _RAZONADORES):
@@ -135,7 +137,7 @@ class IA:
         respuesta = re.sub(r"<think>.*?</think>", "", respuesta, flags=re.DOTALL).strip()
         if not respuesta:
             raise ErrorIA("fallo", "respuesta vacía")
-        respuesta = respuesta[:MAXIMO_RESPUESTA]
+        respuesta = respuesta[:maximo]
         if historial is not None:
             historial.append(mensaje)
             historial.append({"role": "assistant", "content": respuesta})
@@ -145,7 +147,8 @@ class IA:
 
 async def charlar(db, ajustes, cerebro: IA | None, com_id: str, chat_id: str, autor_id: str,
                   nick: str | None, pregunta: str, instrucciones: str | None = None,
-                  recordar: bool = True) -> str | None:
+                  recordar: bool = True, max_tokens: int = 600,
+                  maximo: int = MAXIMO_RESPUESTA) -> str | None:
     """Responde usando la IA habilitada y los límites diarios de la comunidad."""
     if cerebro is None or ajustes is None or not ajustes.si("ia"):
         return None
@@ -162,7 +165,7 @@ async def charlar(db, ajustes, cerebro: IA | None, com_id: str, chat_id: str, au
         if instrucciones:
             personalidad += "\n\n" + instrucciones
         respuesta = await cerebro.preguntar(chat_id, nick, pregunta, ajustes.valor("ia-modelo"), personalidad,
-                                            recordar=recordar)
+                                            recordar=recordar, max_tokens=max_tokens, maximo=maximo)
     except ErrorIA as error:
         log.warning("La IA no contestó: %s", error)
         return textos.IA_SATURADA if error.tipo == "limite" else textos.IA_FALLO

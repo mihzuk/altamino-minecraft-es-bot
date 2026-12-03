@@ -19,6 +19,9 @@ from bot.nucleo.temas import GENERICO, TEMAS
 
 #prefijo de las claves en la tabla de ajustes
 CLAVE = "config:"
+#una publicación de AltAmino se puede dar solo con su código (lo último del enlace)
+ENLACE_PUBLICACION = "https://altamino.top/p/{codigo}"
+_CODIGO_PUBLICACION = re.compile(r"[A-Za-z0-9_-]{4,40}")
 
 SI = ("si", "sí", "1", "true", "on")
 NO = ("no", "0", "false", "off")
@@ -27,7 +30,7 @@ NO = ("no", "0", "false", "off")
 @dataclass(frozen=True)
 class Ajuste:
     descripcion: str
-    #"si-no", "numero", "enlace", "zona", "texto", "tema", "prefijo" u "opcion"
+    #"si-no", "numero", "enlace", "publicacion", "zona", "texto", "tema", "prefijo" u "opcion"
     tipo: str
     por_defecto: str
     #el campo de Config (.env) que hacía esto antes, si lo había
@@ -52,7 +55,7 @@ GRUPOS = {"comunidad": "Comunidad", "bienvenidas": "Bienvenidas", "bigotes": "Bi
 
 #los de cada apartado que no se deducen del nombre (automod-..., anti-raid-..., ia-...)
 _POR_APARTADO = {
-    "comunidad": {"tema", "normas", "tag-presentacion", "avisos-nivel", "avisos-logros", "salas",
+    "comunidad": {"tema", "normas", "tag-presentacion", "avisos-nivel", "avisos-logros", "salas", "voz",
                   "zona-horaria"},
     "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
     "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
@@ -96,6 +99,7 @@ CORTAS = {
     "en-linea": "punto verde de en línea",
     "blog-bigotes": "su blog, siempre al día",
     "salas": "sala de proyección",
+    "voz": "notas de voz con !voz",
     "likes-blogs": "«me gusta» a blogs nuevos",
     "aceptar-ascensos": "acepta ser curador",
     "invitaciones": "quién me mete en chats",
@@ -145,7 +149,8 @@ AJUSTES: dict[str, Ajuste] = {
     "tema": Ajuste("de qué va la comunidad: " + " o ".join(TEMAS) + " (cambia la moneda, la trivia, los "
                    "datos y los comandos que hay)", "tema", GENERICO),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
-    "tag-presentacion": Ajuste("enlace https:// al tag de presentación de la comunidad", "enlace", ""),
+    "tag-presentacion": Ajuste("enlace al tag de presentación de la comunidad (o solo su código, lo último "
+                               "del enlace)", "publicacion", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
     "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "
                             "curador o líder)", "si-no", "no"),
@@ -161,6 +166,8 @@ AJUSTES: dict[str, Ajuste] = {
                           "si-no", "no"),
     "salas": Ajuste("abrir la sala de proyección del chat y poner vídeos de YouTube con !poner (música o lo que "
                     "sea; cada móvil reproduce el vídeo)", "si-no", "no"),
+    "voz": Ajuste("decir en una nota de voz lo que se escriba con !voz (sin groserías ni enlaces, con "
+                  "espera entre notas y un máximo al día)", "si-no", "no"),
     "invitaciones": Ajuste("quién puede meterme en un chat invitándome desde la app (también privados y grupos): "
                            "todos, staff (solo líderes y curadores) o nadie", "opcion", "todos",
                            opciones=("todos", "staff", "nadie")),
@@ -205,6 +212,15 @@ def _texto_env(valor) -> str:
     return str(valor)
 
 
+def enlace_publicacion(valor: str) -> str | None:
+    """El enlace de una publicación de AltAmino: tal cual si ya es un enlace, o el completo si
+    solo se dio su código (lo último del enlace, como NqKtYLXx). None si no es ninguna de las dos."""
+    valor = valor.strip()
+    if valor.startswith(("http://", "https://")):
+        return valor if " " not in valor else None
+    return ENLACE_PUBLICACION.format(codigo=valor) if _CODIGO_PUBLICACION.fullmatch(valor) else None
+
+
 def validar(clave: str, valor: str) -> str | None:
     """El valor ya limpio si es válido para ese ajuste, o None si no lo es."""
     ajuste = AJUSTES[clave]
@@ -223,6 +239,8 @@ def validar(clave: str, valor: str) -> str | None:
         return _texto_env(numero) if 0 <= numero <= 600 else None
     if ajuste.tipo == "enlace":
         return valor if valor.startswith(("http://", "https://")) and " " not in valor else None
+    if ajuste.tipo == "publicacion":
+        return enlace_publicacion(valor)
     if ajuste.tipo == "texto":
         return valor if re.fullmatch(r"[\w.:/-]{1,80}", valor) else None
     if ajuste.tipo == "prefijo":

@@ -24,4 +24,5 @@ from bot.funciones.salas.textos import *  # noqa: F403
 from bot.funciones.staff.textos import *  # noqa: F403
 from bot.funciones.temporada.textos import *  # noqa: F403
 from bot.funciones.utilidades.textos import *  # noqa: F403
+from bot.funciones.voz.textos import *  # noqa: F403
 from bot.textos.base import *  # noqa: F403
