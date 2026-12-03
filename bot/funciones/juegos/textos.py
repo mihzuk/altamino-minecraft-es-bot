@@ -1,6 +1,5 @@
 """Consejos, dado, creeper, trivia, 8ball, ruleta, ship y estado de servidores."""
 
-from bot import datos
 from bot.dibujo.estilo import (
     VIÑETA,
     bloque,
@@ -15,8 +14,7 @@ from bot.textos.base import P
 #el consejo elegido se pone debajo de este título
 TITULO_CONSEJO = seccion("Consejo de Bigotes")
 
-#los consejos están en el consejos.json de cada tema
-CONSEJOS = datos.cargar("consejos")["consejos"]
+#los consejos están en el consejos.json de cada tema (!consejo los lee de ahí)
 
 DADO = "Empujo el dado con la patita y... ¡te salió un {numero}!"
 
@@ -60,7 +58,7 @@ TRIVIA_TIEMPO = bloque(
 
 
 #juegos rápidos
-BOLA_FORMATO = f"Hazme una pregunta: {P}8ball ¿Encontraré diamantes hoy?"
+BOLA_FORMATO = f"Hazme una pregunta: {P}8ball ¿Me irá bien hoy?"
 
 
 def bola_magica(pregunta: str, respuesta: str) -> str:

@@ -17,7 +17,7 @@ from bot.textos.base import P
 ENCUESTA_FORMATO = bloque(
     seccion("Cómo hacer una encuesta"),
     f"Escribe {P}encuesta, la pregunta y de 2 a 6 opciones, separadas con /",
-    f"Por ejemplo: {P}encuesta ¿Mejor bioma? / Jungla / Desierto / Taiga",
+    f"Por ejemplo: {P}encuesta ¿Mejor estación? / Primavera / Verano / Invierno",
 )
 ENCUESTA_EN_MARCHA = f"Ya hay una encuesta en este chat. Mira cómo va con {P}resultados."
 ENCUESTA_NINGUNA = f"No hay ninguna encuesta abierta en este chat. Crea una con {P}encuesta."
@@ -242,7 +242,7 @@ def resumen_semanal(activos: list[tuple[str, int]], mensajes: int, nuevos: int,
 
 #reto semanal de construcción
 RETO_SIN_CHAT = f"No hay reto semanal en esta comunidad. El staff puede empezarlo con {P}desafio aquí."
-RETO_ESPERA = "El reto de esta semana empieza hoy a las 10:00. ¡Ve preparando los bloques!"
+RETO_ESPERA = "El reto de esta semana empieza hoy a las 10:00. ¡Ve preparando tus ideas!"
 RETO_AQUI = "Hecho: cada lunes propondré aquí un reto de construcción."
 RETO_QUITADO = "Hecho: ya no hay reto semanal. Lo que estaba en marcha se queda sin premio."
 RETO_TEMA_OK = "Hecho: el tema de esta semana ahora es «{tema}»."

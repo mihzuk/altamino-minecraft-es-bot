@@ -13,7 +13,7 @@ from bot.dibujo.estilo import (
 from bot.textos.base import P
 
 #economía
-DIARIO_YA = "Ya has cobrado hoy. Vuelve mañana, que los aldeanos no regalan esmeraldas dos veces."
+DIARIO_YA = "Ya has cobrado hoy. Vuelve mañana, que el gato guardián no paga dos veces."
 
 
 def diario(esmeraldas: int, racha: int, total: int) -> str:
@@ -82,7 +82,7 @@ CRAFTEAR_OK = "Crafteado: {cosa} (gastas {gasto})."
 CRAFTEAR_HERRAMIENTA = f"¡Has crafteado {{herramienta}}! Desde ahora te irá mejor al usar {P}{{accion}}."
 CRAFTEAR_ESCUDO = "¡Has crafteado un escudo! Cuando un jefe contraataque, a veces lo pararás."
 
-DAR_FORMATO = f"Escribe a quién y cuánto: {P}dar @alguien 50 o {P}dar @alguien 3 diamante"
+DAR_FORMATO = f"Escribe a quién y cuánto: {P}dar @alguien 50"
 DAR_A_TI_MISMO = "Darte cosas a ti mismo no cambia nada. Bigotes lo ha comprobado."
 DAR_A_BIGOTES = "Gracias, pero los gatos no usan esmeraldas. Con un pescado me apaño."
 DAR_NO_TIENES = "No tienes tantas: {cosa}."
@@ -112,7 +112,7 @@ def tienda(titulos, mascotas, tienes: str) -> str:
 
 
 _SECCIONES_TARJETA = {
-    "fondo": ("Fondos para tu perfil", "fondo nether"),
+    "fondo": ("Fondos para tu perfil", "fondo oceano"),
     "marco": ("Marcos para tu foto", "marco oro"),
 }
 
@@ -133,7 +133,7 @@ def tienda_tarjeta(tipo: str, articulos, tienes: str) -> str:
 COMPRAR_FORMATO = f"¿Qué quieres comprar? Mira la {P}tienda y escribe {P}comprar lobo"
 COMPRAR_YA = "Ya tienes {nombre}."
 COMPRAR_EXCLUSIVO = "«{nombre}» no se vende: se gana {como}."
-COMPRAR_POBRE = "{nombre} cuesta {precio} esmeraldas y tienes {tienes}. ¡A minar!"
+COMPRAR_POBRE = "{nombre} cuesta {precio} esmeraldas y tienes {tienes}. ¡Pásate por el !diario!"
 COMPRAR_TITULO = "¡Comprado! Desde ahora en tu perfil pone «{nombre}»."
 COMPRAR_MASCOTA = f"¡Comprado! Tu nueva mascota: {{nombre}}. Llámala con {P}mascota."
 COMPRAR_FONDO = f"¡Comprado! Tu tarjeta ya luce el fondo «{{nombre}}». Mírala con {P}perfil."

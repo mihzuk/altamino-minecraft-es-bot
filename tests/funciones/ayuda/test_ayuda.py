@@ -4,7 +4,7 @@ import re
 import unicodedata
 import unittest
 
-from bot import comandos, textos
+from bot import comandos, datos, textos
 from bot.dibujo import estilo
 from bot.funciones.comunidad import normas
 from tests.ayudantes import (
@@ -20,7 +20,7 @@ class TestComandos(unittest.TestCase):
         self.assertEqual(responder("!reglas"), textos.reglas(normas.lista(nueva_db(), "123")))
         consejo = responder("!consejo")
         self.assertTrue(consejo.startswith(textos.TITULO_CONSEJO))
-        self.assertIn(consejo.split("\n", 1)[1], textos.CONSEJOS)
+        self.assertIn(consejo.split("\n", 1)[1], datos.cargar("consejos")["consejos"])
         self.assertEqual(responder("!creeper"), textos.CREEPER)
 
     def test_dado_entre_1_y_6(self):

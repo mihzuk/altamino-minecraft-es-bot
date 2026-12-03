@@ -87,7 +87,7 @@ def sugerencia_resuelta(numero: int, nombre: str, texto: str, aceptada: bool, no
 
 
 #la IA (!bigotes y las menciones)
-IA_USO = f"Pregúntame algo así: {P}bigotes cómo hago un portal al Nether"
+IA_USO = f"Pregúntame algo así: {P}bigotes cuéntame un dato curioso"
 IA_APAGADA = f"Ahora mismo solo hablo con comandos, miau. El staff puede despertar mi IA con {P}config ia si."
 IA_SIN_CLAVE = "Mi IA está encendida, pero aún no tiene su clave. Avísale a quien cuida de mí. ᓚᘏᗢ"
 IA_LIMITE_PERSONA = "Por hoy ya me has hecho {limite} preguntas, {nombre}. ¡Mañana más, miau!"

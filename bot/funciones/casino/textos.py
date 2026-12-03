@@ -4,7 +4,7 @@ from bot.dibujo.estilo import bloque, centrado
 from bot.textos.base import P
 
 APUESTA_MALA = "La apuesta tiene que ser un número de {minimo} a {maximo} esmeraldas."
-SIN_FONDOS = "No tienes {cantidad} esmeraldas. ¡A minar!"
+SIN_FONDOS = "No tienes {cantidad} esmeraldas. ¡Pásate por el !diario!"
 RUEDA_YA = "Ya has girado la rueda hoy. Vuelve en {cuando}."
 BLACKJACK_EN_MARCHA = "Ya tienes una mano de blackjack en marcha: escribe pedir o plantarse."
 BLACKJACK_FORMATO = f"¿Cuánto apuestas? {P}blackjack 50"

@@ -52,7 +52,7 @@ CLAN_LLENO = "El clan está lleno ({plazas} plazas). Subid de nivel donando al b
 CLAN_INVITACION = (f"{{de}} invita a {{para}} al clan {{clan}}. Tienes {{minutos}} minutos para {P}aceptar o "
                    f"{P}rechazar.")
 CLAN_INVITACION_NO = "{nombre} no quiere unirse a {clan} por ahora."
-CLAN_BIENVENIDA = "¡{nombre} se une al clan {clan}! Bienvenido/a a la aldea."
+CLAN_BIENVENIDA = "¡{nombre} se une al clan {clan}! Bienvenido/a a casa."
 CLAN_SALIDA = "Te vas del clan {clan}. ¡Suerte en tus aventuras!"
 CLAN_NUEVO_JEFE = "Te vas del clan {clan}. Ahora su jefe es {jefe}."
 CLAN_DISUELTO = "Eras el último miembro: el clan {clan} desaparece."

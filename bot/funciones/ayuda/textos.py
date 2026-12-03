@@ -57,19 +57,19 @@ SECCIONES_AYUDA = {
         (f"{P}acariciar", "@alguien: como a un lobo"),
         (f"{P}chocar", "@alguien: chocad esos cinco"),
         (f"{P}saludar", "@alguien: hola desde una torre"),
-        (f"{P}regalar", "@alguien: un diamante o algo mejor"),
+        (f"{P}regalar", "@alguien: un regalo sorpresa"),
         (f"{P}pastel", "@alguien: compartid un pastel"),
         (f"{P}proteger", "@alguien: fuera, creepers"),
         (f"{P}domesticar", "@alguien: un hueso y listo"),
         (f"{P}golpear", "@alguien: con espada de madera"),
-        (f"{P}empujar", "@alguien: al lago, no a la lava"),
+        (f"{P}empujar", "@alguien: al lago, con cariño"),
         (f"{P}flecha", "@alguien: de juguete, tranquilo"),
         (f"{P}bola", "@alguien: bola de nieve"),
         (f"{P}bailar", "también llorar, dormir, comer..."),
         (f"{P}casarse", "@alguien: pide matrimonio"),
         (f"{P}bloquear", "@alguien: que no te haga roleplay"),
     ]),
-    "economia": ("Economía", "esmeraldas, minar y vender", [
+    "economia": ("Economía", "esmeraldas, diario y tienda", [
         (f"{P}diario", "esmeraldas gratis cada día"),
         (f"{P}minar", "piedra, hierro, diamantes..."),
         (f"{P}pescar", "peces y alguna sorpresa"),
@@ -96,7 +96,7 @@ SECCIONES_AYUDA = {
         (f"{P}tienda", "títulos y mascotas a la venta"),
         (f"{P}comprar", "lobo, leyenda..."),
         (f"{P}mascota", "tu mascota hace algo"),
-        (f"{P}dar", "@alguien 50, o 3 diamante"),
+        (f"{P}dar", "@alguien 50: regala esmeraldas"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
     "coleccion": ("Colección de mobs", "explora y colecciona todos los mobs", [
@@ -124,7 +124,7 @@ SECCIONES_AYUDA = {
         (f"{P}perfil", "tu tarjeta"),
         (f"{P}tienda fondos", "paisajes para tu tarjeta"),
         (f"{P}tienda marcos", "marcos para tu foto"),
-        (f"{P}vistazo", "fondo nether: pruébatelo antes"),
+        (f"{P}vistazo", "fondo oceano: pruébatelo antes"),
         (f"{P}fondo", "cambia el fondo de tu tarjeta"),
         (f"{P}marco", "cambia el marco de tu foto"),
         (f"{P}titulo", "el título que sale bajo tu nombre"),
@@ -244,9 +244,9 @@ DETALLES_AYUDA = {
     "top-mensajes": "Los que más mensajes han escrito con Bigotes delante.",
     "top-quiz": "Sale cuando haya quizzes en la comunidad.",
     "trivia": "Responde con la letra (a, b, c, d) o con la respuesta. Solo vale tu primer "
-              f"intento y hay 30 segundos. Por temas: {P}trivia mobs, bloques, mundo, redstone, crafteo "
-              "o historia.",
-    "encuesta": f"{P}encuesta ¿Mejor bioma? / Jungla / Desierto. De 2 a 6 opciones.",
+              f"intento y hay 30 segundos. Por temas: {P}trivia historia, por ejemplo "
+              "(cada comunidad tiene los suyos).",
+    "encuesta": f"{P}encuesta ¿Mejor estación? / Verano / Invierno. De 2 a 6 opciones.",
     "votar": f"{P}votar 2 o {P}votar desierto. {P}resultados para ver cómo va y {P}cerrar "
              "para acabarla (quien la creó o el staff).",
     "participar": f"Te apunta al sorteo abierto. {P}sorteo te dice el premio y cuánto falta.",
@@ -313,7 +313,7 @@ DETALLES_AYUDA = {
                 f"{P}recetas para ver qué necesitas.",
     "misiones": "Tres misiones cada día, distintas para cada uno. Al completarlas ganas "
                 "esmeraldas sin hacer nada más.",
-    "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo nether. Lo que compras se "
+    "comprar": f"{P}comprar lobo, {P}comprar leyenda o {P}comprar fondo oceano. Lo que compras se "
                f"pone solo; con {P}titulo, {P}mascota, {P}fondo y {P}marco cambias entre los que tengas.",
     "titulo": f"{P}titulo enseña los tuyos. {P}titulo leyenda se pone ese y {P}titulo quitar lo quita.",
     "expedicion": f"{P}expedicion mina (o nether, o end) te lleva de aventura: 3 encuentros y en cada uno "
@@ -331,7 +331,7 @@ DETALLES_AYUDA = {
             f"pueden sacar). {P}clan salir para irte. {P}clan @alguien enseña el clan de otro.",
     "clanes": "Los clanes compiten con los puntos de temporada de sus miembros. Al acabar el mes, cada "
               "miembro del mejor clan gana 300 esmeraldas.",
-    "temporada": "Cada mes es una temporada: jugar da puntos (trivia, jefes, mobs nuevos, misiones, "
+    "temporada": "Cada mes es una temporada: jugar da puntos (trivia, jefes, la colección, misiones, "
                  "cosechas, cuidar a Bigotes, el reto semanal) y con ellos cobras los premios del pase. Al "
                  "acabar el mes, el podio gana esmeraldas y los puntos vuelven a cero.",
     "gatito": "Bigotes es la mascota de toda la comunidad: tiene comida, ánimo y pelo, que bajan con "
@@ -360,7 +360,7 @@ DETALLES_AYUDA = {
                     f"enderman. Tiene 2 minutos para {P}aceptar o {P}rechazar.",
     "favorito": f"{P}favorito creeper pone a tu mob favorito en tu tarjeta de {P}perfil. "
                 f"{P}favorito quitar lo quita.",
-    "fondo": f"{P}fondo enseña los tuyos. {P}fondo nether se pone ese y {P}fondo quitar vuelve al "
+    "fondo": f"{P}fondo enseña los tuyos. {P}fondo oceano se pone ese y {P}fondo quitar vuelve al "
              f"fondo de tu perfil de AltAmino. Se compran en la {P}tienda fondos.",
     "marco": f"{P}marco enseña los tuyos. {P}marco oro se pone ese y {P}marco quitar lo quita. "
              f"Se compran en la {P}tienda marcos.",
@@ -369,10 +369,10 @@ DETALLES_AYUDA = {
                  f"{P}insignias auto vuelve a las últimas.",
     "armario": "Todo lo que tienes para tu perfil: títulos, mascotas, fondos y marcos. Lo puesto "
                "lleva ✓.",
-    "vistazo": f"{P}vistazo fondo nether o {P}vistazo marco oro: te enseño tu tarjeta con eso "
+    "vistazo": f"{P}vistazo fondo oceano o {P}vistazo marco oro: te enseño tu tarjeta con eso "
                "puesto, para que lo veas antes de comprarlo.",
     "mascota": f"{P}mascota hace que tu mascota haga algo. {P}mascota lobo cambia a otra de las tuyas.",
-    "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. {P}dar @alguien 3 diamante le da materiales. "
+    "dar": f"{P}dar @alguien 50 le da 50 esmeraldas. Si tienes materiales, también se regalan. "
            "Cada día se puede regalar como mucho el valor de 1.000 esmeraldas.",
     "mercado": f"{P}mercado enseña las ofertas. {P}mercado vender diamante 3 100 pone 3 diamantes "
                f"a la venta por 100 esmeraldas. {P}mercado comprar 2 compra la oferta #2 y "
@@ -398,7 +398,7 @@ DETALLES_AYUDA = {
              "mensajes desde hace 30 días (nunca del chat donde lo escribes ni de los que tienen algo con «aquí»).",
     "ship": f"{P}ship @a @b mira cuánto pegan dos personas. Con una sola mención, tú y esa "
             "persona. El resultado de cada pareja es siempre el mismo, así que no vale repetir.",
-    "8ball": f"{P}8ball ¿Encontraré diamantes hoy? y la bola mágica de Bigotes te responde.",
+    "8ball": f"{P}8ball ¿Me irá bien hoy? y la bola mágica de Bigotes te responde.",
     "bailar": f"Acciones sin mención: {P}bailar, {P}llorar, {P}dormir, {P}comer, {P}saltar y "
               f"{P}construir.",
     "casarse": f"{P}casarse @alguien. Tiene 5 minutos para {P}aceptar o {P}rechazar. "
