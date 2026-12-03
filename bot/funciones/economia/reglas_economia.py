@@ -267,7 +267,7 @@ TIENDA = {
     "marco_hierro": Articulo("Marco de hierro", 800, "marco"),
     "marco_oro": Articulo("Marco de oro", 1500, "marco"),
     "marco_diamante": Articulo("Marco brillante", 3000, "marco"),
-    "marco_obsidiana": Articulo("Marco de ónice", 6000, "marco"),
+    "marco_obsidiana": Articulo("Marco de medianoche", 6000, "marco"),
     "marco_dragon": Articulo("Marco del dragón", 0, "marco", exclusivo=True, se_gana=DRAGON),
     "marco_coleccionista": Articulo("Marco de coleccionista", 0, "marco", exclusivo=True, se_gana=COLECCION),
 }
