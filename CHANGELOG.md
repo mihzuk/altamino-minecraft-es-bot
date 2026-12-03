@@ -2,6 +2,22 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.3.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.2...v1.3.0) (2026-12-03)
+
+
+### Novedades
+
+* la sala de proyección pide que Bigotes sea anfitrión o coanfitrión ([52d1be0](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/52d1be06beda4c8d114e10be821f62e025d07c04))
+* quitar vídeos de la cola y cerrar la sala sola si no suena nada ([51dc5cf](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/51dc5cfa6a0041e0771462c68538c484098b367b))
+* respuestas de la sala de proyección con la estética de Bigotes ([fafa992](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/fafa992992bfe3dc4c9e2a7dcb3820faea177a68))
+* sala de proyección con vídeos de YouTube ([1587048](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/15870482b8d64b19a05cce825d07f5743b969abb))
+* sala de proyección con vídeos de YouTube ([70d88fd](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/70d88fde827c17bed424ad02ef7bcff2842a5841))
+
+
+### Arreglos
+
+* avisar al arrancar si dos comandos tienen el mismo nombre ([f6318d9](https://github.com/mihzuk/altamino-minecraft-es-bot/commit/f6318d92637fa971bd5801cf6d22e54a99930ad5))
+
 ## [1.2.2](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.1...v1.2.2) (2026-12-02)
 
 
