@@ -350,11 +350,19 @@ ESCENAS: dict[str, Escena] = {
          _sol(680, 18, 96, (70, 130, 230), (40, 86, 190))),
         oscura=True,
     ),
+    #la ciudad en llamas del futuro de Silver (Silver, Blaze e Infinite)
+    "crisis_city": Escena(
+        "Crisis City", ((40, 12, 16), (150, 60, 30)),
+        (Bloque(_METAL, motas=((255, 140, 40),), prob_motas=0.04), Bloque(_BASALTO), Bloque(_METAL)),
+        (_montanas((38, 26, 30), 50, 140, 20, 0.0),
+         _particulas(70, ((255, 150, 40), (255, 90, 20)), 4, 0.2, 1.0)),
+        oscura=True,
+    ),
 }
 
 
 #los de Sonic (sus jefes y su colección): salen en las tarjetas, pero no se venden como fondo de perfil
-NO_SE_VENDEN = frozenset({"green_hill", "espacio"})
+NO_SE_VENDEN = frozenset({"green_hill", "espacio", "crisis_city"})
 
 
 def dibujar(lienzo: Image.Image, clave: str, alto: int) -> Escena:
