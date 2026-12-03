@@ -3,13 +3,13 @@
   "include-v-in-tag": true,
   "include-component-in-tag": false,
   "pull-request-header": "Próxima versión de Bigotes. Al fusionar este pull request se publica con estas novedades.",
-  "pull-request-footer": "Historial completo en [CHANGELOG.md](https://github.com/mihzuk/altamino-minecraft-es-bot/blob/main/CHANGELOG.md).",
+  "pull-request-footer": "Historial completo en [CHANGELOG.md](https://github.com/mihzuk/bigotes-bot/blob/main/CHANGELOG.md).",
   "label": "versión: pendiente",
   "release-label": "versión: publicada",
   "packages": {
     ".": {
       "release-type": "python",
-      "package-name": "altamino-minecraft-es-bot",
+      "package-name": "bigotes-bot",
       "changelog-path": "CHANGELOG.md",
       "pull-request-title-pattern": "chore: versión ${version}",
       "changelog-sections": [

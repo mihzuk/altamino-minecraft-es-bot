@@ -4,7 +4,7 @@
 
 Si encuentras algo que podría exponer las credenciales del bot o permitir que alguien lo controle,
 **no abras un issue público**. Usa
-[Report a vulnerability](https://github.com/mihzuk/altamino-minecraft-es-bot/security/advisories/new)
+[Report a vulnerability](https://github.com/mihzuk/bigotes-bot/security/advisories/new)
 para avisar en privado.
 
 ## Si has subido tu .env por error

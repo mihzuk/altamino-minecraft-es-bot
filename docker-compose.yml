@@ -3,7 +3,7 @@
 #docker compose pull && docker compose up -d → actualizarlo a la última versión
 services:
   bigotes:
-    image: ghcr.io/mihzuk/altamino-minecraft-es-bot:latest
+    image: ghcr.io/mihzuk/bigotes-bot:latest
     #para construirla desde el código en vez de descargarla: docker compose up -d --build
     build: .
     env_file: .env
