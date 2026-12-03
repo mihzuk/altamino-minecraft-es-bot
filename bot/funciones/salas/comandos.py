@@ -1,4 +1,4 @@
-"""Sala de proyección: !proyectar, !poner, !cola, !siguiente, !pausa y !reanudar.
+"""Sala de proyección: !proyectar, !poner, !cola, !quitar, !siguiente, !pausa y !reanudar.
 
 Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea).
 Viene apagada: se enciende por comunidad con !config salas si.
@@ -36,7 +36,7 @@ async def _poner(ctx: Contexto, consulta: str) -> str:
         return textos.PONER_BUSCANDO_NADA
     try:
         sala = await ctx.salas.abrir(ctx.cliente, ctx.com_id, ctx.chat_id, ctx.autor_id)
-        delante = await ctx.salas.poner(ctx.cliente, sala, video)
+        delante = await ctx.salas.poner(ctx.cliente, sala, video, ctx.autor_id)
     except Exception as error:
         log.error("No pude poner un vídeo en la sala de %s: %s", ctx.chat_id, error)
         return textos.SALAS_SIN_CONEXION
@@ -94,8 +94,32 @@ def _cola(ctx: Contexto) -> str:
     if sala is None:
         return textos.SALA_NO_ABIERTA
     actual = sala.actual()
-    return textos.cola_sala(actual.titulo if actual and not sala.parada else None, not sala.sonando,
+    return textos.cola_sala(actual.titulo if actual else None, not sala.sonando,
                             [v.titulo for v in sala.siguientes()])
+
+
+@comando("quitar", mira_staff=True)
+async def _quitar(ctx: Contexto) -> str:
+    """!quitar 2 quita el número 2 de !cola (quien lo puso o el staff)."""
+    if (aviso := _no_disponible(ctx)) is not None:
+        return aviso
+    assert ctx.salas is not None and ctx.cliente is not None
+    sala = _sala(ctx)
+    if sala is None:
+        return textos.SALA_NO_ABIERTA
+    if len(ctx.args) != 1 or not ctx.args[0].isdigit():
+        return textos.QUITAR_USO
+    numero = int(ctx.args[0])
+    if not 1 <= numero < len(sala.cola):
+        return textos.QUITAR_NO_EXISTE
+    if not ctx.es_staff and sala.cola[numero].autor != ctx.autor_id:
+        return textos.QUITAR_NO_ES_TUYO
+    try:
+        quitado = await ctx.salas.quitar(ctx.cliente, sala, numero)
+    except Exception as error:
+        log.error("No pude quitar un vídeo de la sala de %s: %s", ctx.chat_id, error)
+        return textos.SALAS_SIN_CONEXION
+    return textos.QUITAR_OK.format(titulo=quitado.video.titulo) if quitado else textos.QUITAR_NO_EXISTE
 
 
 async def _controlar(ctx: Contexto, accion: str) -> str:

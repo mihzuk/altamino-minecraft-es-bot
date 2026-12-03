@@ -1,4 +1,4 @@
-"""Sala de proyección: !proyectar, !poner, !cola, !siguiente, !pausa y !reanudar."""
+"""Sala de proyección: !proyectar, !poner, !cola, !quitar, !siguiente, !pausa y !reanudar."""
 
 from bot.dibujo.estilo import VIÑETA, bloque, seccion
 from bot.textos.base import P
@@ -23,6 +23,12 @@ PAUSA_NADA = "No hay nada sonando que pausar."
 REANUDAR_OK = "▶️ Seguimos."
 REANUDAR_NADA = "No hay nada en pausa."
 SIGUIENTE_SOLO = "▶️ Ahora suena: {titulo}"
+QUITAR_USO = f"Así: {P}quitar y el número del vídeo en {P}cola (por ejemplo {P}quitar 2)."
+QUITAR_NO_EXISTE = f"No hay ningún vídeo con ese número en la cola. Míralos con {P}cola."
+QUITAR_NO_ES_TUYO = "Solo quien puso ese vídeo o el staff pueden quitarlo."
+QUITAR_OK = "Quitado de la cola: {titulo}"
+SALA_CERRADA_INACTIVA = f"📽️ Cerré la sala porque no sonaba nada. Vuelve a abrirla cuando quieras con {P}poner. ᓚᘏᗢ"
+SALA_CERRADA_PAUSA = f"📽️ Cerré la sala porque llevaba mucho rato en pausa. Vuelve a abrirla con {P}poner. ᓚᘏᗢ"
 
 
 def cola_sala(actual: str | None, en_pausa: bool, siguientes: list[str]) -> str:

@@ -238,13 +238,14 @@ Y vuelve a encender el bot. Tus datos (la base de datos en `datos/`) y tu `.env`
 
 ### Sala de proyección
 
-Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea). Cada móvil reproduce el vídeo por su cuenta: Bigotes solo manda la lista, no descarga nada. Viene apagada; el staff la enciende con `!config salas si`.
+Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música o lo que sea). Cada móvil reproduce el vídeo por su cuenta: Bigotes solo manda la lista, no descarga nada. Si no suena nada en 3 minutos (o lleva 10 en pausa), la sala se cierra sola. Viene apagada; el staff la enciende con `!config salas si`.
 
 | Comando | Qué hace |
 |---|---|
 | `!proyectar` | Abre la sala del chat (se entra desde el chat). `!proyectar canción` la abre y la pone; `!proyectar cerrar` la cierra (quien la abrió o el staff) |
 | `!poner` | `!poner nostalgia minecraft` busca en YouTube y lo pone (también vale el enlace). Si ya suena algo, va a la cola y empieza solo al acabar el anterior |
-| `!cola` | Lo que suena y lo que viene |
+| `!cola` | Lo que suena y lo que viene (los vídeos vistos se quitan solos) |
+| `!quitar` | `!quitar 2` quita el número 2 de `!cola` (quien lo puso o el staff) |
 | `!siguiente` | Pasa al siguiente vídeo de la cola |
 | `!pausa` | Pausa el vídeo; `!reanudar` sigue donde se quedó |
 

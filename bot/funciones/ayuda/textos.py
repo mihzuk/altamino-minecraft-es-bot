@@ -142,6 +142,7 @@ SECCIONES_AYUDA = {
         (f"{P}proyectar", "abre la sala del chat"),
         (f"{P}poner", "canción o enlace de YouTube"),
         (f"{P}cola", "lo que suena y lo que viene"),
+        (f"{P}quitar", "2: quita ese vídeo de la cola"),
         (f"{P}siguiente", "pasa al siguiente vídeo"),
         (f"{P}pausa", "pausa el vídeo"),
         (f"{P}reanudar", "sigue donde se quedó"),
@@ -197,7 +198,8 @@ DETALLES_AYUDA = {
                  f"o el staff). El staff la enciende con {P}config salas si.",
     "poner": f"{P}poner y el nombre de una canción o vídeo lo busca en YouTube y lo pone en la sala (si no hay "
              f"sala, la abre). También vale el enlace. Si ya suena algo, va a la cola y empieza solo al "
-             f"acabar el anterior.",
+             f"acabar el anterior. Si no suena nada en 3 minutos (o 10 en pausa), la sala se cierra sola.",
+    "quitar": f"{P}quitar 2 quita el vídeo número 2 de {P}cola. Solo quien lo puso o el staff.",
     "bienvenida": f"{P}bienvenida (staff) enseña cómo está. {P}bienvenida chat y el texto cambia la del chat, "
                   f"y {P}bienvenida muro la del muro. Puedes usar {{usuario}}, {{normas}} y {{staff}}, y "
                   f"varias líneas. {P}bienvenida probar te la enseña y {P}bienvenida restaurar vuelve a la de "

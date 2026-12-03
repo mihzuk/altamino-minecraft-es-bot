@@ -187,14 +187,18 @@ class Vigilante(Miembros, Cuenta):
                 log.error("No pude dar la pista en %s: %s", chat_id, error)
 
     async def mantener_salas(self) -> None:
-        """Las salas de proyección: avisa a AltAmino de que Bigotes sigue en ellas y, cuando acaba
-        un vídeo, pone el siguiente de la cola y lo anuncia."""
-        for sala, video in await self.salas.mantener(self.client):
+        """Las salas de proyección: avisa a AltAmino de que Bigotes sigue en ellas, pone el
+        siguiente vídeo cuando acaba uno y cierra las que llevan mucho rato quietas (y lo anuncia)."""
+        for suceso in await self.salas.mantener(self.client):
+            if suceso.siguiente is not None:
+                texto = textos.SIGUIENTE_SOLO.format(titulo=suceso.siguiente.titulo)
+            else:
+                texto = textos.SALA_CERRADA_PAUSA if suceso.cerrada == "pausa" else textos.SALA_CERRADA_INACTIVA
             try:
-                await self.enviar(self.client.get_community_client(int(sala.com_id)), sala.chat_id,
-                             textos.SIGUIENTE_SOLO.format(titulo=video.titulo))
+                await self.enviar(self.client.get_community_client(int(suceso.sala.com_id)), suceso.sala.chat_id,
+                             texto)
             except Exception as error:
-                log.error("No pude anunciar el siguiente vídeo en %s: %s", sala.chat_id, error)
+                log.error("No pude avisar en la sala de %s: %s", suceso.sala.chat_id, error)
 
     async def revisar_partidas(self) -> None:
         """Las partidas en las que alguien lleva 5 minutos sin mover: pierde quien tenía el turno."""

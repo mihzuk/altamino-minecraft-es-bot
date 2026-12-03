@@ -75,21 +75,27 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
         self.assertIs(await self.abrir(), sala)
         self.assertEqual(len(self.cliente.enviado), 2)
 
+    async def poner(self, sala, video, autor="uid-steve"):
+        return await self.gestor.poner(self.cliente, sala, video, autor)
+
     async def test_el_primer_video_suena_y_los_demas_van_a_la_cola(self):
         sala = await self.abrir()
-        self.assertEqual(await self.gestor.poner(self.cliente, sala, NOSTALGIA), 0)
-        self.assertEqual(await self.gestor.poner(self.cliente, sala, BATERIA), 1)
+        self.assertEqual(await self.poner(sala, NOSTALGIA), 0)
+        self.assertEqual(await self.poner(sala, BATERIA), 1)
         _, chat, com, videos, indice, sonando = self.cliente.ultima_lista()
         self.assertEqual((chat, com, indice, sonando), ("chat-1", 302, 0, True))
         self.assertEqual(videos, [(NOSTALGIA.id, NOSTALGIA.titulo), (BATERIA.id, BATERIA.titulo)])
 
-    async def test_saltar_pausar_y_reanudar(self):
+    async def test_saltar_quita_el_visto_pausar_y_reanudar(self):
         sala = await self.abrir()
-        await self.gestor.poner(self.cliente, sala, NOSTALGIA)
-        await self.gestor.poner(self.cliente, sala, BATERIA)
+        await self.poner(sala, NOSTALGIA)
+        await self.poner(sala, BATERIA)
         self.assertEqual(await self.gestor.saltar(self.cliente, sala), BATERIA)
-        self.assertEqual(self.cliente.ultima_lista()[4], 1)
+        #el visto ya no está en la lista de la sala
+        self.assertEqual(self.cliente.ultima_lista()[3], [(BATERIA.id, BATERIA.titulo)])
+        #sin siguiente, el que suena sigue
         self.assertIsNone(await self.gestor.saltar(self.cliente, sala))
+        self.assertEqual(sala.actual(), BATERIA)
         self.assertTrue(await self.gestor.pausar(self.cliente, sala))
         self.assertFalse(self.cliente.ultima_lista()[5])
         self.assertFalse(await self.gestor.pausar(self.cliente, sala))
@@ -97,47 +103,90 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.cliente.ultima_lista()[5])
         self.assertFalse(await self.gestor.reanudar(self.cliente, sala))
 
+    async def test_quitar_de_la_cola(self):
+        sala = await self.abrir()
+        await self.poner(sala, NOSTALGIA)
+        await self.poner(sala, BATERIA, autor="uid-alex")
+        await self.poner(sala, SIN_DURACION)
+        self.assertIsNone(await self.gestor.quitar(self.cliente, sala, 0))
+        self.assertIsNone(await self.gestor.quitar(self.cliente, sala, 3))
+        quitado = await self.gestor.quitar(self.cliente, sala, 1)
+        self.assertEqual((quitado.video, quitado.autor), (BATERIA, "uid-alex"))
+        self.assertEqual(sala.siguientes(), [SIN_DURACION])
+        self.assertEqual(self.cliente.ultima_lista()[3], [(NOSTALGIA.id, NOSTALGIA.titulo),
+                                                          (SIN_DURACION.id, SIN_DURACION.titulo)])
+
     async def test_pasa_solo_al_siguiente_al_acabar(self):
         sala = await self.abrir()
-        await self.gestor.poner(self.cliente, sala, NOSTALGIA)
-        await self.gestor.poner(self.cliente, sala, BATERIA)
+        await self.poner(sala, NOSTALGIA)
+        await self.poner(sala, BATERIA)
         self.reloj.ahora += NOSTALGIA.duracion
         self.assertEqual(await self.gestor.mantener(self.cliente), [])
         self.reloj.ahora += proyeccion.MARGEN_FIN
-        self.assertEqual(await self.gestor.mantener(self.cliente), [(sala, BATERIA)])
+        self.assertEqual(await self.gestor.mantener(self.cliente), [proyeccion.Suceso(sala, siguiente=BATERIA)])
         self.assertEqual(sala.actual(), BATERIA)
+        self.assertEqual(sala.siguientes(), [])
 
     async def test_la_pausa_no_cuenta_para_acabar(self):
         sala = await self.abrir()
-        await self.gestor.poner(self.cliente, sala, NOSTALGIA)
-        await self.gestor.poner(self.cliente, sala, BATERIA)
+        await self.poner(sala, NOSTALGIA)
+        await self.poner(sala, BATERIA)
         self.reloj.ahora += 50
         await self.gestor.pausar(self.cliente, sala)
         self.reloj.ahora += 500
         await self.gestor.reanudar(self.cliente, sala)
         self.assertEqual(await self.gestor.mantener(self.cliente), [])
         self.reloj.ahora += 50 + proyeccion.MARGEN_FIN
-        self.assertEqual(await self.gestor.mantener(self.cliente), [(sala, BATERIA)])
+        self.assertEqual(await self.gestor.mantener(self.cliente), [proyeccion.Suceso(sala, siguiente=BATERIA)])
 
     async def test_al_acabar_la_cola_el_siguiente_suena_al_momento(self):
         sala = await self.abrir()
-        await self.gestor.poner(self.cliente, sala, BATERIA)
+        await self.poner(sala, BATERIA)
         self.reloj.ahora += BATERIA.duracion + proyeccion.MARGEN_FIN
         self.assertEqual(await self.gestor.mantener(self.cliente), [])
-        self.assertTrue(sala.parada)
-        self.assertEqual(await self.gestor.poner(self.cliente, sala, NOSTALGIA), 0)
+        self.assertIsNone(sala.actual())
+        self.assertEqual(await self.poner(sala, NOSTALGIA), 0)
         self.assertEqual(sala.actual(), NOSTALGIA)
-        self.assertEqual(self.cliente.ultima_lista()[4], 1)
+        self.assertEqual(self.cliente.ultima_lista()[3], [(NOSTALGIA.id, NOSTALGIA.titulo)])
+
+    async def test_se_cierra_sola_sin_nada_sonando(self):
+        sala = await self.abrir()
+        self.reloj.ahora += proyeccion.INACTIVIDAD - 1
+        self.assertEqual(await self.gestor.mantener(self.cliente), [])
+        self.reloj.ahora += 1
+        self.assertEqual(await self.gestor.mantener(self.cliente), [proyeccion.Suceso(sala, cerrada="inactiva")])
+        self.assertIsNone(self.gestor.de("chat-1"))
+        self.assertEqual(self.cliente.enviado[-1], ("salir", "chat-1", 302))
+
+    async def test_la_inactividad_cuenta_desde_que_acaba_la_cola(self):
+        sala = await self.abrir()
+        await self.poner(sala, BATERIA)
+        self.reloj.ahora += BATERIA.duracion + proyeccion.MARGEN_FIN
+        await self.gestor.mantener(self.cliente)
+        self.reloj.ahora += proyeccion.INACTIVIDAD - 1
+        self.assertEqual(await self.gestor.mantener(self.cliente), [])
+        self.reloj.ahora += 1
+        self.assertEqual(await self.gestor.mantener(self.cliente), [proyeccion.Suceso(sala, cerrada="inactiva")])
+
+    async def test_en_pausa_aguanta_mas(self):
+        sala = await self.abrir()
+        await self.poner(sala, NOSTALGIA)
+        await self.gestor.pausar(self.cliente, sala)
+        self.reloj.ahora += proyeccion.INACTIVIDAD
+        self.assertEqual(await self.gestor.mantener(self.cliente), [])
+        self.reloj.ahora += proyeccion.PAUSA_MAXIMA - proyeccion.INACTIVIDAD
+        self.assertEqual(await self.gestor.mantener(self.cliente), [proyeccion.Suceso(sala, cerrada="pausa")])
 
     async def test_sin_duracion_no_salta_solo(self):
         sala = await self.abrir()
-        await self.gestor.poner(self.cliente, sala, SIN_DURACION)
-        await self.gestor.poner(self.cliente, sala, BATERIA)
+        await self.poner(sala, SIN_DURACION)
+        await self.poner(sala, BATERIA)
         self.reloj.ahora += 100000
         self.assertEqual(await self.gestor.mantener(self.cliente), [])
 
     async def test_latido_para_seguir_en_la_sala(self):
-        await self.abrir()
+        sala = await self.abrir()
+        await self.poner(sala, NOSTALGIA)
         await self.gestor.mantener(self.cliente)
         self.assertNotIn("latido", [d[0] for d in self.cliente.enviado])
         self.reloj.ahora += proyeccion.LATIDO
@@ -147,11 +196,11 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
     async def test_cola_llena(self):
         sala = await self.abrir()
         for _ in range(proyeccion.MAXIMO_COLA):
-            self.assertIsNotNone(await self.gestor.poner(self.cliente, sala, BATERIA))
-        self.assertIsNone(await self.gestor.poner(self.cliente, sala, BATERIA))
+            self.assertIsNotNone(await self.poner(sala, BATERIA))
+        self.assertIsNone(await self.poner(sala, BATERIA))
         #los ya vistos dejan sitio
         await self.gestor.saltar(self.cliente, sala)
-        self.assertIsNotNone(await self.gestor.poner(self.cliente, sala, NOSTALGIA))
+        self.assertIsNotNone(await self.poner(sala, NOSTALGIA))
 
     async def test_cerrar(self):
         await self.abrir()
@@ -225,6 +274,21 @@ class TestComandos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.responder("!pausa"), textos.PAUSA_OK)
         self.assertEqual(await self.responder("!reanudar"), textos.REANUDAR_OK)
 
+    async def test_quitar_solo_quien_lo_puso_o_el_staff(self):
+        self.ajustes.poner("salas", "si")
+        await self.responder("!poner nostalgia")
+        self.encontrado = BATERIA
+        await self.responder("!poner bateria", autor_id="uid-alex")
+        await self.responder("!poner bateria", autor_id="uid-alex")
+        self.assertEqual(await self.responder("!quitar"), textos.QUITAR_USO)
+        self.assertEqual(await self.responder("!quitar 9"), textos.QUITAR_NO_EXISTE)
+        self.assertEqual(await self.responder("!quitar 1"), textos.QUITAR_NO_ES_TUYO)
+        self.assertEqual(await self.responder("!quitar 1", autor_id="uid-alex"),
+                         textos.QUITAR_OK.format(titulo=BATERIA.titulo))
+        self.assertEqual(await self.responder("!quitar 1", es_staff=True),
+                         textos.QUITAR_OK.format(titulo=BATERIA.titulo))
+        self.assertEqual(await self.responder("!quitar 1"), textos.QUITAR_NO_EXISTE)
+
     async def test_poner_sin_nada_o_sin_resultados(self):
         self.ajustes.poner("salas", "si")
         self.assertEqual(await self.responder("!poner"), textos.PONER_USO)
@@ -243,7 +307,7 @@ class TestComandos(unittest.IsolatedAsyncioTestCase):
 
     async def test_sin_sala_abierta(self):
         self.ajustes.poner("salas", "si")
-        for texto in ("!cola", "!siguiente", "!pausa", "!reanudar"):
+        for texto in ("!cola", "!quitar 1", "!siguiente", "!pausa", "!reanudar"):
             self.assertEqual(await self.responder(texto), textos.SALA_NO_ABIERTA, texto)
 
     def test_no_pisa_comandos_de_otras_areas(self):
