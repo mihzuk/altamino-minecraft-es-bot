@@ -11,6 +11,7 @@ from bot.dibujo.estilo import (
     seccion,
     seccion_menu,
 )
+from bot.funciones.comunidad.presentaciones import PREPARACIONES_AL_DIA as PREPARACIONES
 from bot.textos.base import NOMBRE_BOT, P
 
 #la ayuda va por secciones, cada una con su comando: !ayuda-comunidad, !ayuda-juegos...
@@ -292,12 +293,13 @@ DETALLES_AYUDA = {
     "cita": f"Responde a un mensaje con {P}cita para guardarlo. {P}cita sola saca una al azar y "
             f"{P}cita @alguien, una suya. El staff borra con {P}cita borrar 3.",
     "presentacion": (
-        f"{P}presentacion preparar lee el esquema del blog del tag configurado con "
-        f"{P}config tag-presentacion (o el del enlace que añadas) y crea una vista previa original, "
-        "con mi foto y dos separadores de gatitos. La IA recibe los campos "
-        f"del esquema, no las respuestas ni imágenes. El staff la revisa con {P}presentacion ver, "
+        f"{P}presentacion preparar lee las preguntas del blog del tag configurado con "
+        f"{P}config tag-presentacion (o el del código que añadas, lo último del enlace) y crea una vista previa donde las "
+        "contesto yo, con mi foto y dos imágenes blancas detrás. La IA recibe las preguntas y los "
+        f"títulos, no las respuestas largas ni las imágenes. El staff la revisa con {P}presentacion ver, "
         f"la publica como un blog nuevo del feed con {P}presentacion publicar o la descarta con "
-        f"{P}presentacion cancelar. Requiere {P}config ia si."
+        f"{P}presentacion cancelar. Me presento una sola vez por comunidad y preparo "
+        f"{PREPARACIONES} vistas previas al día como mucho. Requiere {P}config ia si."
     ),
     "sugerir": f"{P}sugerir un evento de parkour manda tu idea al staff. Te aviso cuando la miren.",
     "tags": f"Respuestas que crea el staff: {P}tag crear nombre texto y luego {P}nombre. "

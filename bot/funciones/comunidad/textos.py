@@ -403,20 +403,21 @@ def logro_desbloqueado(nombre_de: str, logro: str, descripcion: str) -> str:
 PRESENTACION_AYUDA = bloque(
     seccion("Publicación de presentación"),
     f"{P}presentacion preparar ── lee el blog del tag de presentación y crea una vista previa",
-    f"{P}presentacion preparar enlace ── lo mismo, con otro blog de la comunidad",
+    f"{P}presentacion preparar código ── lo mismo, con otro blog (vale lo último del enlace)",
     f"{P}presentacion ver ── vuelve a mostrarla",
     f"{P}presentacion publicar ── la publica como un blog nuevo en el feed",
     f"{P}presentacion cancelar ── descarta la vista previa",
-    "Nada se publica hasta aprobarlo. Solo se usa el esquema del texto; no se copian respuestas ni imágenes. "
-    "El blog lleva mi foto de perfil y dos separadores de gatitos dibujados por mí.",
+    "Contesto yo las preguntas del tag. Nada se publica hasta aprobarlo y no se copian respuestas ni imágenes. "
+    "El blog lleva mi foto de perfil y dos imágenes blancas, para que en el feed se vea solo mi foto. "
+    "Me presento una sola vez por comunidad y preparo pocas vistas previas al día, que gastan mucha IA.",
 )
 PRESENTACION_FORMATO = (
-    f"Usa {P}presentacion preparar (o preparar enlace), {P}presentacion ver, {P}presentacion publicar o "
+    f"Usa {P}presentacion preparar (o preparar código), {P}presentacion ver, {P}presentacion publicar o "
     f"{P}presentacion cancelar."
 )
 PRESENTACION_SIN_TAG = (
-    f"No sé qué blog leer. Pon el enlace del tag de presentación con {P}config tag-presentacion URL "
-    f"o pásamelo: {P}presentacion preparar enlace."
+    f"No sé qué blog leer. Pon el tag de presentación con {P}config tag-presentacion código "
+    f"o pásamelo: {P}presentacion preparar código. El código es lo último del enlace (como NqKtYLXx)."
 )
 PRESENTACION_IMAGENES_ERROR = (
     "No pude subir las imágenes del blog a AltAmino. No se publicó nada; inténtalo otra vez en un rato."
@@ -438,7 +439,8 @@ PRESENTACION_PREPARADA = (
     "[CB]Vista previa (todavía no publicada)\n"
     "[B]Título: {titulo}\n\n"
     "{contenido}\n\n"
-    "[I]En la imagen: mi foto arriba y los separadores de gatitos antes y después del texto.\n"
+    "[I]Ahora te mando cómo quedarán las imágenes: 1 mi foto y 2 y 3 blancas, para que en el feed "
+    "se vea solo mi foto.\n"
     f"Apruébala con {P}presentacion publicar o descártala con {P}presentacion cancelar."
 )
 PRESENTACION_SIN_BORRADOR = "No hay una vista previa pendiente."
@@ -450,5 +452,11 @@ PRESENTACION_RESULTADO_INCIERTO = (
     "No pude confirmar si AltAmino creó el blog. Revisa el feed antes de intentarlo otra vez; "
     f"si no aparece, usa {P}presentacion cancelar confirmar."
 )
+PRESENTACION_PIE_IMAGEN = "[C]Así quedarán las imágenes del blog."
 PRESENTACION_CANCELADA = "Vista previa descartada. No se publicó nada."
 PRESENTACION_PUBLICADA = "¡Publicado como blog nuevo en el feed de la comunidad! {enlace}"
+PRESENTACION_YA_HECHA = "Ya me presenté en esta comunidad, y solo lo hago una vez. {enlace}"
+PRESENTACION_LIMITE = (
+    "Hoy ya preparé {limite} vistas previas de mi presentación y cada una gasta mucha IA. "
+    "Mañana puedo preparar otra."
+)

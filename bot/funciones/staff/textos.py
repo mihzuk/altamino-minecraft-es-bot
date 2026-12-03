@@ -116,6 +116,7 @@ CONFIG_TIPOS = {
     "si-no": "si o no",
     "numero": "un número de 0 a 600",
     "enlace": "un enlace que empiece por https://",
+    "publicacion": "un enlace https:// o solo su código, lo último del enlace (como NqKtYLXx)",
     "zona": "una zona horaria como America/Bogota o Europe/Madrid",
     "texto": "un nombre sin espacios (letras, números, puntos o guiones)",
 }

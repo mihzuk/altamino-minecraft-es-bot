@@ -14,7 +14,7 @@ from bot.comandos.base import (
     tarjeta_ranking,
     tras_palabras,
 )
-from bot.dibujo import separadores
+from bot.dibujo import imagenes_blog
 from bot.funciones.coleccion import coleccion
 from bot.funciones.comunidad import (
     bienvenidas,
@@ -29,7 +29,7 @@ from bot.funciones.cuenta import seguir
 from bot.funciones.jefes import jefes
 from bot.funciones.staff import chats
 from bot.funciones.utilidades import ia
-from bot.nucleo import tiempo
+from bot.nucleo import ajustes, tiempo
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +38,10 @@ log = logging.getLogger(__name__)
 async def _presentacion(ctx: Contexto) -> str | Respuesta:
     """!presentacion preparar enlace, publicar, ver o cancelar: crea un blog propio tras aprobación."""
     opcion = ctx.args[0].lower() if ctx.args else ""
+    #Bigotes se presenta una sola vez en cada comunidad
+    hecha = presentaciones.publicada(ctx.db, ctx.com_id)
+    if hecha and opcion in ("preparar", "publicar"):
+        return textos.PRESENTACION_YA_HECHA.format(enlace=_enlace_blog(ctx, hecha))
     if opcion == "preparar":
         return await _preparar_presentacion(ctx)
     if opcion == "publicar":
@@ -52,8 +56,14 @@ async def _presentacion(ctx: Contexto) -> str | Respuesta:
 async def _preparar_presentacion(ctx: Contexto) -> str | Respuesta:
     if len(ctx.args) > 2:
         return textos.PRESENTACION_FORMATO
-    #sin enlace, el del tag de presentación que puso el staff con !config tag-presentacion
-    enlace = ctx.args[1] if len(ctx.args) == 2 else (ctx.ajustes.valor("tag-presentacion") if ctx.ajustes else "")
+    #sin enlace, el del tag de presentación que puso el staff con !config tag-presentacion; vale
+    #también solo el código (lo último del enlace)
+    if len(ctx.args) == 2:
+        enlace = ajustes.enlace_publicacion(ctx.args[1])
+        if enlace is None:
+            return textos.PRESENTACION_FORMATO
+    else:
+        enlace = ctx.ajustes.valor("tag-presentacion") if ctx.ajustes else ""
     if not enlace:
         return textos.PRESENTACION_SIN_TAG
     if ctx.cliente is None or ctx.sub_client is None:
@@ -69,6 +79,10 @@ async def _preparar_presentacion(ctx: Contexto) -> str | Respuesta:
         return textos.PRESENTACION_BORRADOR_DANADO
     if guardado is not None:
         return textos.PRESENTACION_BORRADOR_EXISTE
+    #cada vista previa gasta muchos tokens de la IA: unas pocas al día por comunidad
+    hoy = tiempo.hoy().isoformat()
+    if presentaciones.preparaciones_hoy(ctx.db, ctx.com_id, hoy) >= presentaciones.PREPARACIONES_AL_DIA:
+        return textos.PRESENTACION_LIMITE.format(limite=presentaciones.PREPARACIONES_AL_DIA)
 
     try:
         info = await ctx.cliente.get_from_link(enlace)
@@ -96,10 +110,13 @@ async def _preparar_presentacion(ctx: Contexto) -> str | Respuesta:
     esquema = presentaciones.esquema_publicacion(blog.get("content") or "")
     if not esquema:
         return textos.PRESENTACION_SIN_TEXTO
+    #cuenta desde que se pide a la IA, salga bien o mal: si no, reintentar saldría gratis
+    presentaciones.sumar_preparacion(ctx.db, ctx.com_id, hoy)
     respuesta = await ia.charlar(
         ctx.db, ctx.ajustes, ctx.ia, ctx.com_id, ctx.chat_id, ctx.autor_id, None,
-        "Esquema anonimizado de una publicación pública:\n" + esquema,
+        "Plantilla del tag de presentación (sin las respuestas de nadie):\n" + esquema,
         instrucciones=presentaciones.INSTRUCCIONES_IA, recordar=False,
+        max_tokens=presentaciones.MAXIMO_TOKENS_IA, maximo=presentaciones.MAXIMO_CONTENIDO + 200,
     )
     if respuesta is None:
         return textos.IA_APAGADA
@@ -115,22 +132,31 @@ async def _preparar_presentacion(ctx: Contexto) -> str | Respuesta:
         return respuesta
     generado = presentaciones.analizar_respuesta(respuesta)
     if generado is None:
+        #el principio y el final, para ver en el registro qué escribió la IA en vez del formato
+        log.warning("La IA no devolvió el blog de presentación con su formato (%s letras): %r ... %r",
+                    len(respuesta), respuesta[:300], respuesta[-150:])
         return textos.PRESENTACION_IA_FORMATO
     titulo, contenido = generado
+    #la estética de Amino y los hashtags que pide el tag
+    contenido = presentaciones.vestir_blog(contenido, presentaciones.hashtags(blog.get("content") or ""))
     borrador = presentaciones.Borrador(titulo, contenido, str(blog_id))
     presentaciones.guardar(ctx.db, ctx.com_id, borrador)
     return await _vista_previa(ctx, borrador)
 
 
-async def _vista_previa(ctx: Contexto, borrador: presentaciones.Borrador) -> Respuesta:
-    """El texto del borrador y, en el mismo mensaje, cómo quedarán sus imágenes."""
+async def _vista_previa(ctx: Contexto, borrador: presentaciones.Borrador) -> str | Respuesta:
+    """El texto del borrador y, detrás, cómo quedarán sus imágenes. Van en dos mensajes: como pie
+    de una imagen, AltAmino no enseña un texto tan largo (visto en vivo el 2026-12-03)."""
     texto = textos.PRESENTACION_PREPARADA.format(titulo=borrador.titulo, contenido=borrador.contenido)
     try:
-        imagen = separadores.maqueta(await fotos.descargar_foto(ctx.foto_bot))
+        imagen = imagenes_blog.maqueta(await fotos.descargar_foto(ctx.foto_bot))
     except Exception as error:
         log.warning("No pude dibujar la maqueta de la presentación: %s", error)
-        return Respuesta(texto)
-    return Respuesta(texto, imagen=imagen, respaldo=texto)
+        return texto
+    if ctx.enviar_a is None:
+        return Respuesta(texto, imagen=imagen, respaldo=texto)
+    await ctx.enviar_a(ctx.chat_id, texto)
+    return Respuesta(textos.PRESENTACION_PIE_IMAGEN, imagen=imagen, respaldo=textos.PRESENTACION_PIE_IMAGEN)
 
 
 def _borrador_presentacion(ctx: Contexto) -> presentaciones.Borrador | None:
@@ -183,37 +209,50 @@ async def _publicar_presentacion(ctx: Contexto) -> str:
         return textos.PRESENTACION_SIN_BORRADOR
     if borrador.estado == "publicando":
         return textos.PRESENTACION_RESULTADO_INCIERTO
-    #las imágenes se suben antes de marcar nada: si falla, no se publicó nada y se puede reintentar
-    try:
-        gato = await api.subir_imagen(ctx.sub_client, ctx.com_id, separadores.jpeg_gato())
-        huellas = await api.subir_imagen(ctx.sub_client, ctx.com_id, separadores.jpeg_huellas())
-    except Exception as error:
-        log.warning("No pude subir las imágenes de la presentación en %s: %s", ctx.com_id, error)
+    imagenes = await _imagenes_presentacion(ctx)
+    if imagenes is None:
         return textos.PRESENTACION_IMAGENES_ERROR
-    if not gato or not huellas:
-        log.error("AltAmino no devolvió el enlace de una imagen de la presentación en %s", ctx.com_id)
-        return textos.PRESENTACION_IMAGENES_ERROR
-    imagenes = [(presentaciones.IMG_GATO, gato), (presentaciones.IMG_HUELLAS, huellas)]
-    #la foto de perfil ya está en AltAmino: se enlaza tal cual
-    if ctx.foto_bot:
-        imagenes.insert(0, (presentaciones.IMG_FOTO, ctx.foto_bot))
-    texto = presentaciones.con_imagenes(borrador.contenido, con_foto=bool(ctx.foto_bot))
 
     publicando = presentaciones.Borrador(
         borrador.titulo, borrador.contenido, borrador.origen_id, "publicando")
     presentaciones.guardar(ctx.db, ctx.com_id, publicando)
     try:
         blog_id = await api.publicar_blog_con_imagenes(
-            ctx.sub_client, ctx.com_id, publicando.titulo, texto, imagenes)
+            ctx.sub_client, ctx.com_id, publicando.titulo, publicando.contenido, imagenes)
     except Exception as error:
         log.warning("No pude confirmar la publicación de presentación en %s: %s", ctx.com_id, error)
         return textos.PRESENTACION_RESULTADO_INCIERTO
     if not blog_id:
         log.error("AltAmino no devolvió el ID del blog de presentación en %s", ctx.com_id)
         return textos.PRESENTACION_RESULTADO_INCIERTO
+    presentaciones.apuntar_publicada(ctx.db, ctx.com_id, blog_id)
     presentaciones.borrar(ctx.db, ctx.com_id)
-    return textos.PRESENTACION_PUBLICADA.format(
-        enlace=f"[Ver blog|ndc://x{ctx.com_id}/blog/{blog_id}]")
+    return textos.PRESENTACION_PUBLICADA.format(enlace=_enlace_blog(ctx, blog_id))
+
+
+async def _imagenes_presentacion(ctx: Contexto) -> list[str] | None:
+    """Los enlaces de las imágenes del blog, en el orden de Amino: 1 la foto de Bigotes, 2 y 3
+    blancas (así en el feed solo se ve la foto). Se suben antes de marcar nada: si algo falla, no
+    se publicó nada y se puede reintentar. None si no se pudieron subir."""
+    try:
+        #la foto de perfil ya está en AltAmino: se enlaza tal cual; sin ella, el gatito dibujado
+        portada = ctx.foto_bot or await api.subir_imagen(
+            ctx.sub_client, ctx.com_id, imagenes_blog.jpeg_portada(None))
+        blanca = imagenes_blog.jpeg_blanca()
+        blancas = [await api.subir_imagen(ctx.sub_client, ctx.com_id, blanca) for _ in range(2)]
+    except Exception as error:
+        log.warning("No pude subir las imágenes de la presentación en %s: %s", ctx.com_id, error)
+        return None
+    imagenes = [portada, *blancas]
+    if not all(imagenes):
+        log.error("AltAmino no devolvió el enlace de una imagen de la presentación en %s", ctx.com_id)
+        return None
+    return [enlace for enlace in imagenes if enlace]
+
+
+def _enlace_blog(ctx: Contexto, blog_id: str) -> str:
+    return f"[Ver blog|ndc://x{ctx.com_id}/blog/{blog_id}]"
+
 
 @comando("reglas")
 def _reglas(ctx: Contexto) -> str:

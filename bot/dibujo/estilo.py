@@ -55,11 +55,14 @@ _HUECOS = re.compile(r"(\{[^}]*\})")
 
 def versalitas(texto: str) -> str:
     def convertir(trozo: str) -> str:
-        #quito las tildes porque las versalitas no las tienen (á -> a -> ᴀ)
+        #quito las tildes porque las versalitas no las tienen (á -> a -> ᴀ); la ñ no, que es una
+        #letra: sin ella «años» se leería «anos»
         sin_tildes = "".join(
-            c for c in unicodedata.normalize("NFD", trozo) if unicodedata.category(c) != "Mn"
+            letra if letra == "ñ" else
+            "".join(c for c in unicodedata.normalize("NFD", letra) if unicodedata.category(c) != "Mn")
+            for letra in unicodedata.normalize("NFC", trozo.lower())
         )
-        return sin_tildes.lower().translate(_VERSALITAS)
+        return sin_tildes.translate(_VERSALITAS)
 
     partes = _HUECOS.split(texto)
     return "".join(p if _HUECOS.fullmatch(p) else convertir(p) for p in partes)

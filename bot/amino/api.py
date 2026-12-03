@@ -107,16 +107,16 @@ async def subir_imagen(sub_client, com_id, imagen: bytes, tipo: str = "image/jpe
 
 
 async def publicar_blog_con_imagenes(sub_client, com_id, titulo: str, texto: str,
-                                     imagenes: list[tuple[str, str]]) -> str | None:
-    """Publica un blog con imágenes y devuelve su ID. imagenes: (clave, enlace) de cada una; en el
-    texto, [IMG=clave] marca dónde va cada imagen, como hace la app.
+                                     imagenes: list[str]) -> str | None:
+    """Publica un blog con imágenes y devuelve su ID. imagenes: los enlaces, en orden; como en la
+    app, van arriba del blog y la primera es la que se ve en el feed.
 
     post_blog de la librería no manda imágenes (mediaList). PENDIENTE de probar en vivo y de pasar
     al fork."""
     datos = {
         "title": titulo,
         "content": texto,
-        "mediaList": [[100, enlace, None, clave] for clave, enlace in imagenes],
+        "mediaList": [[100, enlace, None] for enlace in imagenes],
         "type": 0,
     }
     respuesta = await (await sub_client.req.make_async_request(
