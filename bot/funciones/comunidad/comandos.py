@@ -27,6 +27,8 @@ from bot.funciones.comunidad import (
 )
 from bot.funciones.cuenta import seguir
 from bot.funciones.jefes import jefes
+from bot.funciones.publicaciones import comandos as publicaciones
+from bot.funciones.publicaciones import propias
 from bot.funciones.staff import chats
 from bot.funciones.utilidades import ia
 from bot.nucleo import ajustes, tiempo
@@ -138,7 +140,8 @@ async def _preparar_presentacion(ctx: Contexto) -> str | Respuesta:
         return textos.PRESENTACION_IA_FORMATO
     titulo, contenido = generado
     #la estética de Amino y los hashtags que pide el tag
-    contenido = presentaciones.vestir_blog(contenido, presentaciones.hashtags(blog.get("content") or ""))
+    contenido = presentaciones.vestir_blog(contenido, presentaciones.hashtags(blog.get("content") or ""),
+                                           ctx.tema.separador)
     borrador = presentaciones.Borrador(titulo, contenido, str(blog_id))
     presentaciones.guardar(ctx.db, ctx.com_id, borrador)
     return await _vista_previa(ctx, borrador)
@@ -209,6 +212,10 @@ async def _publicar_presentacion(ctx: Contexto) -> str:
         return textos.PRESENTACION_SIN_BORRADOR
     if borrador.estado == "publicando":
         return textos.PRESENTACION_RESULTADO_INCIERTO
+    repetida = await _ya_publicada(ctx, borrador)
+    if repetida is not None:
+        return textos.PUBLICACION_REPETIDA.format(
+            titulo=repetida.titulo, enlace=publicaciones.enlace(ctx.com_id, repetida.blog_id))
     imagenes = await _imagenes_presentacion(ctx)
     if imagenes is None:
         return textos.PRESENTACION_IMAGENES_ERROR
@@ -228,6 +235,17 @@ async def _publicar_presentacion(ctx: Contexto) -> str:
     presentaciones.apuntar_publicada(ctx.db, ctx.com_id, blog_id)
     presentaciones.borrar(ctx.db, ctx.com_id)
     return textos.PRESENTACION_PUBLICADA.format(enlace=_enlace_blog(ctx, blog_id))
+
+
+async def _ya_publicada(ctx: Contexto, borrador: presentaciones.Borrador) -> propias.Publicacion | None:
+    """Si Bigotes ya tiene un blog con ese título o ese texto. Si AltAmino no deja mirarlo, se
+    publica igual: la presentación ya se publica una sola vez."""
+    try:
+        mias = await publicaciones.leer(ctx.sub_client, ctx.db, ctx.com_id, ctx.bot_id)
+    except Exception as error:
+        log.warning("No pude mirar mis publicaciones antes de presentarme en %s: %s", ctx.com_id, error)
+        return None
+    return propias.repetida(mias, borrador.titulo, borrador.contenido)
 
 
 async def _imagenes_presentacion(ctx: Contexto) -> list[str] | None:

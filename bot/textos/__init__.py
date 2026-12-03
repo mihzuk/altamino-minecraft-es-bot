@@ -19,6 +19,7 @@ from bot.funciones.juegos.textos import *  # noqa: F403
 from bot.funciones.mesa.textos import *  # noqa: F403
 from bot.funciones.moderacion.textos import *  # noqa: F403
 from bot.funciones.perfil.textos import *  # noqa: F403
+from bot.funciones.publicaciones.textos import *  # noqa: F403
 from bot.funciones.roleplay.textos import *  # noqa: F403
 from bot.funciones.salas.textos import *  # noqa: F403
 from bot.funciones.staff.textos import *  # noqa: F403

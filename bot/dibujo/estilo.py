@@ -34,6 +34,9 @@ BARRA = "· · · ▰▰▰▰ · · ·"
 MARCO_ARRIBA = f"[C]{BARRA}"
 MARCO_ABAJO = f"[C]{BARRA}"
 SEPARADOR = f"[C]{BARRA}"
+#entre párrafo y párrafo de un blog: más suave que la barra, que marca las secciones. Cada tema
+#puede poner el suyo («separador» en su tema.json)
+SEPARADOR_PARRAFO = "[C]· ˚ ✦ ˚ ·"
 VIÑETA = "◆"
 #lo que rodea los títulos, como en los blogs de Amino
 ABRE, CIERRA = "୨", "୧"

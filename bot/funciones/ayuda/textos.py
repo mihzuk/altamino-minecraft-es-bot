@@ -189,6 +189,7 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}jefe", "aquí o invocar: los jefes"),
     (f"{P}config", "mis ajustes"),
     (f"{P}presentacion", "prepara un blog de Bigotes y espera la aprobación"),
+    (f"{P}publicaciones", "ver o borrar lo que publiqué"),
     (f"{P}regla", "añadir, editar o quitar normas"),
     (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
     (f"{P}despedida", "el texto de despedida"),
@@ -307,6 +308,12 @@ DETALLES_AYUDA = {
         f"la publica como un blog nuevo del feed con {P}presentacion publicar o la descarta con "
         f"{P}presentacion cancelar. Me presento una sola vez por comunidad y preparo "
         f"{PREPARACIONES} vistas previas al día como mucho. Requiere {P}config ia si."
+    ),
+    "publicaciones": (
+        f"{P}publicaciones enseña lo que he publicado en la comunidad (lo miro en AltAmino, así que "
+        f"sale aunque alguien lo haya tocado desde la app). {P}publicaciones borrar 2 borra la segunda: "
+        "primero te pido confirmación. Si era mi presentación, puedo volver a presentarme. Antes de "
+        "publicar algo, miro mis blogs y no repito uno con el mismo título o el mismo texto."
     ),
     "sugerir": f"{P}sugerir un evento de parkour manda tu idea al staff. Te aviso cuando la miren.",
     "tags": f"Respuestas que crea el staff: {P}tag crear nombre texto y luego {P}nombre. "
