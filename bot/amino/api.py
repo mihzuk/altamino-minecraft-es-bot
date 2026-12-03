@@ -9,6 +9,7 @@ Si AltAmino cambia algo, se arregla en la librería (o aquí, si es cómo lo usa
 Todas reciben el cliente de la comunidad (sub_client) y el ID de la comunidad.
 """
 
+import base64
 
 #tipos de chat de AltAmino
 CHAT_PRIVADO = 0
@@ -197,6 +198,26 @@ async def abrir_chat_privado(sub_client, com_id, user_id: str, texto: str) -> st
 async def historial(sub_client, com_id, chat_id: str, cantidad: int = 100) -> list[dict]:
     """Los últimos mensajes de un chat, del más nuevo al más antiguo."""
     return [mensaje.data for mensaje in await sub_client.get_chat_messages(chat_id, cantidad)]
+
+
+async def enviar_nota_de_voz(sub_client, com_id, chat_id: str, audio: bytes,
+                            reply_id: str | None = None) -> None:
+    """Una nota de voz: audio AAC en ADTS, como el que graba la app (probado en vivo el 2026-12-03).
+
+    Va directo a la petición: send_media de la librería lo intenta, pero está marcado como
+    pendiente de arreglar. PENDIENTE de pasar al fork."""
+    datos = {
+        "type": 2,
+        "content": None,
+        "attachedObject": None,
+        "mediaType": 110,
+        "mediaUploadValueContentType": "audio/aac",
+        "mediaUploadValue": base64.b64encode(audio).decode(),
+        "uid": sub_client.userId,
+    }
+    if reply_id:
+        datos["replyMessageId"] = reply_id
+    await sub_client.req.make_async_request("POST", f"/x{com_id}/s/chat/thread/{chat_id}/message", datos)
 
 
 async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: bytes,

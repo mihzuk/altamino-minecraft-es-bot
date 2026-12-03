@@ -268,6 +268,15 @@ Bigotes abre la sala de proyección del chat y pone vídeos de YouTube (música 
 | `!siguiente` | Pasa al siguiente vídeo de la cola |
 | `!pausa` | Pausa el vídeo; `!reanudar` sigue donde se quedó |
 
+### Voz de Bigotes
+
+Bigotes dice en una nota de voz lo que se le escribe, con varias voces en español (de México, España, Colombia, Argentina y algunas divertidas). Viene apagada: el staff la enciende con `!config voz si`. Usa [edge-tts](https://github.com/rany2/edge-tts) (las voces de Microsoft Edge, gratis y sin clave) y no dice groserías, insultos, las palabras prohibidas de la comunidad ni enlaces, para que no sancionen a Bigotes.
+
+| Comando | Qué hace |
+|---|---|
+| `!voz` | `!voz hola a todos` lo dice con la voz de Bigotes; `!voz ardilla hola` con otra. Hasta 200 letras, un minuto de espera por persona y 40 notas al día por comunidad |
+| `!voces` | Las voces que hay |
+
 ### IA
 
 La IA es opcional y viene apagada. Usa [Groq](https://console.groq.com), que tiene un plan gratuito: crea una clave, ponla en el `.env` del servidor como `BOT_IA_CLAVE` y enciéndela con `!config ia si`. Cada persona puede hacer 15 preguntas al día (`!config ia-limite`) y la comunidad 300 en total, para no pasar del plan gratuito. A Groq solo se manda la pregunta, el apodo de quien pregunta y los últimos mensajes de esa charla. Las respuestas las escribe una IA y pueden tener errores. La personalidad está en el `personalidad.txt` de cada tema (la de Minecraft, en [`bot/datos/temas/minecraft/personalidad.txt`](bot/datos/temas/minecraft/personalidad.txt)).

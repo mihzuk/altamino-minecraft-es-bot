@@ -17,6 +17,7 @@ from bot import textos
 from bot.dibujo.estilo import mencion
 from bot.dibujo.estilo import vestir as v
 from bot.funciones.comunidad import equipo, normas, ranking
+from bot.funciones.voz import comandos as voz_comandos
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.config import Config
 from bot.nucleo.db import BaseDeDatos
@@ -1106,6 +1107,29 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
             await client.call(evento("!perfil"))
         self.assertIn(f"ꜰɪᴄʜᴀ ᴅᴇ {mencion('Steve')}", sub.enviados[0]["mensaje"])
         self.assertIn("ᴍᴇɴꜱᴀᴊᴇꜱ", sub.enviados[0]["mensaje"])
+
+    async def test_voz_como_nota_de_voz(self):
+        client, sub = self.preparar()
+        Ajustes(self.db).poner("voz", "si")
+        voz_comandos.olvidar()
+        with mock.patch("bot.funciones.voz.sintesis.nota_de_voz", mock.AsyncMock(return_value=b"\xff\xf1aac")):
+            await client.call(evento("!voz hola a todos", message_id="msg-1"))
+        self.assertEqual(sub.enviados, [])
+        nota = sub.imagenes[0]
+        self.assertTrue(nota["ruta"].endswith("/s/chat/thread/chat-1/message"))
+        self.assertEqual((nota["type"], nota["mediaType"]), (2, 110))
+        self.assertEqual(nota["mediaUploadValueContentType"], "audio/aac")
+        self.assertEqual(nota["replyMessageId"], "msg-1")
+        self.assertEqual(base64.b64decode(nota["mediaUploadValue"]), b"\xff\xf1aac")
+
+    async def test_si_falla_la_nota_de_voz_manda_lo_que_decia(self):
+        client, sub = self.preparar()
+        Ajustes(self.db).poner("voz", "si")
+        voz_comandos.olvidar()
+        sub.falla_imagen = True
+        with mock.patch("bot.funciones.voz.sintesis.nota_de_voz", mock.AsyncMock(return_value=b"\xff\xf1aac")):
+            await client.call(evento("!voz hola a todos"))
+        self.assertIn("hola a todos", sub.enviados[0]["mensaje"])
 
     async def test_top_como_tarjeta(self):
         client, sub = self.preparar(tarjetas=True)

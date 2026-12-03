@@ -55,7 +55,7 @@ GRUPOS = {"comunidad": "Comunidad", "bienvenidas": "Bienvenidas", "bigotes": "Bi
 
 #los de cada apartado que no se deducen del nombre (automod-..., anti-raid-..., ia-...)
 _POR_APARTADO = {
-    "comunidad": {"tema", "normas", "tag-presentacion", "avisos-nivel", "avisos-logros", "salas",
+    "comunidad": {"tema", "normas", "tag-presentacion", "avisos-nivel", "avisos-logros", "salas", "voz",
                   "zona-horaria"},
     "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
     "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
@@ -99,6 +99,7 @@ CORTAS = {
     "en-linea": "punto verde de en línea",
     "blog-bigotes": "su blog, siempre al día",
     "salas": "sala de proyección",
+    "voz": "notas de voz con !voz",
     "likes-blogs": "«me gusta» a blogs nuevos",
     "aceptar-ascensos": "acepta ser curador",
     "invitaciones": "quién me mete en chats",
@@ -165,6 +166,8 @@ AJUSTES: dict[str, Ajuste] = {
                           "si-no", "no"),
     "salas": Ajuste("abrir la sala de proyección del chat y poner vídeos de YouTube con !poner (música o lo que "
                     "sea; cada móvil reproduce el vídeo)", "si-no", "no"),
+    "voz": Ajuste("decir en una nota de voz lo que se escriba con !voz (sin groserías ni enlaces, con "
+                  "espera entre notas y un máximo al día)", "si-no", "no"),
     "invitaciones": Ajuste("quién puede meterme en un chat invitándome desde la app (también privados y grupos): "
                            "todos, staff (solo líderes y curadores) o nadie", "opcion", "todos",
                            opciones=("todos", "staff", "nadie")),

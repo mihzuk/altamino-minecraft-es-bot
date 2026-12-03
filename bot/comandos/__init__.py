@@ -50,10 +50,11 @@ from bot.funciones.staff.comandos import (
 )
 from bot.funciones.temporada import comandos as temporada
 from bot.funciones.utilidades import comandos as utilidades
+from bot.funciones.voz import comandos as voz
 
 #las áreas (su módulo de comandos)
 AREAS = [actividades, ayuda, casino, clanes, coleccion, comunidad, economia, expediciones, gatito, granja,
-         jefes, juegos, mesa, moderacion, perfil, roleplay, salas, staff, temporada, utilidades]
+         jefes, juegos, mesa, moderacion, perfil, roleplay, salas, staff, temporada, utilidades, voz]
 
 __all__ = [
     "AREAS", "CLAVE_NOVEDADES", "CLAVE_NOVEDADES_BIGOTES", "CLAVE_VERSION_NOVEDADES_BIGOTES", "COMANDOS",

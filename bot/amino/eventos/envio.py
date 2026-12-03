@@ -122,13 +122,20 @@ class Envio(Estado):
     async def contestar(self, sub_client, chat_id: str, respuesta, reply_id: str | None = None,
                         autor: tuple[str, str | None] | None = None) -> None:
         """Manda una respuesta de un comando o de un juego: texto, texto con menciones, o una
-        imagen con su texto (si la imagen no se puede enviar, va el texto completo). Después,
+        imagen con su texto (si la imagen no se puede enviar, va el texto completo) o una nota de
+        voz (si no se puede enviar, va su texto de respaldo). Después,
         los mensajes privados que lleve (por ejemplo, las fichas del dominó)."""
         if not isinstance(respuesta, comandos.Respuesta):
             await self.enviar(sub_client, chat_id, respuesta, autor=autor, replyId=reply_id)
             return
         enviada = False
-        if respuesta.imagen:
+        if respuesta.audio:
+            try:
+                await api.enviar_nota_de_voz(sub_client, sub_client.comId, chat_id, respuesta.audio, reply_id)
+                enviada = True
+            except Exception as error:
+                log.warning("No pude enviar la nota de voz, mando el texto: %s", error)
+        elif respuesta.imagen:
             try:
                 await self.enviar_imagen(sub_client, chat_id, respuesta.texto, respuesta.imagen, reply_id,
                                          respuesta.menciones or None, autor)
@@ -136,8 +143,9 @@ class Envio(Estado):
             except Exception as error:
                 log.warning("No pude enviar la imagen, mando el texto: %s", error)
         if not enviada:
-            #si la imagen falló, va el texto completo (respaldo)
-            texto = (respuesta.respaldo or respuesta.texto) if respuesta.imagen else respuesta.texto
+            #si la imagen o la nota de voz fallaron, va el texto completo (respaldo)
+            con_adjunto = respuesta.imagen or respuesta.audio
+            texto = (respuesta.respaldo or respuesta.texto) if con_adjunto else respuesta.texto
             await self.enviar(sub_client, chat_id, texto, autor=autor, replyId=reply_id,
                               mentionUserIds=respuesta.menciones or None)
         for user_id, texto in respuesta.privados.items():

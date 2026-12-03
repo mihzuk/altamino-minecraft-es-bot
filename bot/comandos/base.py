@@ -277,8 +277,10 @@ class Respuesta:
     menciones: list[str] = field(default_factory=list)
     #una tarjeta en JPEG que va en el mismo mensaje que el texto
     imagen: bytes | None = None
-    #el texto completo por si la imagen no se puede enviar
+    #el texto completo por si la imagen (o la nota de voz) no se puede enviar
     respaldo: str | None = None
+    #una nota de voz (AAC): va sola, sin el texto, que queda de respaldo
+    audio: bytes | None = None
     #mensajes privados que van con la respuesta: {user_id: texto} (por ejemplo, las fichas)
     privados: dict[str, str] = field(default_factory=dict)
 

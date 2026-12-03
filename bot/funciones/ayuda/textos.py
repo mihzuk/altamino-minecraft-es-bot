@@ -150,6 +150,10 @@ SECCIONES_AYUDA = {
         (f"{P}pausa", "pausa el vídeo"),
         (f"{P}reanudar", "sigue donde se quedó"),
     ]),
+    "voz": ("Voz de Bigotes", "notas de voz con lo que escribas", [
+        (f"{P}voz", "hola a todos: te lo digo en voz"),
+        (f"{P}voces", "las voces que tengo"),
+    ]),
     "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
         (f"{P}encuesta", "pregunta / opción / opción"),
         (f"{P}votar", "vota en la encuesta del chat"),
@@ -204,6 +208,9 @@ DETALLES_AYUDA = {
             f"y {P}chat todo (como el resto de la comunidad). {P}chat solo dice cómo está.",
     "seguir": f"{P}seguir: Bigotes te sigue en AltAmino. {P}dejar-de-seguir lo deshace. Solo a quien lo pide: "
               f"seguir a todos los miembros solo, el staff lo enciende con {P}config seguir si.",
+    "voz": f"{P}voz y un texto lo digo en una nota de voz (hasta 200 letras). Con otra voz: {P}voz ardilla "
+           f"hola; {P}voces las enseña. No digo groserías, insultos, palabras prohibidas ni enlaces, y cada "
+           f"persona espera un minuto entre notas. El staff la enciende con {P}config voz si.",
     "proyectar": f"{P}proyectar abre la sala de proyección del chat (entra desde el chat para verla). "
                  f"{P}proyectar y una canción la abre y la pone. {P}proyectar cerrar la cierra (quien la abrió "
                  f"o el staff). Tengo que ser anfitrión o coanfitrión del chat. El staff la enciende con {P}config salas si.",
