@@ -2,6 +2,25 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.4.0](https://github.com/mihzuk/bigotes-bot/compare/v1.3.0...v1.4.0) (2026-12-03)
+
+
+### Novedades
+
+* !config más completo para el staff ([ac720c8](https://github.com/mihzuk/bigotes-bot/commit/ac720c8c23b71fcae863ab78fd19cd2392715142))
+* el staff de la bienvenida, en listas de LÍDERES y CURADORES ([094e895](https://github.com/mihzuk/bigotes-bot/commit/094e89546f2aff99a54fd1aaf9c12b8253515602))
+
+
+### Arreglos
+
+* cada comunidad solo ve los logros que puede conseguir ([a17b4b8](https://github.com/mihzuk/bigotes-bot/commit/a17b4b84444b4ca6ba0a5fde8b9745ac7b378657))
+* el marco oscuro se llama «Marco de medianoche» fuera de Minecraft ([0afc416](https://github.com/mihzuk/bigotes-bot/commit/0afc416e83b6345b1244569b56d512a187011ed6))
+* la tienda de cada comunidad solo vende lo de su mundo ([069a599](https://github.com/mihzuk/bigotes-bot/commit/069a5998f3f486e33b83d5986eea10eee8f1a559))
+* Sonic sin el Nether y expediciones sin personajes de Sonic ([81dfe90](https://github.com/mihzuk/bigotes-bot/commit/81dfe900863624f59b985c28f672c74eaaa40664))
+* textos generales sin ejemplos de Minecraft ([fdf145d](https://github.com/mihzuk/bigotes-bot/commit/fdf145df31b20a23a4e6c16283b6359ca5e7db5a))
+* títulos y marcos de la tienda neutros, con el sabor de cada tema ([6208ffe](https://github.com/mihzuk/bigotes-bot/commit/6208ffe84c39107820d5cb1d9ef68879b3ccd7cf))
+* todo lo que se ve es neutro y cada tema pone su sabor ([5e37cb3](https://github.com/mihzuk/bigotes-bot/commit/5e37cb373db442ab1f1077c4afd7a097b3ac8cc1))
+
 ## [1.3.0](https://github.com/mihzuk/altamino-minecraft-es-bot/compare/v1.2.2...v1.3.0) (2026-12-03)
 
 
