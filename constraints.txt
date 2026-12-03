@@ -5,7 +5,7 @@
 #
 # Para actualizarlas: en un entorno limpio, quita un momento la línea "-c constraints.txt" de
 # requirements.txt, pip install -U -r requirements.txt, pip freeze y copia aquí las versiones
-# (sin zarpa, que ya va fijada, ni herramientas como ruff). Vuelve a poner la línea y deja
+# (sin zarpa, que ya va fijada en requirements.txt, ni herramientas como ruff). Vuelve a poner la línea y deja
 # que las pruebas lo comprueben antes de que llegue a production.
 #OJO: los paquetes que ya trae el Python del servidor (en una carpeta de solo lectura) tienen que
 #ir en SU versión, o pip intenta cambiarlos y el despliegue falla. Wispbyte trae packaging 26.3.
