@@ -1159,6 +1159,61 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertIn(INFORME, sub.enviados[0]["mensaje"])
 
 
+def aviso_mensaje(texto, chat="chat-1", autor="uid-usuario", comId=123):
+    """La notificación push de un mensaje de chat (lo único que llega de los que llevan enlace)."""
+    return {"t": 10, "o": {"payload": {"notifType": 18, "ndcId": comId, "tid": chat, "uid": autor,
+                                       "aps": {"message": texto, "title": "Steve"}, "msgType": 0}}}
+
+
+def del_historial(texto, message_id, autor="uid-usuario", hace=5):
+    """Un mensaje tal como lo devuelve el historial del chat, escrito hace unos segundos."""
+    escrito = datetime.fromtimestamp(time.time() - hace, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"type": 0, "mediaType": 0, "content": texto, "messageId": message_id,
+            "createdTime": escrito, "author": {"uid": autor, "nickname": "Steve"}}
+
+
+@mock.patch("bot.amino.eventos.constantes.ESPERA_MENSAJE_PERDIDO", 0)
+class TestMensajesConEnlace(unittest.IsolatedAsyncioTestCase):
+    """Los mensajes con enlace no llegan por el websocket: se recuperan con su notificación."""
+
+    setUp = TestEventos.setUp
+    preparar = TestEventos.preparar
+
+    async def test_recupera_del_historial_un_comando_con_enlace(self):
+        client, sub = self.preparar()
+        texto = "!config normas https://altamino.top/p/NqKtYLXx"
+        sub.roles["uid-usuario"] = 101
+        sub.historial = [del_historial(texto, "msg-enlace"), del_historial("hola", "msg-viejo", hace=600)]
+
+        await client.call(aviso_mensaje(texto))
+
+        self.assertEqual(len(sub.enviados), 1)
+        self.assertEqual(sub.enviados[0]["replyId"], "msg-enlace")
+        self.assertEqual(Ajustes(self.db).de(123).valor("normas"), "https://altamino.top/p/NqKtYLXx")
+        #si al final también llega por el websocket, no se contesta dos veces
+        await client.call(evento(texto, message_id="msg-enlace"))
+        self.assertEqual(len(sub.enviados), 1)
+
+    async def test_no_repite_lo_que_ya_llego_por_el_websocket(self):
+        client, sub = self.preparar()
+        texto = "!ayuda https://altamino.top/p/x"
+        await client.call(evento(texto, message_id="msg-1"))
+        sub.historial = [del_historial(texto, "msg-1")]
+
+        await client.call(aviso_mensaje(texto))
+
+        self.assertEqual(len(sub.enviados), 1)
+
+    async def test_sin_enlace_no_mira_el_historial(self):
+        client, sub = self.preparar()
+        sub.historial = [del_historial("!ayuda", "msg-1")]
+
+        await client.call(aviso_mensaje("!ayuda"))
+
+        self.assertEqual(sub.enviados, [])
+        self.assertFalse([p for p in sub.peticiones if "/message" in p[1]])
+
+
 class TestLogin(unittest.IsolatedAsyncioTestCase):
     async def test_contrasena_mal_da_un_mensaje_claro(self):
         class ClienteFalso:

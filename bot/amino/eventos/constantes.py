@@ -2,6 +2,7 @@
 quién cuenta como staff."""
 
 import logging
+import re
 
 from altamino.objects.args import wsEvent
 
@@ -75,6 +76,15 @@ MENSAJES_RECORDADOS = 5000
 #un mensaje escrito más de estos segundos antes de encender el bot se ignora (por si AltAmino
 #manda mensajes viejos al conectarse)
 MARGEN_ARRANQUE = 30
+
+#los mensajes de chat con un enlace no llegan por el websocket: AltAmino corta la conexión al
+#mandarlos (visto en vivo el 2026-12-03, "socket closed: 257"), y solo llega su notificación.
+#Con ella, Bigotes espera un poco y los busca en el historial del chat
+ESPERA_MENSAJE_PERDIDO = 3
+MENSAJES_A_RECUPERAR = 10
+#los de hace más de esto ya no se recuperan (no se contesta a destiempo)
+ANTIGUEDAD_RECUPERABLE = 120
+ENLACE_EN_AVISO = re.compile(r"https?://|altamino\.top|aminoapps\.com", re.IGNORECASE)
 
 #los comandos que responden con una tarjeta firmada con la foto de Bigotes (y los !top-...)
 COMANDOS_CON_TARJETA = {"perfil", "ship", "vistazo", "explorar", "coleccion", "mob", "jefe", "atacar", "adivina"}
