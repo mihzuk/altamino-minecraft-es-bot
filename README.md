@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/img/logo.svg" alt="" width="140">
+  <img src="docs/img/bigotes.svg" alt="" width="140">
   <br>
   Bigotes
 </h1>
@@ -64,6 +64,22 @@ son ficticios; no son capturas de conversaciones reales.
 ## Monta tu propio Bigotes
 
 Bigotes es de código abierto: cualquier comunidad de AltAmino puede tener el suyo, gratis.
+
+### Antes de empezar: que se note que es otro
+
+El Bigotes oficial (la cuenta **Bigotes Bot**) es uno solo y está en varias comunidades. Si montas
+el tuyo, es otro bot, aunque use el mismo código:
+
+- **Ponle otro nombre y otra foto** a su cuenta de AltAmino (por ejemplo «Bigotes de Mi Comunidad»,
+  o un nombre propio), para que nadie lo confunda con el oficial ni piense que lo cuida quien hizo
+  Bigotes. Lo que haga tu bot es cosa tuya y de tu staff.
+- **La licencia es [MIT](LICENSE):** puedes usarlo, cambiarlo y compartirlo gratis, para lo que
+  quieras. La única condición es mantener el archivo `LICENSE` (con su aviso de copyright) en tu copia.
+- **Los créditos se agradecen** (no son obligatorios): di que está basado en Bigotes y enlaza este
+  repositorio, por ejemplo en la biografía de tu bot. Su blog (`!config blog-bigotes si`) ya
+  incluye el enlace y los créditos.
+- **Algunas piezas tienen su propia licencia:** las texturas de las tarjetas, los resúmenes de
+  `!wiki` y las tipografías (mira [Créditos](#créditos)).
 
 ### Lo que necesitas
 
