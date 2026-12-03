@@ -63,7 +63,9 @@ TIPOS = ("chat", "muro", "despedida")
 VARIABLES = {
     "{usuario}": "el nombre de quien entra o se va",
     "{normas}": "las normas más importantes y dónde verlas todas",
-    "{staff}": "los líderes y curadores",
+    "{staff}": "los líderes y curadores, cada grupo con su lista debajo",
+    "{lideres}": "solo los líderes, uno por línea (para poner tú el título, como LÍDERES:)",
+    "{curadores}": "solo los curadores, uno por línea",
 }
 #la despedida solo tiene a quien se va
 VARIABLES_DESPEDIDA = ("{usuario}",)
@@ -115,6 +117,8 @@ def rellenar(texto: str, nombre: str, normas_: list[str] | None = None, enlace: 
         "{usuario}": nombre,
         "{normas}": "\n".join(textos.resumen_normas(normas_ or [], enlace)),
         "{staff}": "\n".join(textos.lineas_staff(lideres or [], curadores or [])),
+        "{lideres}": "\n".join(textos.nombres_en_lista(lideres or [])),
+        "{curadores}": "\n".join(textos.nombres_en_lista(curadores or [])),
     }
     for variable, valor in cambios.items():
         texto = texto.replace(variable, valor)
