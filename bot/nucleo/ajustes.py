@@ -52,7 +52,8 @@ GRUPOS = {"comunidad": "Comunidad", "bienvenidas": "Bienvenidas", "bigotes": "Bi
 
 #los de cada apartado que no se deducen del nombre (automod-..., anti-raid-..., ia-...)
 _POR_APARTADO = {
-    "comunidad": {"tema", "normas", "avisos-nivel", "avisos-logros", "salas", "zona-horaria"},
+    "comunidad": {"tema", "normas", "tag-presentacion", "avisos-nivel", "avisos-logros", "salas",
+                  "zona-horaria"},
     "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
     "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
                    "titulos-amino", "invitaciones", "novedades-bigotes"},
@@ -87,6 +88,7 @@ CORTAS = {
     "zona-horaria": "la hora de la comunidad",
     "tema": "el mundo de la comunidad",
     "normas": "enlace al blog de normas",
+    "tag-presentacion": "tag de presentación",
     "responder-muro": "contesta en su muro",
     "titulos-amino": "títulos de AltAmino",
     "check-in": "check-in diario",
@@ -143,6 +145,7 @@ AJUSTES: dict[str, Ajuste] = {
     "tema": Ajuste("de qué va la comunidad: " + " o ".join(TEMAS) + " (cambia la moneda, la trivia, los "
                    "datos y los comandos que hay)", "tema", GENERICO),
     "normas": Ajuste("enlace al blog de las normas de la comunidad", "enlace", ""),
+    "tag-presentacion": Ajuste("enlace https:// al tag de presentación de la comunidad", "enlace", ""),
     "responder-muro": Ajuste("contestar a los comentarios del muro de Bigotes", "si-no", "si"),
     "titulos-amino": Ajuste("poner títulos de verdad de AltAmino a quien gana premios (Bigotes tiene que ser "
                             "curador o líder)", "si-no", "no"),

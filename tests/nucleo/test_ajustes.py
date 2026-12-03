@@ -48,6 +48,11 @@ class TestAjustes(unittest.TestCase):
         self.assertEqual(self.c("!config espera 5"), textos.config_ok("espera", "5", False))
         self.c("!config normas https://altamino.top/blog/normas")
         self.assertEqual(self.ajustes.valor("normas"), "https://altamino.top/blog/normas")
+        enlace = "https://altamino.top/c/MinecraftES/tag/presentacion"
+        self.c(f"!config tag-presentacion {enlace}")
+        self.assertEqual(self.ajustes.valor("tag-presentacion"), enlace)
+        self.c("!config tag-presentacion quitar")
+        self.assertEqual(self.ajustes.valor("tag-presentacion"), "")
 
     def test_avisos_de_novedades_de_bigotes_apagados_por_defecto(self):
         self.assertFalse(self.ajustes.si("novedades-bigotes"))
@@ -57,7 +62,8 @@ class TestAjustes(unittest.TestCase):
 
     def test_valores_malos(self):
         for texto in ["!config tarjetas quizas", "!config espera mucho", "!config espera 9999",
-                      "!config normas no-es-enlace", "!config zona-horaria Marte/Base"]:
+                      "!config normas no-es-enlace", "!config tag-presentacion no-es-enlace",
+                      "!config zona-horaria Marte/Base"]:
             self.assertTrue(self.c(texto).startswith("Ese valor no sirve"), texto)
         self.assertEqual(self.c("!config nada si"), textos.CONFIG_NO_EXISTE.format(clave="nada"))
 

@@ -188,7 +188,8 @@ def novedades(changelog: str | None = None,
 
 
 def contenido(normas: str | None, version: str = VERSION, changelog: str | None = None,
-              tema: Tema = MINECRAFT, apagados: frozenset[str] = frozenset(), prefijo: str = "!") -> str:
+              tema: Tema = MINECRAFT, apagados: frozenset[str] = frozenset(), prefijo: str = "!",
+              tag_presentacion: str | None = None) -> str:
     """El texto entero del blog, ya con el formato de Amino y el tema de la comunidad: solo los
     comandos que hay allí, y su moneda."""
     partes = [
@@ -201,6 +202,8 @@ def contenido(normas: str | None, version: str = VERSION, changelog: str | None 
     ]
     if normas:
         partes.append(enlace("NORMAS", normas))
+    if tag_presentacion:
+        partes.append(enlace("TAG DE PRESENTACIÓN", tag_presentacion))
     partes += [enlace("NOVEDADES", NOVEDADES), enlace("GITHUB", REPOSITORIO), ""]
     partes += _apartado("Para empezar", PARA_EMPEZAR)
     partes += [_parte(INDICE), ""]

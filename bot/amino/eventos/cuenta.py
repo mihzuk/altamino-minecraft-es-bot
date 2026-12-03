@@ -134,7 +134,8 @@ class Cuenta(Envio):
             ajustes = self.ajustes.de(com_id)
             texto = blog.contenido(blog.enlace_normas(ajustes.valor("normas"), destacados, com_id),
                                    tema=temas.de(ajustes), apagados=apagados.de(self.db, com_id),
-                                   prefijo=ajustes.valor("prefijo"))
+                                   prefijo=ajustes.valor("prefijo"),
+                                   tag_presentacion=ajustes.valor("tag-presentacion") or None)
             toca = blog.que_toca(self.db, com_id, texto)
             blog_id, _ = blog.guardado(self.db, com_id)
             if toca == "editar" and blog_id:
