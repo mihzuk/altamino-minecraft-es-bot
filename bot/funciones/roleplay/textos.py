@@ -1,10 +1,12 @@
-"""Roleplay, bloqueos y matrimonio."""
+"""Roleplay, bloqueos, matrimonio, el modo rol y las fichas de rol."""
 
 from bot.dibujo.estilo import (
+    VIÑETA,
     bloque,
     centrado,
     cierre,
     encabezado,
+    lista,
     mencion,
 )
 from bot.textos.base import P
@@ -72,3 +74,35 @@ NARRAR_ERROR = ("No pude narrar aquí. AltAmino solo deja hablar como personaje 
 #el personaje que pone Bigotes para narrar
 NARRADOR = "Narrador"
 NARRADOR_BIO = "La voz que cuenta la historia. La pone Bigotes, el gato de la comunidad."
+
+
+#!ficha: las fichas de rol de cada miembro
+FICHA_FORMATO = (f"Así: {P}ficha nueva Lord Bigotes, {P}ficha editar Lord Bigotes | Raza: gato | Edad: 3 "
+                 f"(o un dato por línea; «Edad:» sin nada lo quita), {P}ficha Lord Bigotes para verla, "
+                 f"{P}ficha @alguien para ver las de otro y {P}ficha borrar Lord Bigotes.")
+FICHA_NO_EXISTE = "No encuentro ninguna ficha con ese nombre en la comunidad."
+FICHA_NO_ES_TUYA = f"No tienes ninguna ficha con ese nombre. Las tuyas salen con {P}ficha."
+FICHA_LARGA = "Ese nombre es muy largo: como mucho {maximo} letras."
+FICHA_LLENAS = f"Ya tienes {{maximo}} fichas. Borra una con {P}ficha borrar y el nombre para hacer sitio."
+FICHA_REPETIDA = "Ya tienes una ficha con ese nombre."
+FICHA_CAMPOS_MAL = f"Cada dato va con dos puntos: {P}ficha editar Lord Bigotes | Raza: gato | Edad: 3"
+FICHA_BORRADA = "Ficha de {nombre} borrada. Que descanse en paz (en la historia, digo)."
+
+
+def ficha_creada(nombre: str) -> str:
+    return f"¡{nombre} ya tiene ficha! Ahora ponle datos: {P}ficha editar {nombre} | Raza: ... | Edad: ..."
+
+
+def ficha(nombre: str, dueno: str, campos: list[tuple[str, str]]) -> str:
+    """Una ficha entera: el nombre, de quién es y sus datos."""
+    datos = lista(campos) if campos else f"[C][I]Aún sin datos. {P}ficha editar {nombre} | Raza: gato"
+    return bloque(encabezado(nombre, f"personaje de {dueno}"), datos)
+
+
+def fichas_de(dueno: str, nombres: list[str], propias: bool) -> str:
+    if not nombres:
+        return (f"Aún no tienes fichas de rol. {FICHA_FORMATO}" if propias
+                else f"{dueno} aún no tiene fichas de rol.")
+    return bloque(encabezado("Fichas de rol", f"de {dueno}"),
+                  *(f"[C]{VIÑETA} {n}" for n in nombres),
+                  f"[C][I]Para ver una: {P}ficha y el nombre.")

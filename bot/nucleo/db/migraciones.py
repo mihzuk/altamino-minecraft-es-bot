@@ -607,4 +607,17 @@ MIGRACIONES = [
     );
     CREATE INDEX botlog_avisos_enviado ON botlog_avisos (com_id, enviado);
     """,
+    #36: fichas de rol (!ficha): los personajes de cada miembro, con sus datos (JSON: [[campo, valor]])
+    """
+    CREATE TABLE fichas (
+        com_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        clave TEXT NOT NULL,
+        nombre TEXT NOT NULL,
+        campos TEXT NOT NULL DEFAULT '[]',
+        creada INTEGER NOT NULL,
+        PRIMARY KEY (com_id, user_id, clave)
+    );
+    CREATE INDEX fichas_clave ON fichas (com_id, clave);
+    """,
 ]
