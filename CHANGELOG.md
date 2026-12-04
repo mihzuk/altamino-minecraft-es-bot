@@ -2,6 +2,19 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.9.0](https://github.com/mihzuk/bigotes-bot/compare/v1.8.0...v1.9.0) (2026-12-04)
+
+
+### Novedades
+
+* !check-in, !aspecto, !rol y !narrar con lo nuevo de AltAmino ([b576f5e](https://github.com/mihzuk/bigotes-bot/commit/b576f5efa0db64eba3ab7e86867d625431aab575))
+* fichas de rol con !ficha para apuntar y consultar personajes ([4809141](https://github.com/mihzuk/bigotes-bot/commit/48091416b43784bf9f32c7cf60d291139016be63))
+
+
+### Arreglos
+
+* Bigotes ya no repite la bienvenida del muro si se reinicia sin tener apuntado a quién saludó ([11aee0e](https://github.com/mihzuk/bigotes-bot/commit/11aee0e6718a2c1bf902e1d93138e4392ab3a730))
+
 ## [1.8.0](https://github.com/mihzuk/bigotes-bot/compare/v1.7.0...v1.8.0) (2026-12-04)
 
 
