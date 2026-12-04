@@ -1,8 +1,12 @@
 """La sala de proyección de AltAmino: Bigotes la abre y pone vídeos de YouTube.
 
-Cómo funciona (probado en vivo): la sala no transmite vídeo. Quien la abre es el presentador y
-manda una lista de vídeos de YouTube (cuál suena y si está en pausa); AltAmino se la reparte a
-todos y cada móvil reproduce el vídeo por su cuenta. Por eso Bigotes no descarga nada.
+Cómo funciona: quien la abre es el presentador y manda una lista de vídeos de YouTube (cuál
+suena y si está en pausa); AltAmino se la reparte a todos. OJO (leído en el código de la app,
+zarpa#54): el vídeo no lo reproduce cada móvil, sino el del presentador, que lo transmite por
+Agora; los demás solo ven esa transmisión. Bigotes solo manda la lista, así que a los demás les
+sale «cargando». Además AltAmino firma el canal de Agora con un App ID distinto del de su app, y
+hoy nadie recibe la transmisión de ningún presentador. Hasta que AltAmino lo arregle, la sala
+sirve para compartir la lista; para que se vea, Bigotes tendría que transmitir por Agora.
 
 - La cola es lo que suena (el primero) y lo que viene: los vídeos vistos se quitan.
 - La sala se mantiene abierta avisando a AltAmino cada LATIDO segundos.
@@ -120,7 +124,8 @@ class GestorSalas:
 
     async def _mandar(self, cliente: ClienteSalas, sala: Sala) -> None:
         await cliente.set_screening_playlist(sala.chat_id, int(sala.com_id),
-                                             [(p.video.id, p.video.titulo) for p in sala.cola], 0, sala.sonando)
+                                             [(p.video.id, p.video.titulo, p.video.duracion) for p in sala.cola], 0,
+                                             sala.sonando)
 
     def _arrancar(self, sala: Sala) -> None:
         sala.sonando, sala.sonado, sala.desde = True, 0.0, self._reloj()
