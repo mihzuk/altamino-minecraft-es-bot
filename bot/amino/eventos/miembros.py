@@ -43,6 +43,9 @@ class Miembros(Mensajes):
             if not dar_bienvenida:
                 continue
             for user_id, nick in saludar:
+                if await self.ya_le_di_la_bienvenida(sub_client, com_id, user_id):
+                    log.info("No repito la bienvenida en el muro de %s: ya está", textos.nombre(nick))
+                    continue
                 try:
                     texto = await bienvenidas_mod.mensaje(self.db, self.ajustes, sub_client, com_id, nick, en_muro=True)
                     texto = self.dar_formato(texto, com_id=com_id)
@@ -50,6 +53,16 @@ class Miembros(Mensajes):
                     log.info("Bienvenida en el muro de %s", textos.nombre(nick))
                 except Exception as error:
                     log.warning("No pude dar la bienvenida en el muro de %s: %s", user_id, error)
+
+    async def ya_le_di_la_bienvenida(self, sub_client, com_id, user_id: str) -> bool:
+        """Si Bigotes ya comentó en el muro de esa persona. Si no se puede mirar, se da la
+        bienvenida igual (como antes)."""
+        try:
+            comentarios = await api.comentarios_del_muro(sub_client, com_id, user_id)
+        except Exception as error:
+            log.warning("No pude mirar el muro de %s antes de saludar: %s", user_id, error)
+            return False
+        return bienvenidas_mod.ya_saludado(comentarios, self.client.userId)
 
     def al_borrarse(self, por_moderacion: bool):
         async def manejador(event):
