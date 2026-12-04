@@ -108,6 +108,40 @@ async def _aspecto(ctx: Contexto) -> str:
     return textos.ASPECTO_FORMATO
 
 
+def _sin_permiso(error: Exception) -> bool:
+    texto = str(error).lower()
+    return any(palabra in texto for palabra in ("host", "permission", "no access", "forbidden", "403"))
+
+
+@comando("anuncio", solo_staff=True)
+async def _anuncio(ctx: Contexto) -> str:
+    """El anuncio del chat, fijado arriba, puesto o quitado por Bigotes (si es coanfitrión)."""
+    texto = tras_palabras(ctx.texto, 0)
+    if ctx.sub_client is None or not ctx.chat_id or not texto:
+        return textos.ANUNCIO_FORMATO
+    quitar = texto.lower() in QUITAR
+    try:
+        await api.anuncio_del_chat(ctx.sub_client, ctx.com_id, ctx.chat_id, None if quitar else texto)
+    except Exception as error:
+        log.warning("No pude cambiar el anuncio del chat %s: %s", ctx.chat_id, error)
+        return textos.CHAT_SIN_PERMISO if _sin_permiso(error) else textos.CHAT_ERROR
+    return textos.ANUNCIO_QUITADO if quitar else textos.ANUNCIO_PUESTO
+
+
+@comando("fondo-chat", solo_staff=True)
+async def _fondo_chat(ctx: Contexto) -> str:
+    """Pone de fondo del chat la imagen a la que se responde (Bigotes tiene que ser coanfitrión)."""
+    imagen = ctx.respondido.get("imagen") if ctx.respondido else None
+    if ctx.sub_client is None or not ctx.chat_id or not imagen:
+        return textos.FONDO_CHAT_FORMATO
+    try:
+        await api.fondo_del_chat(ctx.sub_client, ctx.com_id, ctx.chat_id, imagen)
+    except Exception as error:
+        log.warning("No pude cambiar el fondo del chat %s: %s", ctx.chat_id, error)
+        return textos.CHAT_SIN_PERMISO if _sin_permiso(error) else textos.CHAT_ERROR
+    return textos.FONDO_CHAT_PUESTO
+
+
 @comando("estadisticas", solo_staff=True)
 def _estadisticas(ctx: Contexto) -> str:
     """Cómo va la comunidad esta semana, comparada con la anterior."""

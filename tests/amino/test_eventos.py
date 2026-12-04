@@ -997,6 +997,23 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento(tipo=102, autor="uid-alex", nick="Alex"))
         self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.DESPEDIDA.format(nombre="Alex")))
 
+    async def test_fondo_del_chat_con_la_imagen_respondida(self):
+        client, sub = self.preparar(staff_ids=frozenset({"uid-staff"}), espera=0)
+        datos = evento("!fondo-chat", autor="uid-staff", nick="Staff")
+        imagen = "https://media.altamino.top/user-uploads/images/fondo.jpg"
+        datos["o"]["chatMessage"]["extensions"] = {"replyMessage": {
+            "messageId": "m-img", "mediaType": 100, "mediaValue": imagen, "author": {"uid": "uid-alex"}}}
+        await client.call(datos)
+        fondo = [d for m, r, d in sub.peticiones if r.endswith("/background")]
+        self.assertEqual(fondo[0]["media"], [100, imagen, None])
+        self.assertIn(v(textos.FONDO_CHAT_PUESTO), sub.enviados[-1]["mensaje"])
+        #respondiendo a un texto, no hay imagen
+        datos = evento("!fondo-chat", autor="uid-staff", nick="Staff")
+        datos["o"]["chatMessage"]["extensions"] = {"replyMessage": {"messageId": "m-txt", "content": "hola",
+                                                                    "author": {"uid": "uid-alex"}}}
+        await client.call(datos)
+        self.assertIn(v(textos.FONDO_CHAT_FORMATO), sub.enviados[-1]["mensaje"])
+
     async def test_gracias_por_las_monedas(self):
         client, sub = self.preparar()
 

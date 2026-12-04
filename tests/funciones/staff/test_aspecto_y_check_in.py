@@ -141,3 +141,35 @@ class TestAspecto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAnuncioYFondo(unittest.TestCase):
+    def test_anuncio(self):
+        chat = {"/chat/thread/chat-1": {"thread": {"extensions": {}}}}
+        sub = SubClientRutas(chat)
+        self.assertEqual(pedir("!anuncio Torneo el sábado a las 18:00", sub), textos.ANUNCIO_PUESTO)
+        self.assertEqual(pedir("!anuncio quitar", sub), textos.ANUNCIO_QUITADO)
+        cambios = [d for m, _, d in sub.peticiones if m == "POST"]
+        self.assertEqual([(d["extensions"]["announcement"], d["extensions"]["pinAnnouncement"]) for d in cambios],
+                         [("Torneo el sábado a las 18:00", True), (None, False)])
+        self.assertEqual(pedir("!anuncio", sub), textos.ANUNCIO_FORMATO)
+        self.assertEqual(pedir("!anuncio hola", SubClientRutas(), staff=False), textos.SOLO_STAFF)
+        no_coa = SubClientRutas(chat, fallos={"/chat/thread/chat-1": PermissionError("You are not the host")})
+        self.assertEqual(pedir("!anuncio hola", no_coa), textos.CHAT_SIN_PERMISO)
+        self.assertEqual(pedir("!anuncio hola", SubClientRutas(fallos={"chat-1": ConnectionError("502")})),
+                         textos.CHAT_ERROR)
+
+    def test_fondo_del_chat(self):
+        imagen = "https://media.altamino.top/user-uploads/images/x.jpg"
+
+        def fondo(sub, respondido):
+            ctx = contexto(es_staff=True, sub_client=sub, chat_id="chat-1", texto="!fondo-chat", respondido=respondido)
+            respuesta = comandos.responder("!fondo-chat", ctx)
+            return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
+        sub = SubClientRutas()
+        self.assertEqual(fondo(sub, {"imagen": imagen}), textos.FONDO_CHAT_PUESTO)
+        self.assertEqual(sub.peticiones[0][2]["media"], [100, imagen, None])
+        self.assertEqual(fondo(sub, {"texto": "hola"}), textos.FONDO_CHAT_FORMATO)
+        self.assertEqual(fondo(sub, None), textos.FONDO_CHAT_FORMATO)
+        self.assertEqual(fondo(SubClientRutas(fallos={"/background": PermissionError("no access")}),
+                               {"imagen": imagen}), textos.CHAT_SIN_PERMISO)

@@ -125,3 +125,49 @@ class TestPingUptimeCoas(unittest.TestCase):
         self.assertIn("Coanfitriones: ninguno", self.pedir("!coas", sin))
         self.assertEqual(self.pedir("!coas", SubClientRutas(fallos={"chat-1": ConnectionError()})), textos.COAS_ERROR)
         self.assertEqual(self.pedir("!coas"), textos.COAS_ERROR)
+
+
+class ClienteEnlaces:
+    """El cliente general, solo con get_from_link: cada enlace apunta a lo que diga el diccionario."""
+
+    def __init__(self, enlaces):
+        self.enlaces = enlaces
+
+    async def get_from_link(self, enlace):
+        from types import SimpleNamespace
+        if enlace not in self.enlaces:
+            raise ValueError("no existe")
+        com, tipo, objeto = self.enlaces[enlace]
+        return SimpleNamespace(comId=com, objectType=tipo, objectId=objeto)
+
+
+class TestEnlace(unittest.TestCase):
+    def test_que_es_cada_enlace(self):
+        cliente = ClienteEnlaces({"b": (123, 1, "b1"), "c": (123, 12, "c1"), "w": (123, 2, "w1"),
+                                  "p": (123, 0, "uid-alex"), "otra": (150, 1, "b9"), "com": (150, 16, "150"), "esta": (123, 16, "123"),
+                                  "raro": (123, 99, "x")})
+        sub = SubClientRutas({
+            "/blog/b1": {"blog": {"title": "Mi casa en el árbol", "author": {"nickname": "Steve"}}},
+            "/chat/thread/c1": {"thread": {"title": "Chat General", "author": {"nickname": "Notch"}}},
+            "/item/w1": {"item": {"label": "Creeper", "author": {"nickname": "Alex"}}},
+        })
+        db = nueva_db()
+        db.registrar_mensaje("123", "uid-alex", "Alex")
+
+        def pedir(enlace):
+            ctx = contexto(db=db, sub_client=sub, cliente=cliente, args=[enlace], texto="!enlace " + enlace)
+            return asyncio.run(comandos.responder("!enlace " + enlace, ctx))
+        self.assertEqual(pedir("b"), textos.enlace("un blog", "Mi casa en el árbol", "Steve"))
+        self.assertEqual(pedir("c"), textos.enlace("un chat", "Chat General", "Notch"))
+        self.assertEqual(pedir("w"), textos.enlace("una entrada del catálogo", "Creeper", "Alex"))
+        self.assertEqual(pedir("p"), "Es el perfil de Alex.")
+        self.assertEqual(pedir("otra"), textos.ENLACE_OTRA_COMUNIDAD.format(comunidad=150))
+        self.assertEqual(pedir("com"), textos.ENLACE_COMUNIDAD.format(comunidad=150))
+        self.assertEqual(pedir("esta"), textos.ENLACE_ESTA_COMUNIDAD)
+        self.assertEqual(pedir("raro"), textos.ENLACE_NO_SE)
+        self.assertEqual(pedir("nada"), textos.ENLACE_NO_SE)
+        #si no se puede leer, se dice qué es sin el nombre
+        roto = SubClientRutas(fallos={"/blog/b1": ConnectionError("502")})
+        ctx = contexto(db=db, sub_client=roto, cliente=cliente, args=["b"], texto="!enlace b")
+        self.assertEqual(asyncio.run(comandos.responder("!enlace b", ctx)), "Es un blog.")
+        self.assertEqual(asyncio.run(comandos.responder("!enlace", contexto())), textos.ENLACE_FORMATO)

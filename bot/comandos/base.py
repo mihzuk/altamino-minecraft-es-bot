@@ -8,7 +8,7 @@ import re
 import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol, TypedDict
+from typing import TYPE_CHECKING, Any, NotRequired, Protocol, TypedDict
 
 from bot import datos, textos
 from bot.amino import fotos
@@ -54,6 +54,8 @@ class Respondido(TypedDict):
     nickname: str | None
     texto: str | None
     message_id: str | None
+    #el enlace de la imagen, si el mensaje es una imagen (para !fondo)
+    imagen: NotRequired[str | None]
 
 
 @dataclass

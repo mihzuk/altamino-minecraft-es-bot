@@ -120,3 +120,21 @@ def coas(anfitrion: str, coanfitriones: list[str]) -> str:
         f"{VIÑETA} Anfitrión: {anfitrion}",
         f"{VIÑETA} Coanfitriones: {', '.join(coanfitriones) if coanfitriones else 'ninguno'}",
     )
+
+
+#!enlace: qué es un enlace de AltAmino
+ENLACE_FORMATO = f"Pásame un enlace de AltAmino: {P}enlace y el enlace (de un blog, un chat, un perfil...)."
+ENLACE_NO_SE = "No entiendo ese enlace. Cópialo con el botón Compartir de la app."
+ENLACE_OTRA_COMUNIDAD = "Ese enlace es de otra comunidad (la {comunidad}). De allí no sé más."
+ENLACE_COMUNIDAD = "Es el enlace de otra comunidad de AltAmino (la {comunidad})."
+ENLACE_ESTA_COMUNIDAD = "Es el enlace de esta comunidad. ¡Compártelo y que venga más gente!"
+
+
+def enlace(que: str, nombre: str | None, de: str | None = None) -> str:
+    """!enlace: «Es un blog: «Título», de Steve.»"""
+    texto = f"Es {que}"
+    if nombre:
+        texto += f": «{nombre}»"
+    if de:
+        texto += f", de {de}"
+    return texto + "."

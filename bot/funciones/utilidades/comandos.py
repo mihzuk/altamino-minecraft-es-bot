@@ -1,4 +1,4 @@
-"""Utilidades de la comunidad: !bigotes (la IA), !afk, !tag, !cita, !sugerir, !ping, !uptime y !coas."""
+"""Utilidades de la comunidad: !bigotes (la IA), !afk, !tag, !cita, !sugerir, !ping, !uptime, !coas y !enlace."""
 
 import logging
 import time
@@ -77,6 +77,57 @@ async def _coas(ctx: Contexto) -> str:
                      if uid != anfitrion.get("uid")]
     nicks = [textos.nombre(await nick_de(ctx, uid) or "alguien") for uid in coanfitriones]
     return textos.coas(textos.nombre(anfitrion.get("nickname") or "alguien"), nicks)
+
+
+#objectType de AltAmino en los enlaces: qué es cada cosa
+QUE_ES = {0: "un perfil", 1: "un blog", 2: "una entrada del catálogo", 12: "un chat"}
+#y el de las comunidades (altamino.top/c/...)
+COMUNIDAD = 16
+
+
+async def _detalles(ctx: Contexto, tipo: int, objeto: str) -> tuple[str | None, str | None]:
+    """El nombre de lo enlazado y de quién es (si se puede leer)."""
+    assert ctx.sub_client is not None
+    try:
+        if tipo == 0:
+            return await nick_de(ctx, objeto), None
+        if tipo == 1:
+            datos = await api.leer_blog(ctx.sub_client, ctx.com_id, objeto)
+        elif tipo == 2:
+            datos = await api.leer_wiki(ctx.sub_client, ctx.com_id, objeto)
+        else:
+            datos = await api.datos_chat(ctx.sub_client, ctx.com_id, objeto)
+    except Exception as error:
+        log.info("!enlace: no pude leer %s %s: %s", tipo, objeto, error)
+        return None, None
+    datos = datos.get("blog") or datos.get("item") or datos.get("thread") or datos
+    autor = (datos.get("author") or {}).get("nickname")
+    return datos.get("title") or datos.get("label"), textos.nombre(autor) if autor else None
+
+
+@comando("enlace")
+async def _enlace(ctx: Contexto) -> str:
+    """Qué es un enlace de AltAmino: un blog, un chat, un perfil... con su nombre."""
+    if not ctx.args or ctx.cliente is None or ctx.sub_client is None:
+        return textos.ENLACE_FORMATO
+    try:
+        info = await api.que_es_enlace(ctx.cliente, ctx.args[0])
+    except Exception as error:
+        log.info("!enlace: no pude resolver el enlace: %s", error)
+        return textos.ENLACE_NO_SE
+    comunidad, tipo, objeto = info.get("comId"), info.get("objectType"), info.get("objectId")
+    if tipo in (None, COMUNIDAD) and comunidad:
+        if str(comunidad) == str(ctx.com_id):
+            return textos.ENLACE_ESTA_COMUNIDAD
+        return textos.ENLACE_COMUNIDAD.format(comunidad=comunidad)
+    if tipo not in QUE_ES or not objeto:
+        return textos.ENLACE_NO_SE
+    if str(comunidad) != str(ctx.com_id):
+        return textos.ENLACE_OTRA_COMUNIDAD.format(comunidad=comunidad)
+    nombre, de = await _detalles(ctx, tipo, objeto)
+    if tipo == 0:
+        return textos.enlace("el perfil de " + textos.nombre(nombre) if nombre else QUE_ES[0], None)
+    return textos.enlace(QUE_ES[tipo], nombre, de)
 
 
 @comando("afk")
