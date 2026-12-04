@@ -1,9 +1,19 @@
-"""Utilidades de la comunidad: !bigotes (la IA), !afk, !tag, !cita y !sugerir."""
+"""Utilidades de la comunidad: !bigotes (la IA), !afk, !tag, !cita, !sugerir, !ping, !uptime y !coas."""
 
 import logging
+import time
 
 from bot import textos, version
-from bot.comandos.base import COMANDOS, Contexto, Respuesta, comando, nick_de, tras_palabras
+from bot.amino import api
+from bot.comandos.base import (
+    COMANDOS,
+    Contexto,
+    Respuesta,
+    comando,
+    duracion,
+    nick_de,
+    tras_palabras,
+)
 from bot.funciones.utilidades import afk, citas, ia, sugerencias, tags
 
 log = logging.getLogger(__name__)
@@ -26,6 +36,47 @@ async def _bigotes(ctx: Contexto) -> str | None:
 @comando("version")
 def _version(_ctx: Contexto) -> str:
     return textos.VERSION_BIGOTES.format(version=version.VERSION)
+
+
+def _despierto(ctx: Contexto) -> str:
+    return duracion(time.time() - ctx.encendido_desde)
+
+
+@comando("ping")
+async def _ping(ctx: Contexto) -> str:
+    """Cuánto tarda AltAmino en contestar a Bigotes (una petición de verdad) y cuánto lleva encendido."""
+    milisegundos = None
+    if ctx.sub_client is not None and ctx.chat_id:
+        inicio = time.perf_counter()
+        try:
+            await api.datos_chat(ctx.sub_client, ctx.com_id, ctx.chat_id)
+            milisegundos = round((time.perf_counter() - inicio) * 1000)
+        except Exception as error:
+            log.warning("!ping: AltAmino no contestó: %s", error)
+    return textos.ping(milisegundos, _despierto(ctx))
+
+
+@comando("uptime")
+def _uptime(ctx: Contexto) -> str:
+    return textos.uptime(_despierto(ctx), ctx.comandos_respondidos)
+
+
+@comando("coas")
+async def _coas(ctx: Contexto) -> str:
+    """El anfitrión y los coanfitriones del chat."""
+    if ctx.sub_client is None or not ctx.chat_id:
+        return textos.COAS_ERROR
+    try:
+        chat = await api.datos_chat(ctx.sub_client, ctx.com_id, ctx.chat_id)
+    except Exception as error:
+        log.warning("!coas: no pude mirar el chat %s: %s", ctx.chat_id, error)
+        return textos.COAS_ERROR
+    anfitrion = chat.get("author") or {}
+    #AltAmino a veces repite un ID en la lista: cada uno sale una vez
+    coanfitriones = [uid for uid in dict.fromkeys((chat.get("extensions") or {}).get("coHost") or [])
+                     if uid != anfitrion.get("uid")]
+    nicks = [textos.nombre(await nick_de(ctx, uid) or "alguien") for uid in coanfitriones]
+    return textos.coas(textos.nombre(anfitrion.get("nickname") or "alguien"), nicks)
 
 
 @comando("afk")

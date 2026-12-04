@@ -1,6 +1,7 @@
 """Quien entra y sale de los chats y de la comunidad, las invitaciones, los borrados y los avisos de AltAmino."""
 
 import logging
+import random
 import time
 
 from bot import comandos, textos
@@ -87,6 +88,18 @@ class Miembros(Mensajes):
                                               event.message.author.nickname, en_muro=False)
         await self.enviar(event.sub_client, event.message.chatId, texto,
                           autor=(event.message.author.userId, event.message.author.nickname))
+
+    async def al_recibir_propina(self, event):
+        """Alguien da monedas al chat: Bigotes le da las gracias (!config gracias-propinas)."""
+        if self.debe_ignorar(event) or not self.ajustes.de(event.comId).si("gracias-propinas"):
+            return
+        autor = event.message.author
+        if not self.limite_propinas.permitir(event.message.chatId, autor.userId):
+            return
+        monedas = event.message.tippingCoins
+        texto = textos.gracias_propina(textos.nombre(autor.nickname), monedas if isinstance(monedas, (int, float)) else None,
+                                       random.choice(textos.GRACIAS_PROPINA))
+        await self.enviar(event.sub_client, event.message.chatId, texto, autor=(autor.userId, autor.nickname))
 
     def apuntar_aviso(self, tipo: str):
         async def manejador(event):

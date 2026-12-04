@@ -332,6 +332,19 @@ SALIR_ERROR = "No he podido salir del chat. Prueba otra vez en un rato."
 DESPEDIDA_SALIR = "¡Me voy! Si me echáis de menos, ya sabéis dónde encontrarme. ᓚᘏᗢ"
 
 
+#cuando alguien da monedas al chat (!config gracias-propinas). {nombre} y {monedas}
+GRACIAS_PROPINA = [
+    "¡{nombre} ha dado {monedas} al chat! Gracias de parte de todos. ᓚᘏᗢ",
+    "¡Miau! {nombre} acaba de dar {monedas} al chat. Qué generosidad.",
+    "{nombre} ha dado {monedas} al chat. Bigotes lo apunta en su libreta de gente maja.",
+]
+
+
+def gracias_propina(nombre: str, monedas: float | None, frase: str) -> str:
+    cuantas = "monedas" if monedas is None else (f"{monedas:g} moneda" if monedas == 1 else f"{monedas:g} monedas")
+    return frase.format(nombre=nombre, monedas=cuantas)
+
+
 #cuando alguien se va de un chat (solo si BOT_DESPEDIDA=si)
 DESPEDIDA = "{nombre} se ha ido del chat. ¡Hasta pronto! Bigotes le guarda el sitio. ᓚᘏᗢ"
 

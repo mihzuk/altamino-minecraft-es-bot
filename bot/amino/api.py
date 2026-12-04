@@ -234,6 +234,12 @@ def id_de_mensaje(respuesta) -> str | None:
     return mensaje_id if isinstance(mensaje_id, str) else None
 
 
+async def datos_chat(sub_client, com_id, chat_id: str) -> dict:
+    """Un chat tal cual lo da AltAmino: title, author (el anfitrión: uid y nickname) y
+    extensions.coHost (los IDs de los coanfitriones)."""
+    return (await sub_client.get_chat(chat_id)).data
+
+
 async def solo_lectura(sub_client, com_id, chat_id: str, activar: bool) -> dict:
     """Pone un chat en solo lectura (nadie más que el anfitrión y los coanfitriones puede
     escribir) o lo quita. Bigotes tiene que ser anfitrión o coanfitrión de ese chat: ser curador

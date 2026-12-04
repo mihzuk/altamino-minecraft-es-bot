@@ -97,3 +97,26 @@ IA_LIMITE_GLOBAL = "Hoy he hablado tanto que me he quedado sin maullidos. Vuelve
 IA_SATURADA = "Estoy atendiendo a demasiados gatos a la vez. Prueba dentro de un minuto."
 IA_FALLO = "Se me ha enredado el ovillo y no pude pensar la respuesta. Prueba más tarde."
 IA_OLVIDADA = "Listo, ya no recuerdo nada de lo que hablamos en este chat. Miau."
+
+
+#!ping y !uptime
+def ping(milisegundos: int | None, despierto: str) -> str:
+    if milisegundos is None:
+        return f"¡Pong! Aunque AltAmino no me contesta ahora mismo. Llevo despierto {despierto}."
+    return f"¡Pong! AltAmino me contesta en {milisegundos} ms. Llevo despierto {despierto}. ᓚᘏᗢ"
+
+
+def uptime(despierto: str, comandos: int) -> str:
+    return f"Llevo despierto {despierto} y he respondido {comandos} comandos desde entonces. Ni una siesta."
+
+
+#!coas: quién manda en el chat
+COAS_ERROR = "Ahora mismo no puedo mirar quién manda en este chat. Prueba en un rato."
+
+
+def coas(anfitrion: str, coanfitriones: list[str]) -> str:
+    return bloque(
+        seccion("Quién manda en este chat"),
+        f"{VIÑETA} Anfitrión: {anfitrion}",
+        f"{VIÑETA} Coanfitriones: {', '.join(coanfitriones) if coanfitriones else 'ninguno'}",
+    )

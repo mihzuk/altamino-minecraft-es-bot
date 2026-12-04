@@ -7,6 +7,7 @@ import asyncio
 import base64
 import itertools
 import time
+import unicodedata
 import unittest
 import unittest.mock as mock
 from datetime import UTC, datetime
@@ -995,6 +996,28 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar(despedida=True)
         await client.call(evento(tipo=102, autor="uid-alex", nick="Alex"))
         self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.DESPEDIDA.format(nombre="Alex")))
+
+    async def test_gracias_por_las_monedas(self):
+        client, sub = self.preparar()
+
+        def propina(autor, nick, monedas):
+            datos = evento(tipo=120, autor=autor, nick=nick)
+            datos["o"]["chatMessage"]["extensions"] = {"tippingCoins": monedas}
+            return datos
+        await client.call(propina("uid-alex", "Alex", 5))
+        self.assertIn("Alex", sub.enviados[-1]["mensaje"])
+        #los números salen en negrita: se normalizan para buscarlos
+        self.assertIn("5 monedas", unicodedata.normalize("NFKC", sub.enviados[-1]["mensaje"]))
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-alex"])
+        #la misma persona otra vez enseguida: no se repite
+        await client.call(propina("uid-alex", "Alex", 1))
+        self.assertEqual(len(sub.enviados), 1)
+        await client.call(propina("uid-steve", "Steve", 1))
+        self.assertRegex(unicodedata.normalize("NFKC", sub.enviados[-1]["mensaje"]), r"1 moneda(?!s)")
+        #apagado con !config gracias-propinas no
+        Ajustes(self.db).de("123").poner("gracias-propinas", "no")
+        await client.call(propina("uid-notch", "Notch", 3))
+        self.assertEqual(len(sub.enviados), 2)
 
     async def test_afk(self):
         client, sub = self.preparar(espera=0)

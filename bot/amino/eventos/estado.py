@@ -52,6 +52,7 @@ class Estado:
     #límites de tiempo: entre comandos, bienvenidas y despedidas, avisos de AFK y consultas de nivel
     limite_comandos: Limitador
     limite_bienvenidas: Limitador
+    limite_propinas: Limitador
     limite_despedidas: Limitador
     limite_afk: Limitador
     limite_consultas: Limitador

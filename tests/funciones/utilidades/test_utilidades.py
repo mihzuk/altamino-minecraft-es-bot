@@ -1,11 +1,13 @@
 """Pruebas: Utilidades."""
 
 import asyncio
+import time
 import unittest
 
 from bot import comandos, textos, version
 from bot.funciones.utilidades import textos as textos_utilidades
 from tests.ayudantes import (
+    SubClientRutas,
     contexto,
     nueva_db,
     tearDownModule,  # noqa: F401
@@ -87,3 +89,39 @@ class TestUtilidades(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPingUptimeCoas(unittest.TestCase):
+    def pedir(self, texto, sub_client=None, chat_id="chat-1", **datos):
+        ctx = contexto(sub_client=sub_client, chat_id=chat_id, texto=texto, **datos)
+        respuesta = comandos.responder(texto, ctx)
+        return asyncio.run(respuesta) if asyncio.iscoroutine(respuesta) else respuesta
+
+    def test_ping(self):
+        sub = SubClientRutas({"/chat/thread/chat-1": {"thread": {"threadId": "chat-1"}}})
+        texto = self.pedir("!ping", sub, encendido_desde=time.time() - 3600)
+        self.assertRegex(texto, r"me contesta en \d+ ms")
+        self.assertIn("1 h", texto)
+        self.assertEqual(sub.rutas(), ["/x123/s/chat/thread/chat-1"])
+        self.assertIn("no me contesta", self.pedir("!ping", SubClientRutas(fallos={"chat-1": ConnectionError()})))
+        self.assertIn("no me contesta", self.pedir("!ping"))
+
+    def test_uptime(self):
+        texto = self.pedir("!uptime", encendido_desde=time.time() - 7200, comandos_respondidos=42)
+        self.assertIn("2 h", texto)
+        self.assertIn("42 comandos", texto)
+
+    def test_coas(self):
+        db = nueva_db()
+        db.registrar_mensaje("123", "uid-alex", "Alex")
+        sub = SubClientRutas({"/chat/thread/chat-1": {"thread": {
+            "author": {"uid": "uid-steve", "nickname": "Steve"},
+            "extensions": {"coHost": ["uid-steve", "uid-alex", "uid-alex"]}}}})
+        texto = self.pedir("!coas", sub, db=db)
+        self.assertIn("Anfitrión: Steve", texto)
+        #una vez, aunque AltAmino lo repita
+        self.assertTrue(texto.endswith("Coanfitriones: Alex"), texto)
+        sin = SubClientRutas({"/chat/thread/chat-1": {"thread": {"author": {"uid": "u", "nickname": "Notch"}}}})
+        self.assertIn("Coanfitriones: ninguno", self.pedir("!coas", sin))
+        self.assertEqual(self.pedir("!coas", SubClientRutas(fallos={"chat-1": ConnectionError()})), textos.COAS_ERROR)
+        self.assertEqual(self.pedir("!coas"), textos.COAS_ERROR)

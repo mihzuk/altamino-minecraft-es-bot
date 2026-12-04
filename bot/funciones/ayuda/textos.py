@@ -137,6 +137,9 @@ SECCIONES_AYUDA = {
     "utilidades": ("Utilidades", "charla, afk, citas, sugerencias y tags", [
         (f"{P}bigotes", "pregunta: charla conmigo"),
         (f"{P}version", "versión actual de Bigotes"),
+        (f"{P}ping", "si estoy despierto y cuánto tardo"),
+        (f"{P}uptime", "cuánto llevo encendido"),
+        (f"{P}coas", "anfitrión y coanfitriones del chat"),
         (f"{P}afk", "motivo: avisa de que no estás"),
         (f"{P}cita", "respondiendo: guarda; sola: una al azar"),
         (f"{P}sugerir", "una idea para el staff"),
