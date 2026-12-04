@@ -65,6 +65,7 @@ class Bigotes(Vigilante):
         self.limite_comandos = Limitador(self.ajustes.numero("espera"))
         self.limite_bienvenidas = Limitador(c.ESPERA_BIENVENIDA)
         self.limite_despedidas = Limitador(c.ESPERA_BIENVENIDA)
+        self.limite_propinas = Limitador(c.ESPERA_BIENVENIDA)
         self.limite_afk = Limitador(60)
         self.limite_consultas = Limitador(c.ESPERA_CONSULTA_NIVEL)
         self.estado = {"encendido_desde": time.time(), "comandos_respondidos": 0}
@@ -131,6 +132,7 @@ class Bigotes(Vigilante):
         self.client.event(wsEvent.on_group_member_join)(self.al_entrar_alguien)
         self.client.event(wsEvent.on_chat_invite)(self.al_ser_invitado)
         self.client.event(wsEvent.on_group_member_leave)(self.al_salir_alguien)
+        self.client.event(wsEvent.on_chat_tip)(self.al_recibir_propina)
         self.client.error_handler()(self.al_fallar)
         #y, con todo listo, el vigilante (sorteos, recordatorios, cumpleaños, jefes...)
         try:

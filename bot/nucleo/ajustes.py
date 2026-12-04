@@ -58,8 +58,8 @@ _POR_APARTADO = {
     "comunidad": {"tema", "normas", "tag-presentacion", "avisos-nivel", "avisos-logros", "salas", "voz",
                   "zona-horaria"},
     "bienvenidas": {"bienvenida-chat", "bienvenida-muro", "despedida", "responder-muro"},
-    "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "aceptar-ascensos",
-                   "titulos-amino", "invitaciones", "novedades-bigotes"},
+    "automatico": {"check-in", "seguir", "en-linea", "blog-bigotes", "likes-blogs", "gracias-propinas",
+                   "aceptar-ascensos", "titulos-amino", "invitaciones", "novedades-bigotes"},
 }
 
 
@@ -101,6 +101,7 @@ CORTAS = {
     "salas": "sala de proyección",
     "voz": "notas de voz con !voz",
     "likes-blogs": "«me gusta» a blogs nuevos",
+    "gracias-propinas": "gracias por las monedas",
     "aceptar-ascensos": "acepta ser curador",
     "invitaciones": "quién me mete en chats",
     "novedades-bigotes": "novedades de Bigotes",
@@ -166,6 +167,8 @@ AJUSTES: dict[str, Ajuste] = {
                            "edita con cada versión o comando nuevo)", "si-no", "no"),
     "likes-blogs": Ajuste("dar «me gusta» a los blogs nuevos de la comunidad (como mucho 5 cada pocos minutos)",
                           "si-no", "no"),
+    "gracias-propinas": Ajuste("dar las gracias en el chat a quien le da monedas (una vez cada pocos minutos por "
+                               "persona)", "si-no", "si"),
     "salas": Ajuste("abrir la sala de proyección del chat y poner vídeos de YouTube con !poner (música o lo que "
                     "sea; cada móvil reproduce el vídeo)", "si-no", "no"),
     "voz": Ajuste("decir en una nota de voz lo que se escriba con !voz (sin groserías ni enlaces, con "
