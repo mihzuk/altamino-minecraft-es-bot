@@ -114,7 +114,7 @@ def fondo_de_perfil(nativo) -> str | None:
     extensiones = getattr(nativo, "extensions", None) or {}
     estilo = extensiones.get("style") or {}
     return (_primera_imagen(estilo.get("backgroundMediaList"))
-            or _primera_imagen(getattr(nativo, "media_list", None)))
+            or _primera_imagen(getattr(nativo, "mediaList", None)))
 
 
 def _perfil_texto(ctx: Contexto, user_id: str, usuario, nativo, puesto: Apariencia) -> str:

@@ -212,7 +212,7 @@ class Moderacion(Envio):
                 and self.expulsiones.permitir(msg.chatId, autor.userId)):
             if perfil is None:
                 perfil = await self.consultar_perfil(event.sub_client, autor.userId)
-            if perfil is not None and moderacion_mod.es_cuenta_nueva(getattr(perfil, "created_time", None),
+            if perfil is not None and moderacion_mod.es_cuenta_nueva(getattr(perfil, "createdTime", None),
                                                                      time.time()):
                 try:
                     await event.sub_client.kick(autor.userId, msg.chatId, True)
