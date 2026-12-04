@@ -2,6 +2,13 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.11.0](https://github.com/mihzuk/bigotes-bot/compare/v1.10.0...v1.11.0) (2026-12-04)
+
+
+### Novedades
+
+* !anuncio y !fondo-chat para el staff y !enlace para saber qué es un enlace ([6db187a](https://github.com/mihzuk/bigotes-bot/commit/6db187abf695af75f13659477d560c481a34a91d))
+
 ## [1.10.0](https://github.com/mihzuk/bigotes-bot/compare/v1.9.0...v1.10.0) (2026-12-04)
 
 
