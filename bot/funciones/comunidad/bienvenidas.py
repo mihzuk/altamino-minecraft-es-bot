@@ -55,6 +55,13 @@ def a_quien_saludar(db: BaseDeDatos, com_id, perfiles: list[dict], bot_id: str |
     return saludar[-MAX_POR_VUELTA:]
 
 
+
+def ya_saludado(comentarios: list[dict], bot_id: str | None) -> bool:
+    """Si en el muro de alguien ya hay un comentario de Bigotes (su bienvenida). Así no se repite
+    aunque Bigotes haya perdido lo que tenía apuntado (por ejemplo, al arrancar sin su base de
+    datos), que es lo que pasaba en #60."""
+    return bool(bot_id) and any((c.get("author") or {}).get("uid") == bot_id for c in comentarios)
+
 # ---------- los textos que escribe el staff ----------
 
 #los textos que se pueden cambiar: la bienvenida del chat, la del muro y la despedida del chat

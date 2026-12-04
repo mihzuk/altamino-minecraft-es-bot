@@ -66,6 +66,8 @@ class SubClientFalso(SubClientDeMentira):
         self.comentarios = []
         #los comentarios del muro de Bigotes, del más nuevo al más antiguo
         self.muro = []
+        #los comentarios del muro de otras personas: {uid: [comentarios]}
+        self.muros = {}
         #chats privados abiertos por el bot: {"para", "mensaje"}
         self.privados = []
         #todas las peticiones directas: (método, ruta, datos)
@@ -81,6 +83,10 @@ class SubClientFalso(SubClientDeMentira):
             self.privados.append({"para": uid, "mensaje": datos_enviados["initialMessageContent"]})
             return RespuestaJson({"thread": {"threadId": f"privado-{uid}"}})
         if metodo == "GET" and "/comment?" in ruta:
+            #el muro de cada persona; el de Bigotes es self.muro
+            for uid, comentarios in self.muros.items():
+                if f"/user-profile/{uid}/comment?" in ruta:
+                    return RespuestaJson({"commentList": comentarios})
             return RespuestaJson({"commentList": self.muro})
         if "type=recent" in ruta:
             return RespuestaJson({"userProfileList": self.recientes})
@@ -1161,6 +1167,25 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(sub.comentarios[0]["ruta"].endswith("/s/user-profile/uid-alex/comment"))
         self.assertIn("ʙɪᴇɴᴠᴇɴɪᴅᴏ/ᴀ, Alex", sub.comentarios[0]["content"])
         self.assertIn("Todas las normas", sub.comentarios[0]["content"])
+
+    async def test_no_repite_la_bienvenida_del_muro_tras_perder_lo_apuntado(self):
+        #Bigotes ya comentó en el muro de Alex, pero arrancó sin tenerlo apuntado (#60)
+        def miembro(uid, nick):
+            ahora = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return {"uid": uid, "nickname": nick, "createdTime": ahora}
+
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),              mock.patch("bot.amino.eventos.constantes.INTERVALO_BIENVENIDAS", 0):
+            client, sub = self.preparar()
+            sub.recientes = [miembro("uid-viejo", "Viejo")]
+            await client.call(evento("hola"))
+            await asyncio.sleep(0.05)
+            sub.muros["uid-alex"] = [{"commentId": "c1", "author": {"uid": UID_BOT}, "content": "Bienvenido"}]
+            sub.recientes = [miembro("uid-luna", "Luna"), miembro("uid-alex", "Alex"), miembro("uid-viejo", "Viejo")]
+            await asyncio.sleep(0.05)
+        #a Alex no se le repite; a Luna, que no tenía nada de Bigotes, sí
+        rutas = [c["ruta"] for c in sub.comentarios]
+        self.assertEqual(len(rutas), 1)
+        self.assertTrue(rutas[0].endswith("/s/user-profile/uid-luna/comment"))
 
     async def test_staff_por_rol(self):
         client, sub = self.preparar()

@@ -53,3 +53,13 @@ class TestBienvenidaMuro(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestYaSaludado(unittest.TestCase):
+    def test_mira_si_hay_un_comentario_del_bot(self):
+        from bot.funciones.comunidad.bienvenidas import ya_saludado
+        self.assertTrue(ya_saludado([{"author": {"uid": "otro"}}, {"author": {"uid": "bot"}}], "bot"))
+        self.assertFalse(ya_saludado([{"author": {"uid": "otro"}}, {"content": "sin autor"}], "bot"))
+        self.assertFalse(ya_saludado([], "bot"))
+        #sin saber quién es el bot no se puede decir que ya saludó
+        self.assertFalse(ya_saludado([{"author": {"uid": None}}], None))
