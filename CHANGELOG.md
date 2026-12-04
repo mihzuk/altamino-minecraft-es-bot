@@ -2,6 +2,18 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.8.0](https://github.com/mihzuk/bigotes-bot/compare/v1.7.0...v1.8.0) (2026-12-04)
+
+
+### Novedades
+
+* Bigotes pasa a zarpa 0.12 y deja de pedir nada a mano al servidor (imágenes, blogs con imágenes, blogs de alguien y notas de voz) ([8622d0b](https://github.com/mihzuk/bigotes-bot/commit/8622d0bca9275eed3ffc95aad11bd061e861caf7))
+
+
+### Arreglos
+
+* la sala de proyección avisa de que el vídeo puede quedarse cargando por AltAmino y manda la duración de cada vídeo ([9dee0be](https://github.com/mihzuk/bigotes-bot/commit/9dee0be089f90602b154e255346baaf8c83de250))
+
 ## [1.7.0](https://github.com/mihzuk/bigotes-bot/compare/v1.6.0...v1.7.0) (2026-12-03)
 
 
