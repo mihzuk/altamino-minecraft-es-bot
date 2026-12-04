@@ -2,6 +2,13 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.10.0](https://github.com/mihzuk/bigotes-bot/compare/v1.9.0...v1.10.0) (2026-12-04)
+
+
+### Novedades
+
+* !ping, !uptime, !coas y gracias a quien da monedas al chat ([228be01](https://github.com/mihzuk/bigotes-bot/commit/228be01dd9d65e7c7d9a59d3c2dc2e96fe369a9c))
+
 ## [1.9.0](https://github.com/mihzuk/bigotes-bot/compare/v1.8.0...v1.9.0) (2026-12-04)
 
 
