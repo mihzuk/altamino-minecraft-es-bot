@@ -345,6 +345,17 @@ def aspecto(colores: list[str], efecto: str | None, efectos: list[str], nota: st
     )
 
 
+#!anuncio y !fondo-chat: el anuncio y el fondo del chat, a través de Bigotes
+ANUNCIO_FORMATO = f"Así: {P}anuncio y el texto (lo fijo arriba del chat), o {P}anuncio quitar."
+ANUNCIO_PUESTO = "Anuncio puesto y fijado arriba del chat. Que nadie diga que no se enteró."
+ANUNCIO_QUITADO = "Anuncio quitado. El chat vuelve a estar despejado."
+FONDO_CHAT_FORMATO = f"Responde a una imagen del chat con {P}fondo-chat y la pongo de fondo para todos."
+FONDO_CHAT_PUESTO = "¡Fondo nuevo! Queda precioso. ᓚᘏᗢ"
+CHAT_SIN_PERMISO = ("No puedo: para cambiar eso tengo que ser anfitrión o coanfitrión de este chat. "
+                    "Hazme coanfitrión y lo intento otra vez.")
+CHAT_ERROR = "AltAmino no me deja cambiarlo ahora mismo. Prueba en un rato."
+
+
 #!chats: dónde está Bigotes, sacarle de un chat y de los parados
 CHATS_ERROR = "Ahora mismo no puedo mirar mis chats. Prueba en un rato."
 CHATS_FORMATO = (f"Así: {P}chats (la lista; {P}chats 2 es la página 2), {P}chats salir 3 o "

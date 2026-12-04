@@ -21,6 +21,9 @@ from bot.funciones.utilidades import ia as ia_mod
 from bot.nucleo import prefijos, temas
 from bot.nucleo.tiempo import escribir_duracion, leer_fecha_iso
 
+#mediaType de AltAmino de las imágenes
+IMAGEN = 100
+
 log = logging.getLogger("bot")
 
 
@@ -87,7 +90,8 @@ class Mensajes(Moderacion):
             return None
         autor = respondido.get("author") or {}
         return Respondido(user_id=autor.get("uid") or respondido.get("uid"), nickname=autor.get("nickname"),
-                          texto=respondido.get("content"), message_id=respondido.get("messageId"))
+                          texto=respondido.get("content"), message_id=respondido.get("messageId"),
+                          imagen=respondido.get("mediaValue") if respondido.get("mediaType") == IMAGEN else None)
 
     async def anunciar_logros(self, event, chat_id: str, autor) -> None:
         """Si con este mensaje (o el comando que pedía) alguien ha conseguido un logro, se anuncia."""

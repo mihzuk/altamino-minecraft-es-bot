@@ -240,6 +240,31 @@ async def datos_chat(sub_client, com_id, chat_id: str) -> dict:
     return (await sub_client.get_chat(chat_id)).data
 
 
+async def anuncio_del_chat(sub_client, com_id, chat_id: str, texto: str | None) -> None:
+    """Pone el anuncio del chat, fijado arriba, o lo quita con None. Bigotes tiene que ser
+    anfitrión o coanfitrión (probado en vivo)."""
+    await sub_client.edit_chat(chat_id, announcement=texto or "", pinAnnouncement=bool(texto))
+
+
+async def fondo_del_chat(sub_client, com_id, chat_id: str, imagen: str) -> None:
+    """Cambia el fondo del chat para todos. La imagen tiene que estar subida a AltAmino (el
+    enlace de una imagen del chat vale). Bigotes tiene que ser anfitrión o coanfitrión (probado
+    en vivo)."""
+    await sub_client.set_chat_background(chat_id, imagen)
+
+
+async def que_es_enlace(cliente, enlace: str) -> dict:
+    """A qué apunta un enlace de AltAmino: comId, objectType (0 perfil, 1 blog, 2 wiki, 12 chat)
+    y objectId. Recibe el cliente general (los enlaces no son de una comunidad)."""
+    info = await cliente.get_from_link(enlace)
+    return {"comId": info.comId, "objectType": info.objectType, "objectId": info.objectId}
+
+
+async def leer_wiki(sub_client, com_id, wiki_id: str) -> dict:
+    """Una entrada del catálogo de la comunidad, tal cual la devuelve AltAmino."""
+    return (await sub_client.get_wiki_info(wiki_id)).data
+
+
 async def solo_lectura(sub_client, com_id, chat_id: str, activar: bool) -> dict:
     """Pone un chat en solo lectura (nadie más que el anfitrión y los coanfitriones puede
     escribir) o lo quita. Bigotes tiene que ser anfitrión o coanfitrión de ese chat: ser curador
