@@ -96,7 +96,7 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.poner(sala, BATERIA), 1)
         _, chat, com, videos, indice, sonando = self.cliente.ultima_lista()
         self.assertEqual((chat, com, indice, sonando), ("chat-1", 302, 0, True))
-        self.assertEqual(videos, [(NOSTALGIA.id, NOSTALGIA.titulo), (BATERIA.id, BATERIA.titulo)])
+        self.assertEqual(videos, [(NOSTALGIA.id, NOSTALGIA.titulo, NOSTALGIA.duracion), (BATERIA.id, BATERIA.titulo, BATERIA.duracion)])
 
     async def test_saltar_quita_el_visto_pausar_y_reanudar(self):
         sala = await self.abrir()
@@ -104,7 +104,7 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
         await self.poner(sala, BATERIA)
         self.assertEqual(await self.gestor.saltar(self.cliente, sala), BATERIA)
         #el visto ya no está en la lista de la sala
-        self.assertEqual(self.cliente.ultima_lista()[3], [(BATERIA.id, BATERIA.titulo)])
+        self.assertEqual(self.cliente.ultima_lista()[3], [(BATERIA.id, BATERIA.titulo, BATERIA.duracion)])
         #sin siguiente, el que suena sigue
         self.assertIsNone(await self.gestor.saltar(self.cliente, sala))
         self.assertEqual(sala.actual(), BATERIA)
@@ -125,8 +125,8 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
         quitado = await self.gestor.quitar(self.cliente, sala, 1)
         self.assertEqual((quitado.video, quitado.autor), (BATERIA, "uid-alex"))
         self.assertEqual(sala.siguientes(), [SIN_DURACION])
-        self.assertEqual(self.cliente.ultima_lista()[3], [(NOSTALGIA.id, NOSTALGIA.titulo),
-                                                          (SIN_DURACION.id, SIN_DURACION.titulo)])
+        self.assertEqual(self.cliente.ultima_lista()[3], [(NOSTALGIA.id, NOSTALGIA.titulo, NOSTALGIA.duracion),
+                                                          (SIN_DURACION.id, SIN_DURACION.titulo, SIN_DURACION.duracion)])
 
     async def test_pasa_solo_al_siguiente_al_acabar(self):
         sala = await self.abrir()
@@ -159,7 +159,7 @@ class TestGestorSalas(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(sala.actual())
         self.assertEqual(await self.poner(sala, NOSTALGIA), 0)
         self.assertEqual(sala.actual(), NOSTALGIA)
-        self.assertEqual(self.cliente.ultima_lista()[3], [(NOSTALGIA.id, NOSTALGIA.titulo)])
+        self.assertEqual(self.cliente.ultima_lista()[3], [(NOSTALGIA.id, NOSTALGIA.titulo, NOSTALGIA.duracion)])
 
     async def test_se_cierra_sola_sin_nada_sonando(self):
         sala = await self.abrir()

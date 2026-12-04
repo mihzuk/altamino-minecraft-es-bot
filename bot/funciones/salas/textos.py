@@ -31,6 +31,9 @@ SALA_ABIERTA = bloque(
     f"{VIÑETA} {P}cola para ver lo que viene",
     f"{VIÑETA} {P}siguiente, {P}pausa y {P}reanudar",
     "",
+    "[I]Ojo: AltAmino tiene rotas las transmisiones de las salas, así que el vídeo puede quedarse "
+    "cargando. La lista sí se ve; ábrelo desde ahí en YouTube mientras lo arreglan.",
+    "",
     cierre("¡que empiece la función!"),
 )
 PONER_YA = bloque(

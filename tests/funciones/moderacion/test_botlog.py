@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import zarpa
+from zarpa.objects.resp import Message
 
 from bot import textos
 from bot.amino import api, eventos
@@ -135,9 +136,10 @@ class PruebasLogica(unittest.TestCase):
 
 class PruebasIdDeMensaje(unittest.TestCase):
     def test_lo_saca_de_la_respuesta_de_altamino(self):
-        self.assertEqual(api.id_de_mensaje(SimpleNamespace(data={"message": {"messageId": "m1"}})), "m1")
-        self.assertEqual(api.id_de_mensaje(SimpleNamespace(data={"messageId": "m2"})), "m2")
-        self.assertIsNone(api.id_de_mensaje(SimpleNamespace(data={})))
+        #lo que devuelve zarpa al enviar: AltAmino da el mensaje dentro de «message»
+        self.assertEqual(api.id_de_mensaje(Message({"message": {"messageId": "m1"}})), "m1")
+        self.assertEqual(api.id_de_mensaje(Message({"messageId": "m2"})), "m2")
+        self.assertIsNone(api.id_de_mensaje(Message({})))
         self.assertIsNone(api.id_de_mensaje(None))
 
 

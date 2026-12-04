@@ -1,15 +1,14 @@
 """Todo lo que Bigotes le pide al servidor de AltAmino, en un solo sitio.
 
 Todo usa la librería zarpa (mihzuk/zarpa, que nace del fork de altamino.py con los arreglos
-y las funciones que faltaban, todas probadas en vivo). Aquí se adapta a lo que espera el resto del bot: nombres en español,
-el ID de la comunidad explícito y diccionarios en vez de los objetos de la librería (de cada
-objeto se usa .data, la respuesta tal cual).
+y las funciones que faltaban, todas probadas en vivo): aquí no hay ninguna petición a mano. Se
+adapta a lo que espera el resto del bot: nombres en español, el ID de la comunidad explícito y
+diccionarios en vez de los objetos de la librería (de cada objeto se usa .data, la respuesta tal
+cual).
 
 Si AltAmino cambia algo, se arregla en la librería (o aquí, si es cómo lo usa Bigotes).
 Todas reciben el cliente de la comunidad (sub_client) y el ID de la comunidad.
 """
-
-import base64
 
 #tipos de chat de AltAmino
 CHAT_PRIVADO = 0
@@ -98,30 +97,15 @@ async def publicar_blog(sub_client, com_id, titulo: str, texto: str) -> str | No
 
 
 async def subir_imagen(sub_client, com_id, imagen: bytes, tipo: str = "image/jpeg") -> str | None:
-    """Sube una imagen a los servidores de AltAmino y devuelve su enlace (None si no lo da).
-
-    Va directo a la petición: upload_media de la librería solo acepta archivos abiertos, no
-    bytes. PENDIENTE de probar en vivo y de pasar al fork."""
-    respuesta = await (await sub_client.req.make_async_request(
-        "POST", "/g/s/media/upload", imagen, headers={"Content-Type": tipo})).json()
-    return respuesta.get("mediaValue")
+    """Sube una imagen a los servidores de AltAmino y devuelve su enlace (None si no lo da)."""
+    return (await sub_client.upload_media(imagen, tipo)).mediaValue
 
 
 async def publicar_blog_con_imagenes(sub_client, com_id, titulo: str, texto: str,
                                      imagenes: list[str]) -> str | None:
     """Publica un blog con imágenes y devuelve su ID. imagenes: los enlaces, en orden; como en la
-    app, van arriba del blog y la primera es la que se ve en el feed.
-
-    post_blog de la librería no manda imágenes (mediaList). PENDIENTE de probar en vivo y de pasar
-    al fork."""
-    datos = {
-        "title": titulo,
-        "content": texto,
-        "mediaList": [[100, enlace, None] for enlace in imagenes],
-        "type": 0,
-    }
-    respuesta = await (await sub_client.req.make_async_request(
-        "POST", f"/x{com_id}/s/blog", datos)).json()
+    app, van arriba del blog y la primera es la que se ve en el feed."""
+    respuesta = await sub_client.post_blog(titulo, texto, images=imagenes)
     return (respuesta.get("blog") or {}).get("blogId")
 
 
@@ -132,10 +116,8 @@ async def editar_blog(sub_client, com_id, blog_id: str, titulo: str, texto: str)
 
 async def blogs_de(sub_client, com_id, user_id: str, cantidad: int = 25) -> list[dict]:
     """Las publicaciones de una persona en la comunidad, de la más nueva a la más antigua, con su
-    texto. Comprobado en vivo el 2026-12-03 (blogList, como los recientes)."""
-    respuesta = await (await sub_client.req.make_async_request(
-        "GET", f"/x{com_id}/s/blog?type=user&q={user_id}&start=0&size={cantidad}")).json()
-    return respuesta.get("blogList") or []
+    texto."""
+    return [blog.data for blog in await sub_client.get_user_blogs(user_id, 0, cantidad)]
 
 
 async def borrar_blog(sub_client, com_id, blog_id: str) -> dict:
@@ -147,7 +129,7 @@ async def borrar_blog(sub_client, com_id, blog_id: str) -> dict:
 
 async def avisos_pendientes(sub_client, com_id) -> list[dict]:
     """Los avisos del staff que esperan respuesta de Bigotes ({"noticeId", "type", "title", ...})."""
-    return await sub_client.get_notices(1, comId=com_id)
+    return [aviso.data for aviso in await sub_client.get_notices(1, comId=com_id)]
 
 
 async def aceptar_aviso(sub_client, com_id, notice_id: str) -> dict:
@@ -215,22 +197,8 @@ async def historial(sub_client, com_id, chat_id: str, cantidad: int = 100) -> li
 
 async def enviar_nota_de_voz(sub_client, com_id, chat_id: str, audio: bytes,
                             reply_id: str | None = None) -> None:
-    """Una nota de voz: audio AAC en ADTS, como el que graba la app (probado en vivo el 2026-12-03).
-
-    Va directo a la petición: send_media de la librería lo intenta, pero está marcado como
-    pendiente de arreglar. PENDIENTE de pasar al fork."""
-    datos = {
-        "type": 2,
-        "content": None,
-        "attachedObject": None,
-        "mediaType": 110,
-        "mediaUploadValueContentType": "audio/aac",
-        "mediaUploadValue": base64.b64encode(audio).decode(),
-        "uid": sub_client.userId,
-    }
-    if reply_id:
-        datos["replyMessageId"] = reply_id
-    await sub_client.req.make_async_request("POST", f"/x{com_id}/s/chat/thread/{chat_id}/message", datos)
+    """Una nota de voz: audio AAC en ADTS, como el que graba la app."""
+    await sub_client.send_voice(chat_id, audio, reply_id)
 
 
 async def enviar_imagen(sub_client, com_id, chat_id: str, texto: str, imagen: bytes,
@@ -252,12 +220,10 @@ async def borrar_mensaje_propio(sub_client, com_id, chat_id: str, message_id: st
 
 
 def id_de_mensaje(respuesta) -> str | None:
-    """El ID del mensaje que acaba de mandarse. AltAmino lo da dentro de «message», y el
-    resp.Message de la librería lo busca fuera, así que se mira en los dos sitios."""
-    datos = getattr(respuesta, "data", None)
-    if not isinstance(datos, dict):
-        return None
-    return (datos.get("message") or {}).get("messageId") or datos.get("messageId")
+    """El ID del mensaje que acaba de mandarse (el resp.Message que devuelve la librería al
+    enviar; AltAmino lo da dentro de «message» y la librería ya lo saca de ahí)."""
+    mensaje_id = getattr(respuesta, "messageId", None)
+    return mensaje_id if isinstance(mensaje_id, str) else None
 
 
 async def solo_lectura(sub_client, com_id, chat_id: str, activar: bool) -> dict:
