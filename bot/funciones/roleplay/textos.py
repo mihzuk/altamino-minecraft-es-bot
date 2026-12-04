@@ -55,3 +55,20 @@ def boda(de: str, para: str) -> str:
         centrado("Bigotes lanza pétalos de amapola y se come el pastel"),
         cierre(),
     )
+
+
+#!rol y !narrar: el modo rol de AltAmino (cada miembro habla como su personaje) y el narrador
+ROL_SIN_CONEXION = "Ahora mismo no llego a AltAmino. Prueba en un rato."
+ROL_FORMATO = f"Así: {P}rol activar o {P}rol desactivar (en el chat donde quieras el modo rol)."
+ROL_ACTIVADO = ("[C]✦ Modo rol encendido ✦\n"
+                "Cada uno puede hablar como su personaje: se crean en el perfil, en «Personajes». "
+                "Yo pongo la voz del narrador.")
+ROL_DESACTIVADO = "Modo rol apagado. Volvemos a ser nosotros mismos (yo, un gato)."
+ROL_NO_ANFITRION = ("AltAmino no me deja: para cambiar el modo rol tengo que ser el anfitrión de este chat. "
+                    "Puedes encenderlo tú desde los ajustes del chat.")
+NARRAR_FORMATO = f"Dime qué narro: {P}narrar La tormenta llegó al pueblo..."
+NARRAR_ERROR = ("No pude narrar aquí. AltAmino solo deja hablar como personaje en los privados y en los "
+                f"chats con el modo rol encendido ({P}rol activar).")
+#el personaje que pone Bigotes para narrar
+NARRADOR = "Narrador"
+NARRADOR_BIO = "La voz que cuenta la historia. La pone Bigotes, el gato de la comunidad."

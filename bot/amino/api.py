@@ -10,6 +10,8 @@ Si AltAmino cambia algo, se arregla en la librería (o aquí, si es cómo lo usa
 Todas reciben el cliente de la comunidad (sub_client) y el ID de la comunidad.
 """
 
+from zarpa.utils import exceptions
+
 #tipos de chat de AltAmino
 CHAT_PRIVADO = 0
 CHAT_GRUPO = 1
@@ -152,6 +154,12 @@ async def loteria(sub_client, com_id, minutos_zona: int) -> dict:
     return await sub_client.play_lottery(minutos_zona, comId=com_id)
 
 
+def ya_hecho_hoy(error: Exception) -> bool:
+    """Si el error del check-in o de la lotería es que hoy ya estaba hecho (desde la app u otro
+    sitio): entonces no es un fallo."""
+    return isinstance(error, (exceptions.AlreadyCheckedIn, exceptions.AlreadyPlayedLottery))
+
+
 #monedas
 
 async def monedero(cliente) -> dict:
@@ -239,3 +247,58 @@ async def ranking(sub_client, com_id, tipo: int, cantidad: int) -> list[dict]:
     """El ranking nativo de la comunidad (rankingType de AltAmino: 1 día, 2 semana, 3 reputación,
     4 check-in, 5 quiz)."""
     return [perfil.data for perfil in await sub_client.get_leaderboard(tipo, 0, cantidad, comId=com_id)]
+
+
+#lo nuevo de la app de AltAmino: el aspecto de Bigotes (color del nombre, efecto y nota del
+#perfil) y los personajes de rol. Estas funciones de la librería usan la comunidad del
+#sub_client: com_id se recibe como en las demás, pero no hace falta pasarlo
+
+async def cosmeticos(sub_client, com_id) -> dict:
+    """El aspecto de Bigotes en la comunidad: nameStyle ({"colors": [...]}), profileEffect y el
+    effectCatalog con los efectos que puede ponerse ({"effectId", "label"})."""
+    return await sub_client.get_cosmetics()
+
+
+async def color_del_nombre(sub_client, com_id, colores: list[str] | None) -> dict:
+    """Uno o dos colores (#RRGGBB) para el nombre de Bigotes; None vuelve al normal. Sin
+    AltAmino+ solo valen los colores que trae la app."""
+    return await sub_client.set_name_color(colores)
+
+
+async def efecto_de_perfil(sub_client, com_id, efecto: str | None) -> dict:
+    """Pone un efecto del effectCatalog en el perfil de Bigotes, o lo quita con None."""
+    return await sub_client.set_profile_effect(efecto)
+
+
+async def nota_de_perfil(sub_client, com_id) -> dict | None:
+    """La nota del perfil de Bigotes (text, expiresAt), o None si no tiene."""
+    return await sub_client.get_profile_note()
+
+
+async def poner_nota(sub_client, com_id, texto: str | None, horas: int = 0) -> dict:
+    """Una nota corta en el perfil de Bigotes, como un estado; horas: cuánto dura (0: se queda).
+    None la quita."""
+    return await sub_client.set_profile_note(texto, hours=horas)
+
+
+async def personajes(sub_client, com_id) -> list[dict]:
+    """Los personajes de rol de Bigotes en la comunidad ({"personaId", "name"...})."""
+    return await sub_client.get_personas()
+
+
+async def crear_personaje(sub_client, com_id, nombre: str, bio: str = "") -> str | None:
+    """Crea un personaje de rol de Bigotes y devuelve su personaId."""
+    personaje = await sub_client.create_persona(nombre, bio)
+    return personaje.get("personaId")
+
+
+async def hablar_como(sub_client, com_id, chat_id: str, texto: str, personaje_id: str) -> str | None:
+    """Manda un mensaje como uno de los personajes de Bigotes. AltAmino solo lo deja en los
+    privados y en los chats con el modo rol encendido. Devuelve el ID del mensaje."""
+    return id_de_mensaje(await sub_client.send_message_as_persona(chat_id, texto, personaje_id))
+
+
+async def modo_rol(sub_client, com_id, chat_id: str, activar: bool) -> dict:
+    """Enciende o apaga el modo rol de un chat (los miembros hablan como sus personajes). Solo
+    puede el anfitrión del chat."""
+    return await sub_client.set_rpg_mode(chat_id, activar)

@@ -2,6 +2,7 @@
 
 from bot.dibujo.estilo import (
     CIERRE_MENU,
+    GATO,
     VIÑETA,
     bloque,
     centrado,
@@ -277,6 +278,70 @@ def monedas_bigotes(total: str | None, loteria: float | None, estado_loteria: st
         saldo,
         f"{VIÑETA} {hoy}",
         "[I]Juego la lotería una vez al día, después del check-in, como cualquier miembro.",
+    )
+
+
+#!check-in: el check-in y la lotería de hoy, a mano
+CHECKIN_SIN_CONEXION = "Ahora mismo no llego a AltAmino. Prueba en un rato, y si no, lo hago yo solo mañana."
+
+
+def checkin_manual(hecho: checkin.Hecho) -> str:
+    """!check-in: cómo fueron el check-in y la lotería de hoy en esta comunidad."""
+    if hecho.ya:
+        premio = (f" y la lotería me dio {hecho.monedas:g} monedas" if hecho.monedas
+                  else " y la lotería ya está jugada")
+        return f"Hoy ya hice el check-in{premio}. Vuelvo a intentarlo mañana, como cualquier miembro."
+    if hecho.estado == checkin.CHECKIN_FALLIDO:
+        return (f"AltAmino no me dejó hacer el check-in: {hecho.error}. "
+                f"Si ya lo hice hoy desde otro sitio, no pasa nada; si no, prueba {P}check-in en un rato.")
+    racha = ""
+    if hecho.dias:
+        racha = f" ({hecho.dias} {'día seguido' if hecho.dias == 1 else 'días seguidos'})"
+    if hecho.estado == checkin.LOTERIA_FALLIDA:
+        return (f"El check-in está hecho{racha}, pero la lotería falló: {hecho.error}. "
+                f"Con {P}check-in otra vez la reintento.")
+    if hecho.monedas:
+        loteria = f"la lotería me dio {hecho.monedas:g} monedas. ¡Miau!"
+    elif hecho.monedas is None:
+        loteria = "jugué la lotería, pero AltAmino no dijo el premio."
+    else:
+        loteria = "la lotería no me dio nada esta vez. ¡Mañana más!"
+    return bloque(
+        seccion("Check-in de hoy"),
+        f"{VIÑETA} Check-in hecho{racha}.",
+        f"{VIÑETA} Y {loteria}",
+    )
+
+
+#!aspecto: el color del nombre, el efecto y la nota del perfil de Bigotes
+ASPECTO_SIN_CONEXION = "Ahora mismo no llego a AltAmino para mirarme al espejo. Prueba en un rato."
+ASPECTO_FORMATO = (f"Así: {P}aspecto (cómo voy), {P}aspecto color #FF8A3D (o dos para un degradado), "
+                   f"{P}aspecto efecto confetti, {P}aspecto nota 4h ¡De guardia! "
+                   f"(sin horas se queda; «quitar» en cualquiera lo quita).")
+ASPECTO_COLOR_MAL = f"Los colores van así: #FF8A3D, uno o dos. Por ejemplo: {P}aspecto color #FF8A3D #3DA5FF"
+
+
+def aspecto_efecto_no_existe(efectos: list[str]) -> str:
+    return "Ese efecto no lo tengo. Puedo ponerme: " + (", ".join(efectos) if efectos else "ninguno ahora mismo") + "."
+
+
+def aspecto_error(error: str) -> str:
+    return f"AltAmino no me dejó cambiarlo: {error}. Sin AltAmino+ solo valen los colores de la app."
+
+
+def aspecto_hecho(que: str) -> str:
+    return f"Listo, {que}. ¿A que estoy guapo? {GATO}"
+
+
+def aspecto(colores: list[str], efecto: str | None, efectos: list[str], nota: str | None) -> str:
+    """!aspecto: cómo va Bigotes en esta comunidad."""
+    return bloque(
+        seccion("Mi aspecto"),
+        f"{VIÑETA} Color del nombre: {' → '.join(colores) if colores else 'el normal'}",
+        f"{VIÑETA} Efecto del perfil: {efecto or 'ninguno'}",
+        f"{VIÑETA} Nota del perfil: {nota or 'ninguna'}",
+        f"{VIÑETA} Efectos que puedo ponerme: {', '.join(efectos) if efectos else 'ninguno'}",
+        f"[I]{ASPECTO_FORMATO}",
     )
 
 

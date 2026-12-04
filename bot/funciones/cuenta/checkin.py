@@ -3,10 +3,17 @@ seguidos y sube de nivel en AltAmino. Después juega la lotería del check-in (l
 monedas), también una vez al día, como haría una persona al tocarla en la app.
 
 Se intenta una vez al día por comunidad (lo hace el vigilante). Vaya bien o mal, el día queda
-apuntado: si AltAmino no lo acepta, no se insiste hasta el día siguiente.
+apuntado: si AltAmino no lo acepta, no se insiste hasta el día siguiente. El staff puede hacerlo
+a mano con !check-in: hace lo que falte de hoy (o lo reintenta si falló).
 """
 
+import logging
+from dataclasses import dataclass
+
+from bot.amino import api
 from bot.nucleo import tiempo
+
+log = logging.getLogger("bot")
 
 CLAVE = "checkin_hecho:"
 #lo que salió en la lotería de hoy en cada comunidad ("2026-12-01:5"), para !monedas
@@ -93,3 +100,76 @@ def total_monedas(monedero: dict) -> float | None:
         if isinstance(monedero.get(clave), (int, float)):
             return float(monedero[clave])
     return None
+
+
+@dataclass(frozen=True)
+class Hecho:
+    """Cómo acabó el check-in de hoy: estado es uno de los de arriba (LOTERIA_JUGADA si todo fue
+    bien); ya es True si no hizo falta hacer nada; error, lo que dijo AltAmino si falló."""
+
+    estado: str
+    ya: bool = False
+    dias: int | None = None
+    monedas: float | None = None
+    error: str | None = None
+
+
+def _mensaje(respuesta: dict) -> str:
+    return _error((respuesta or {}).get("api:message") or (respuesta or {}).get("api:statuscode"))
+
+
+def _error(error) -> str:
+    #sin el punto final: el texto de Bigotes sigue detrás
+    return str(error).strip().rstrip(".")
+
+
+def ya_hecho(db, com_id) -> bool:
+    """Si hoy ya hizo el check-in y jugó la lotería en esa comunidad."""
+    estado = estado_loteria_de_hoy(db, com_id)
+    return estado == LOTERIA_JUGADA or (estado is None and loteria_de_hoy(db, com_id) is not None)
+
+
+async def hacer(db, sub_client, com_id) -> Hecho:
+    """El check-in de hoy y su lotería en una comunidad, lo que falte: si el check-in ya salió
+    y falló la lotería, solo la lotería. Apunta el día y cada paso (los mira !monedas)."""
+    if ya_hecho(db, com_id):
+        return Hecho(LOTERIA_JUGADA, ya=True, monedas=loteria_de_hoy(db, com_id))
+    dias = None
+    if estado_loteria_de_hoy(db, com_id) not in (LOTERIA_PENDIENTE, LOTERIA_FALLIDA):
+        apuntar(db, com_id)
+        registrar_estado_loteria(db, com_id, CHECKIN_PENDIENTE)
+        try:
+            respuesta = await api.check_in(sub_client, com_id, minutos_zona())
+        except Exception as error:
+            if not api.ya_hecho_hoy(error):
+                registrar_estado_loteria(db, com_id, CHECKIN_FALLIDO)
+                log.warning("No pude hacer el check-in en %s: %s", com_id, error)
+                return Hecho(CHECKIN_FALLIDO, error=_error(error))
+            #ya estaba hecho (desde la app, por ejemplo): queda la lotería
+            respuesta = {}
+        bien, dias = resultado(respuesta)
+        if not bien:
+            registrar_estado_loteria(db, com_id, CHECKIN_FALLIDO)
+            log.warning("AltAmino no aceptó el check-in en %s: %s", com_id, _mensaje(respuesta))
+            return Hecho(CHECKIN_FALLIDO, error=_mensaje(respuesta))
+        log.info("Check-in hecho en la comunidad %s%s", com_id,
+                 f" ({dias} {'día seguido' if dias == 1 else 'días seguidos'})" if dias else "")
+    #después, las tarjetas de la lotería del check-in
+    registrar_estado_loteria(db, com_id, LOTERIA_PENDIENTE)
+    try:
+        respuesta = await api.loteria(sub_client, com_id, minutos_zona())
+    except Exception as error:
+        if api.ya_hecho_hoy(error):
+            apuntar_loteria(db, com_id, None)
+            return Hecho(LOTERIA_JUGADA, ya=True)
+        registrar_estado_loteria(db, com_id, LOTERIA_FALLIDA)
+        log.warning("No pude jugar la lotería del check-in en %s: %s", com_id, error)
+        return Hecho(LOTERIA_FALLIDA, dias=dias, error=_error(error))
+    bien, monedas = premio_loteria(respuesta)
+    if not bien:
+        registrar_estado_loteria(db, com_id, LOTERIA_FALLIDA)
+        log.warning("AltAmino no aceptó la lotería del check-in en %s: %s", com_id, _mensaje(respuesta))
+        return Hecho(LOTERIA_FALLIDA, dias=dias, error=_mensaje(respuesta))
+    apuntar_loteria(db, com_id, monedas)
+    log.info("Lotería del check-in en %s: %s", com_id, f"+{monedas:g} monedas" if monedas else "sin premio esta vez")
+    return Hecho(LOTERIA_JUGADA, dias=dias, monedas=monedas)

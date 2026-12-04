@@ -3,6 +3,7 @@ chat."""
 
 import asyncio
 import logging
+import re
 import time
 import unicodedata
 
@@ -13,6 +14,7 @@ from bot.comandos.base import (
     comando,
     duracion,
     miles,
+    tras_palabras,
 )
 from bot.funciones.ayuda import secciones
 from bot.funciones.ayuda.textos import SECCIONES_AYUDA
@@ -43,6 +45,67 @@ async def _monedas(ctx: Contexto) -> str:
         checkin.loteria_de_hoy(ctx.db, ctx.com_id),
         checkin.estado_loteria_de_hoy(ctx.db, ctx.com_id),
     )
+
+
+@comando("check-in", solo_staff=True)
+async def _check_in(ctx: Contexto) -> str:
+    """El check-in de hoy y su lotería en esta comunidad, ya (lo que falte, o lo que falló)."""
+    if ctx.sub_client is None:
+        return textos.CHECKIN_SIN_CONEXION
+    return textos.checkin_manual(await checkin.hacer(ctx.db, ctx.sub_client, ctx.com_id))
+
+
+#un color de AltAmino: #RRGGBB
+COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+#las horas que dura la nota: 4h
+HORAS = re.compile(r"(\d{1,3})h", re.IGNORECASE)
+QUITAR = ("quitar", "quita", "nada", "ninguno", "ninguna")
+
+
+def _efectos(cosmeticos: dict) -> list[str]:
+    return [e["effectId"] for e in cosmeticos.get("effectCatalog") or [] if isinstance(e, dict) and e.get("effectId")]
+
+
+@comando("aspecto", solo_staff=True)
+async def _aspecto(ctx: Contexto) -> str:
+    """El aspecto de Bigotes en esta comunidad: el color del nombre, el efecto y la nota del perfil."""
+    if ctx.sub_client is None:
+        return textos.ASPECTO_SIN_CONEXION
+    que = ctx.args[0].lower() if ctx.args else ""
+    resto = ctx.args[1:]
+    quitar = bool(resto) and resto[0].lower() in QUITAR
+    try:
+        if not que:
+            cosmeticos = await api.cosmeticos(ctx.sub_client, ctx.com_id)
+            nota = await api.nota_de_perfil(ctx.sub_client, ctx.com_id)
+            efecto = (cosmeticos.get("profileEffect") or {}).get("effectId")
+            colores = (cosmeticos.get("nameStyle") or {}).get("colors") or []
+            return textos.aspecto(colores, efecto, _efectos(cosmeticos), (nota or {}).get("text"))
+        if que == "color" and resto:
+            colores = [c.upper() for c in resto]
+            if not quitar and (len(colores) > 2 or not all(COLOR.fullmatch(c) for c in colores)):
+                return textos.ASPECTO_COLOR_MAL
+            await api.color_del_nombre(ctx.sub_client, ctx.com_id, None if quitar else colores)
+            return textos.aspecto_hecho("vuelvo al color de siempre" if quitar else "nombre de " + " → ".join(colores))
+        if que == "efecto" and resto:
+            efecto = resto[0].lower()
+            if not quitar:
+                efectos = _efectos(await api.cosmeticos(ctx.sub_client, ctx.com_id))
+                if efecto not in efectos:
+                    return textos.aspecto_efecto_no_existe(efectos)
+            await api.efecto_de_perfil(ctx.sub_client, ctx.com_id, None if quitar else efecto)
+            return textos.aspecto_hecho("sin efecto en el perfil" if quitar else f"perfil con {efecto}")
+        if que == "nota" and resto:
+            horas = HORAS.fullmatch(resto[0])
+            texto = "" if quitar else tras_palabras(ctx.texto, 2 if horas else 1)
+            if not quitar and not texto:
+                return textos.ASPECTO_FORMATO
+            await api.poner_nota(ctx.sub_client, ctx.com_id, texto or None, int(horas.group(1)) if horas else 0)
+            return textos.aspecto_hecho("sin nota en el perfil" if quitar else "nota nueva en el perfil")
+    except Exception as error:
+        log.warning("No pude cambiar mi aspecto en %s: %s", ctx.com_id, error)
+        return textos.aspecto_error(str(error))
+    return textos.ASPECTO_FORMATO
 
 
 @comando("estadisticas", solo_staff=True)
