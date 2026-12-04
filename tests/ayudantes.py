@@ -60,6 +60,30 @@ class RespuestaFalsa:
         return self._datos
 
 
+class SubClientRutas(SubClientDeMentira):
+    """AltAmino de mentira que contesta según cómo acaba la ruta: respuestas {"/check-in": {...}}
+    y fallos {"/rpg-mode": Exception(...)}. Apunta cada petición (método, ruta, datos)."""
+
+    def __init__(self, respuestas=None, fallos=None):
+        super().__init__()
+        self.peticiones = []
+        self.respuestas = respuestas or {}
+        self.fallos = fallos or {}
+
+    async def make_async_request(self, metodo, ruta, datos=None, **opciones):
+        self.peticiones.append((metodo, ruta, datos))
+        for final, error in self.fallos.items():
+            if ruta.endswith(final):
+                raise error
+        for final, respuesta in self.respuestas.items():
+            if ruta.endswith(final):
+                return RespuestaFalsa(respuesta)
+        return RespuestaFalsa({})
+
+    def rutas(self, metodo=None):
+        return [r for m, r, _ in self.peticiones if metodo is None or m == metodo]
+
+
 class SubClientRanking(SubClientDeMentira):
     """Imita al servidor de AltAmino respondiendo al ranking y al historial de un chat."""
 

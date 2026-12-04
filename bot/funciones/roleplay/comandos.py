@@ -1,15 +1,20 @@
-"""Roleplay (abrazos, regalos...), bloqueos y matrimonio."""
+"""Roleplay (abrazos, regalos...), bloqueos, matrimonio y el modo rol de AltAmino con su narrador."""
 
+import logging
 import random
 
 from bot import datos, textos
+from bot.amino import api
 from bot.comandos.base import (
     Contexto,
     Respuesta,
     comando,
     nick_de,
     pendiente,
+    tras_palabras,
 )
+
+log = logging.getLogger(__name__)
 
 #las frases están en roleplay.json de cada tema. {de} es quien escribe el comando y {para} la
 #mención de la otra persona (ya con su @); cada acción tiene varias frases y se elige una al azar.
@@ -133,3 +138,66 @@ def _divorcio(ctx: Contexto) -> str:
     if pareja is None:
         return textos.DIVORCIO_NO
     return textos.DIVORCIO_OK.format(pareja=textos.nombre(pareja.pareja_nick))
+
+
+#el personaje narrador de cada comunidad (su personaId de AltAmino)
+CLAVE_NARRADOR = "narrador:"
+
+
+def _no_es_anfitrion(error: Exception) -> bool:
+    texto = str(error).lower()
+    return any(palabra in texto for palabra in ("host", "permission", "anfitri", "forbidden", "403"))
+
+
+@comando("rol", solo_staff=True)
+async def _rol(ctx: Contexto):
+    """Enciende o apaga el modo rol del chat: cada miembro puede hablar como su personaje."""
+    if ctx.sub_client is None:
+        return textos.ROL_SIN_CONEXION
+    que = ctx.args[0].lower() if ctx.args else ""
+    if que not in ("activar", "desactivar") or not ctx.chat_id:
+        return textos.ROL_FORMATO
+    activar = que == "activar"
+    try:
+        await api.modo_rol(ctx.sub_client, ctx.com_id, ctx.chat_id, activar)
+    except Exception as error:
+        log.warning("No pude cambiar el modo rol del chat %s: %s", ctx.chat_id, error)
+        return textos.ROL_NO_ANFITRION if _no_es_anfitrion(error) else textos.ROL_SIN_CONEXION
+    return textos.ROL_ACTIVADO if activar else textos.ROL_DESACTIVADO
+
+
+async def narrador(ctx: Contexto) -> str | None:
+    """El personaje narrador de Bigotes en esta comunidad: el apuntado, uno que ya se llame así
+    o uno nuevo."""
+    assert ctx.sub_client is not None
+    guardado = ctx.db.ajuste(CLAVE_NARRADOR + ctx.com_id)
+    if guardado:
+        return guardado
+    personaje_id = next((p.get("personaId") for p in await api.personajes(ctx.sub_client, ctx.com_id)
+                         if p.get("name") == textos.NARRADOR), None)
+    if personaje_id is None:
+        personaje_id = await api.crear_personaje(ctx.sub_client, ctx.com_id, textos.NARRADOR, textos.NARRADOR_BIO)
+    if personaje_id:
+        ctx.db.guardar_ajuste(CLAVE_NARRADOR + ctx.com_id, personaje_id)
+    return personaje_id
+
+
+@comando("narrar", solo_staff=True)
+async def _narrar(ctx: Contexto):
+    """Bigotes cuenta lo que le digan con la voz del narrador (un personaje de rol suyo)."""
+    if ctx.sub_client is None:
+        return textos.ROL_SIN_CONEXION
+    texto = tras_palabras(ctx.texto, 0)
+    if not texto or not ctx.chat_id:
+        return textos.NARRAR_FORMATO
+    try:
+        personaje_id = await narrador(ctx)
+        if personaje_id is None:
+            return textos.NARRAR_ERROR
+        await api.hablar_como(ctx.sub_client, ctx.com_id, ctx.chat_id, texto, personaje_id)
+    except Exception as error:
+        log.warning("No pude narrar en el chat %s: %s", ctx.chat_id, error)
+        #por si borraron el personaje: la próxima vez se busca (o se crea) otra vez
+        ctx.db.guardar_ajuste(CLAVE_NARRADOR + ctx.com_id, "")
+        return textos.NARRAR_ERROR
+    return None

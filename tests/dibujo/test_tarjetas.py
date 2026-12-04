@@ -51,10 +51,10 @@ class TestTarjetas(unittest.TestCase):
 
     def test_de_donde_sale_el_fondo(self):
         con_fondo = SimpleNamespace(extensions={"style": {"backgroundMediaList": [[100, "https://f/fondo.png"]]}},
-                                    media_list=[[100, "https://f/galeria.png"]])
+                                    mediaList=[[100, "https://f/galeria.png"]])
         solo_galeria = SimpleNamespace(extensions={"style": {"backgroundMediaList": None}},
-                                       media_list=[[None], [100, "https://f/galeria.png", None]])
-        nada = SimpleNamespace(extensions=None, media_list=None)
+                                       mediaList=[[None], [100, "https://f/galeria.png", None]])
+        nada = SimpleNamespace(extensions=None, mediaList=None)
         self.assertEqual(comandos.fondo_de_perfil(con_fondo), "https://f/fondo.png")
         self.assertEqual(comandos.fondo_de_perfil(solo_galeria), "https://f/galeria.png")
         self.assertIsNone(comandos.fondo_de_perfil(nada))
