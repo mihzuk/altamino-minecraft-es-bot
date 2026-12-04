@@ -1,4 +1,4 @@
-"""Roleplay (abrazos, regalos...), bloqueos, matrimonio y el modo rol de AltAmino con su narrador."""
+"""Roleplay (abrazos, regalos...), bloqueos, matrimonio, el modo rol de AltAmino con su narrador y las fichas de rol."""
 
 import logging
 import random
@@ -13,6 +13,7 @@ from bot.comandos.base import (
     pendiente,
     tras_palabras,
 )
+from bot.funciones.roleplay import fichas
 
 log = logging.getLogger(__name__)
 
@@ -201,3 +202,54 @@ async def _narrar(ctx: Contexto):
         ctx.db.guardar_ajuste(CLAVE_NARRADOR + ctx.com_id, "")
         return textos.NARRAR_ERROR
     return None
+
+
+def _partes(texto: str) -> list[str]:
+    """«Lord Bigotes | Raza: gato» o un dato por línea -> ["Lord Bigotes", "Raza: gato"]."""
+    lineas = [linea.strip() for linea in texto.splitlines() if linea.strip()]
+    if len(lineas) == 1:
+        lineas = [parte.strip() for parte in lineas[0].split("|") if parte.strip()]
+    return lineas
+
+
+@comando("ficha")
+async def _ficha(ctx: Contexto):
+    """Las fichas de rol: crear, editar, ver y borrar personajes."""
+    que = ctx.args[0].lower() if ctx.args else ""
+    if not que or (ctx.menciones and que.startswith("@")):
+        uid = ctx.menciones[0] if ctx.menciones else ctx.autor_id
+        nombres = [f.nombre for f in fichas.de(ctx.db, ctx.com_id, uid)]
+        dueno = textos.nombre(ctx.autor_nick if uid == ctx.autor_id else await nick_de(ctx, uid))
+        return textos.fichas_de(dueno, nombres, propias=uid == ctx.autor_id)
+    partes = _partes(tras_palabras(ctx.texto, 1))
+    nombre = partes[0] if partes else ""
+    if que in ("nueva", "crear"):
+        if not nombre:
+            return textos.FICHA_FORMATO
+        error = fichas.crear(ctx.db, ctx.com_id, ctx.autor_id, nombre)
+        if error == "larga":
+            return textos.FICHA_LARGA.format(maximo=fichas.MAX_NOMBRE)
+        if error == "llenas":
+            return textos.FICHA_LLENAS.format(maximo=fichas.MAX_FICHAS)
+        if error == "repetida":
+            return textos.FICHA_REPETIDA
+        return textos.ficha_creada(" ".join(nombre.split()))
+    if que == "editar":
+        cambios = fichas.leer_campos(partes[1:])
+        if not nombre or not cambios:
+            return textos.FICHA_CAMPOS_MAL
+        editada = fichas.editar(ctx.db, ctx.com_id, ctx.autor_id, nombre, cambios)
+        if editada is None:
+            return textos.FICHA_NO_ES_TUYA
+        return textos.ficha(editada.nombre, textos.nombre(ctx.autor_nick), editada.campos)
+    if que == "borrar":
+        if not nombre:
+            return textos.FICHA_FORMATO
+        if not fichas.borrar(ctx.db, ctx.com_id, ctx.autor_id, nombre):
+            return textos.FICHA_NO_ES_TUYA
+        return textos.FICHA_BORRADA.format(nombre=nombre)
+    encontrada = fichas.buscar(ctx.db, ctx.com_id, tras_palabras(ctx.texto, 0).splitlines()[0], ctx.autor_id)
+    if encontrada is None:
+        return textos.FICHA_NO_EXISTE
+    nick = ctx.autor_nick if encontrada.user_id == ctx.autor_id else await nick_de(ctx, encontrada.user_id)
+    return textos.ficha(encontrada.nombre, textos.nombre(nick), encontrada.campos)

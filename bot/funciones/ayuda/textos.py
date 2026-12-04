@@ -70,6 +70,7 @@ SECCIONES_AYUDA = {
         (f"{P}bailar", "también llorar, dormir, comer..."),
         (f"{P}casarse", "@alguien: pide matrimonio"),
         (f"{P}bloquear", "@alguien: que no te haga roleplay"),
+        (f"{P}ficha", "las fichas de tus personajes de rol"),
     ]),
     "economia": ("Economía", "esmeraldas, diario y tienda", [
         (f"{P}diario", "esmeraldas gratis cada día"),
@@ -451,6 +452,16 @@ DETALLES_AYUDA = {
               f"{P}construir.",
     "casarse": f"{P}casarse @alguien. Tiene 5 minutos para {P}aceptar o {P}rechazar. "
                f"Sale en el perfil de los dos. {P}divorcio para separaros.",
+    "ficha": f"{P}ficha nueva Lord Bigotes crea la ficha de un personaje (hasta 5 cada uno). "
+             f"{P}ficha editar Lord Bigotes | Raza: gato | Edad: 3 le pone datos (o uno por línea; "
+             f"«Edad:» sin nada lo quita). {P}ficha Lord Bigotes la enseña, {P}ficha tus fichas, "
+             f"{P}ficha @alguien las de otro y {P}ficha borrar Lord Bigotes la borra.",
+    "aspecto": f"{P}aspecto (staff) enseña mi color, efecto y nota del perfil. {P}aspecto color #FF8A3D "
+               f"(o dos colores para un degradado), {P}aspecto efecto confetti, {P}aspecto nota 4h ¡De guardia! "
+               f"(sin horas se queda). «quitar» en cualquiera lo quita.",
+    "rol": f"{P}rol activar (staff) enciende el modo rol del chat: cada uno habla como su personaje de "
+           f"AltAmino. {P}rol desactivar lo apaga. Tengo que ser el anfitrión del chat. {P}narrar y un texto "
+           f"lo cuento con la voz del narrador.",
     "bloquear": f"{P}bloquear @alguien hace que no pueda usar el roleplay contigo. "
                 f"{P}desbloquear @alguien lo quita.",
     "gracias": f"{P}gracias @alguien le da un punto de agradecimiento (también vale {P}rep). "
