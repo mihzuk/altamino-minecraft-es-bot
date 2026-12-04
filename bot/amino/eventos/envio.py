@@ -198,6 +198,8 @@ class Envio(Estado):
         guardada = self.fotos_bot.get(str(com_id))
         if guardada and time.time() - guardada[1] < 3600:
             return guardada[0]
+        if not self.client.userId:  #sin sesión todavía
+            return None
         perfil = await self.consultar_perfil(sub_client, self.client.userId)
         enlace = getattr(perfil, "icon", None)
         self.fotos_bot[str(com_id)] = (enlace, time.time())

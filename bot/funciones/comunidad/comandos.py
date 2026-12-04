@@ -490,6 +490,8 @@ async def _unete(ctx: Contexto) -> str:
     if str(getattr(info, "comId", "")) != str(ctx.com_id):
         return textos.UNETE_OTRA_COMUNIDAD
     chat_id = info.objectId
+    if not isinstance(chat_id, str):
+        return textos.UNETE_NO_ES_CHAT
     if chat_id == ctx.chat_id:
         return textos.UNETE_YA_ESTOY
     fallo, titulo, _ = await entrar_en_chat(ctx.sub_client, ctx.com_id, chat_id, (CHAT_PUBLICO,))
